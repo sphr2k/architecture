@@ -1,23 +1,13 @@
-# Zielbild und Migration
+# Zielarchitektur
 
-Stand: angenommenes Zielbild nach [ADR-006](adr/006-repository-boundaries.md); keine Aussage über ausgerollte Systeme.
+Angenommene Richtung; kein Rollout-Nachweis.
 
-## Verantwortlichkeiten
+[ADR-006](adr/006-repository-boundaries.md) trennt gemeinsame Architektur, öffentliche Build-Bausteine und Artefaktquellen von privaten Umgebungen. `ci` liefert die Workflow-Bibliothek, `platform` besitzt gemeinsame Tools und Images. `infra` besitzt Cloud-Stacks; `homelab` besitzt Cluster und dedizierte OCI-Ingress-Edge. Eine mögliche Umbenennung von `infra` und ein Forge-Quellumzug ändern produktive Autorisierung erst nach einem eigenen Cutover.
 
-- `ci` (öffentlich): gemeinsame CI-Bausteine und wiederverwendbare Workflows.
-- `platform` (öffentlich): gemeinsame Tools und Images. Übernahme von `homelabctl`, Kairos-Images und perspektivisch Forge-Code und Cloud-Delivery-Tooling; konkrete Grenzen und Migrationspfade bleiben zu klären.
-- `infra` (privat, künftig ggf. `cloud`): Cloud-Stacks und deren Delivery. Umbenennung erst nach Prüfung der Forge-Grants, Workflow-Identitäten und Abhängigkeiten.
-- `homelab` (privat): Cluster und zugehörige Infrastruktur einschließlich der dedizierten OCI-Ingress-Edge.
-- `architecture` (privat): repoübergreifende Entscheidungen, Architektur und Epics. Konkrete Implementierungsarbeit bleibt in den jeweiligen Repos.
+[ADR-007](adr/007-local-homelab-platform.md) legt die lokale k3s-Topologie fest. `homelab` ist die einzige editierbare Quelle des Cluster-Sollzustands. `mise` und `homelabctl`/Kluctl erzeugen das separate GitOps-Zielrepo; Argo CD reconciliert daraus. Logs und ausgewählte Metriken gehen über Alloy nach Grafana Cloud; Freelens liest Metriken über einen Prometheus-API-Proxy. Die Kubernetes Resource Metrics API ist davon unabhängig.
 
-Forge-Produktion und Grants bleiben unabhängig autorisiert; ein Quellcode-Umzug ändert diese Vertrauensgrenze nicht. Alte Repos werden erst nach Migration und geprüftem Betrieb abgelöst; bis dahin bleiben sie maßgeblich für ihre laufenden Systeme.
+## Umsetzung und Abnahme
 
-## Homelab: Plattform zuerst
-
-[ADR-007](adr/007-local-homelab-platform.md) hält die Topologie fest. Der Phase-1-Plan, die Ausnahmen und die Abnahme stehen im [Homelab-Epic](https://github.com/sphr2k/architecture/issues/1).
-
-`homelab` bleibt die einzige editierbare Quelle des Cluster-Sollzustands. `mise` und `homelabctl`/Kluctl erzeugen das separate GitOps-Zielrepo für Argo CD; generierte Manifeste werden nicht von Hand editiert.
-
-## Übergang
-
-Die aus `infra` kopierten ADRs beschreiben den bisherigen Stand und sind nicht allein durch Kopieren ersetzt. Repo-Namen, Berechtigungen, Links und laufende Deployments bleiben bis zur verifizierten Umstellung gültig. Querverweise und Authority werden bei der Migration explizit umgestellt; kein Archivieren oder Abschalten laufender Systeme ohne eigenen Migrations- und Recovery-Nachweis.
+- [Homelab-Plattform](https://github.com/sphr2k/architecture/issues/1)
+- [Repository-Grenzen und Platform-Artefakte](https://github.com/sphr2k/architecture/issues/2)
+- [Cloud-Repository und Forge-Identitäten](https://github.com/sphr2k/architecture/issues/4)

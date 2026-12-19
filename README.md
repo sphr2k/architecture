@@ -2,8 +2,8 @@
 
 Repositoryübergreifende Architektur und Entscheidungen für `ci`, `platform`, `infra` (perspektivisch `cloud`) und `homelab`.
 
-- [Aktuelle Landschaft](docs/current-landscape.md): aus `infra` übernommener Stand; bestehende Verantwortlichkeiten bleiben bis zur tatsächlichen Migration gültig.
-- [Zielbild und Migration](docs/target-landscape.md): vereinbarte Richtung, offene Entscheidungen und Abnahmegrenzen.
+- [Aktuelle Landschaft](docs/current-landscape.md): dokumentierte Zuständigkeiten und Betriebsgrenzen.
+- [Zielbild und Migration](docs/target-landscape.md): vereinbarte Richtung mit Verweisen auf die Epics.
 - [Entscheidungen](docs/adr/README.md): zentraler ADR-Katalog; Herkunft und Status beachten.
 - [Begriffe](GLOSSARY.md)
 - [Dokumenttypen und ADR-Regeln](docs/agents/architecture.md)

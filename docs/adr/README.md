@@ -1,27 +1,11 @@
-# Architecture decisions
+# Gemeinsame Entscheidungen
 
-**Maßgebliche Quelle:** Dieser Index ist der Einstieg für alle katalogisierten ADRs. Neue Entscheidungen und Änderungen werden hier gepflegt, nicht in den Quellkopien. Die Quellrevisionen in den Beständen sichern die Herkunft.
-
-Diese ADRs wurden aus `sphr2k/infra` übernommen. Sie dokumentieren den bisherigen Stand; ihre Migration ersetzt keine Entscheidung und ändert keinen Betrieb. Quelle: https://github.com/sphr2k/infra/tree/main/docs/adr.
+Diese ADRs erklären dauerhafte Entscheidungen für die gemeinsame Plattform. [Istbild](../current-landscape.md), [Zielbild](../target-landscape.md) und GitHub Issues beschreiben dagegen Betrieb, Richtung und Umsetzung. Entscheidungen, die nur ein Produkt betreffen, bleiben bei dessen Code: [CI](https://github.com/sphr2k/ci/tree/main/docs), [MCP](https://github.com/sphr2k/mcp/tree/main/docs) und [Incus Ops](https://github.com/sphr2k/incus-ops/tree/main/docs).
 
 
-Die nummerierten ADRs unten sind die gemeinsamen Entscheidungen. Die Bestände danach sind nach Quellrepo getrennt, damit Nummern, Status und Historie erhalten bleiben. GitHub Issues führen Umsetzung und Abnahme.
-
-- [ADR-001 — Landscape ownership and repository boundaries](001-landscape-ownership.md)
-- [ADR-002 — One OCI release contract and single-boundary verification](002-release-contract.md)
-- [ADR-003 — Forge as independent credential authority](003-forge-federation.md)
-- [ADR-004 — Central digest-driven CD with reusable multi-stack delivery](004-central-cd.md)
-- [ADR-005 — Plain OpenTofu plan and apply, no second review layer](005-plain-tofu-delivery.md)
-
-- [ADR-006 — Architektur, Plattform-Artefakte und privaten Sollzustand trennen](006-repository-boundaries.md) (angenommenes Zielbild)
-
-- [ADR-007 — k3s auf Kairos mit lokaler Control Plane](007-local-homelab-platform.md) (angenommenes Zielbild)
-
-## Übernommene ADR-Bestände
-
-Die Bestände dokumentieren Entscheidungen an der angegebenen Quellrevision, keine neuen Beschlüsse. Aus Vorgängerplattformen übernehmen wir nur Entscheidungen, die für die neue Plattform weiterhin gelten. Öffentliche Quellverweise bleiben lesbar.
-
-- [ci](ci/INDEX.md): 5 ADRs
-- [mcp](mcp/INDEX.md): 3 ADRs
-- [homelab-incus](homelab-incus/INDEX.md): 1 ADRs
-- [incus-ops](incus-ops/INDEX.md): 44 ADRs
+- [ADR-002 — OCI-Digests sind die Release-Identität](002-release-contract.md)
+- [ADR-003 — Forge bleibt unabhängig autorisiert](003-forge-federation.md)
+- [ADR-004 — Der Cloud-Consumer besitzt den Rollout](004-central-cd.md)
+- [ADR-005 — Ein OpenTofu-Plan, eine Freigabe](005-plain-tofu-delivery.md)
+- [ADR-006 — Architektur, Plattform-Artefakte und privaten Sollzustand trennen](006-repository-boundaries.md)
+- [ADR-007 — k3s auf Kairos mit lokaler Control Plane](007-local-homelab-platform.md)
