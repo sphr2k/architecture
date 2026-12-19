@@ -10,3 +10,5 @@ ADRs document the active landscape design, boundaries, tradeoffs and consequence
 - [ADR-003 — Forge as independent credential authority](003-forge-federation.md)
 - [ADR-004 — Central digest-driven CD with reusable multi-stack delivery](004-central-cd.md)
 - [ADR-005 — Plain OpenTofu plan and apply, no second review layer](005-plain-tofu-delivery.md)
+
+- [ADR-006 — Architektur, Plattform-Artefakte und privaten Sollzustand trennen](006-repository-boundaries.md) (angenommenes Zielbild)
