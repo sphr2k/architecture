@@ -19,10 +19,9 @@ Die nummerierten ADRs unten sind die gemeinsamen Entscheidungen. Die Bestände d
 
 ## Übernommene ADR-Bestände
 
-Die Bestände dokumentieren Entscheidungen an der angegebenen Quellrevision, keine neuen Beschlüsse. Historische Homelab-Entscheidungen gelten nicht automatisch für die neue Plattform. Öffentliche Quellverweise bleiben lesbar.
+Die Bestände dokumentieren Entscheidungen an der angegebenen Quellrevision, keine neuen Beschlüsse. Aus Vorgängerplattformen übernehmen wir nur Entscheidungen, die für die neue Plattform weiterhin gelten. Öffentliche Quellverweise bleiben lesbar.
 
 - [ci](ci/INDEX.md): 5 ADRs
 - [mcp](mcp/INDEX.md): 3 ADRs
-- [homelab-oke](homelab-oke/INDEX.md): 7 ADRs
 - [homelab-incus](homelab-incus/INDEX.md): 1 ADRs
 - [incus-ops](incus-ops/INDEX.md): 44 ADRs
