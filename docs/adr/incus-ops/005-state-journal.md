@@ -1,0 +1,17 @@
+> Quelle: [`incus-ops/docs/adr/005-state-journal.md`](https://github.com/sphr2k/incus-ops/blob/f2d996cfbecde2e5ee61f9e63142854fa4acbca1/docs/adr/005-state-journal.md). Status und Inhalt beziehen sich auf diese Revision.
+
+# ADR-005 — Rekonstruierbarer COSI-State, persistentes Side-Effect-Journal
+
+> Das Operationsjournal mit Intents, `Submitting`-Zustand und Abschlussnachweis wurde mit #624 entfernt und ist in v0.51.0 ausgeliefert. Der verbleibende persistente Store in `internal/journal` hält nur Fakten, die sich nicht aus Git oder Incus rekonstruieren lassen: Bindings, Ownership-Marker mit Inkarnations-IDs, Broker-Pins, Member-Policies und den zuletzt angewendeten Stand einschließlich der letzten brauchbaren Git-Revision. Maßgeblich ist [ADR-043](043-resource-lifecycle.md). Die Entscheidung unten ist historisch und bleibt zur Nachvollziehbarkeit erhalten.
+
+**Status:** Für Operationsintents durch [ADR-043](043-resource-lifecycle.md) abgelöst (umgesetzt mit #610, Journal entfernt in #624, v0.51.0). Der übrige Text ist historisch.
+
+**Entscheidung (historisch):** COSI in-memory; kleines lokales transaktionales Journal für last-applied Field-Ownership, Resource-IDs, accepted Snapshot, Operation-Intents und Policy-Generation. bbolt als vorgeschlagene Implementierung. Journal enthält keine Secret-Werte. Native Marker helfen Recovery, nicht alleinige Löschgrundlage.
+
+**Alternativen:** rein in-memory und Incus-Marker (weniger Persistenz, aber bei Crash keine zuverlässige Rekonstruktion entfernter Keys/halber Operationen); komplette persistente COSI-Datenbank (mehr persistenter abgeleiteter State, keine Lösung für externe API-Atomizität); separate SQL-Datenbank (unnötig).
+
+**Folgen:** kleines Backup-/Schema-Migrationserfordernis. Journal-Verlust -> kein Apply/Prune ohne Recovery; nie automatische Adoption von Fremdressourcen. Keine externe DB. Persistente Operation-Intents ersetzen nicht ETag und Postcondition-Tests.
+
+Das Journal nutzt den bbolt-Backing-Store von COSI in einem eigenen privaten State. Pro nativer Ressource liegen der ausstehende Intent und die bestätigte Ownership im selben Datensatz. Dadurch können beide in einem COSI-Update gespeichert werden. Eine Prozesssperre schützt den Übergang von der aktiven Git-Revision zur nativen API-Anfrage. Der vor dem API-Aufruf gespeicherte Zustand `Submitting` verlangt nach einem Neustart eine autoritative Prüfung in Incus. Eine nachgewiesene Ablehnung vor der Ausführung gibt den Intent zur Neuplanung frei. Für eine bereits erfasste Operation sind die bestätigte terminale Ablehnung, die passende Operations-ID und ein frischer Read der unveränderten Vorbedingung erforderlich. Das Journal speichert Feldpfade und Digests der kanonischen Werte. Git und ein frischer Incus-GET liefern die Werte für einen neuen Plan.
+
+Der Journal-Header speichert die aktive Revision, die zugehörigen normalisierten Sollressourcen und den Schutz gebundener Instanzen atomar. Der gespeicherte Sollzustand gehört zum privaten Journal-Backup. Die Ressourcendokumente behalten ihre API-Version. Beim Öffnen prüft der Reconciler Schema und Ressourcenanzahl. Ältere Journale werden beim nächsten erfolgreichen Abruf ergänzt. Für einen Rollback auf eine ältere Binary-Version ist das Journal-Backup von vor dem Upgrade erforderlich.

@@ -3,7 +3,7 @@
 Diese ADRs wurden aus `sphr2k/infra` übernommen. Sie dokumentieren den bisherigen Stand; ihre Migration ersetzt keine Entscheidung und ändert keinen Betrieb. Quelle: https://github.com/sphr2k/infra/tree/main/docs/adr.
 
 
-ADRs document the active landscape design, boundaries, tradeoffs and consequences (`001`–`005`). While the CI/CD platform is consolidating across repositories, ADRs are maintained in place as one coherent status-quo specification rather than accumulating superseded historical layers. GitHub Issues own actionable work and acceptance.
+Die nummerierten ADRs unten sind die gemeinsamen Entscheidungen. Die Bestände danach sind nach Quellrepo getrennt, damit Nummern, Status und Historie erhalten bleiben. GitHub Issues führen Umsetzung und Abnahme.
 
 - [ADR-001 — Landscape ownership and repository boundaries](001-landscape-ownership.md)
 - [ADR-002 — One OCI release contract and single-boundary verification](002-release-contract.md)
@@ -14,3 +14,13 @@ ADRs document the active landscape design, boundaries, tradeoffs and consequence
 - [ADR-006 — Architektur, Plattform-Artefakte und privaten Sollzustand trennen](006-repository-boundaries.md) (angenommenes Zielbild)
 
 - [ADR-007 — Lokale k3s-Plattform zuerst, Workloads später](007-local-homelab-platform.md) (angenommenes Zielbild)
+
+## Übernommene ADR-Bestände
+
+Die Bestände dokumentieren Entscheidungen an der angegebenen Quellrevision, keine neuen Beschlüsse. Historische Homelab-Entscheidungen gelten nicht automatisch für die neue Plattform. Öffentliche Quellverweise bleiben lesbar.
+
+- [ci](ci/INDEX.md): 5 ADRs
+- [mcp](mcp/INDEX.md): 3 ADRs
+- [homelab-oke](homelab-oke/INDEX.md): 7 ADRs
+- [homelab-incus](homelab-incus/INDEX.md): 1 ADRs
+- [incus-ops](incus-ops/INDEX.md): 44 ADRs
