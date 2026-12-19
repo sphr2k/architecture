@@ -1,5 +1,7 @@
 # Architecture decisions
 
+**Maßgebliche Quelle:** Dieser Index ist der Einstieg für alle katalogisierten ADRs. Neue Entscheidungen und Änderungen werden hier gepflegt, nicht in den Quellkopien. Die Quellrevisionen in den Beständen sichern die Herkunft.
+
 Diese ADRs wurden aus `sphr2k/infra` übernommen. Sie dokumentieren den bisherigen Stand; ihre Migration ersetzt keine Entscheidung und ändert keinen Betrieb. Quelle: https://github.com/sphr2k/infra/tree/main/docs/adr.
 
 
