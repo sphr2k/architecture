@@ -1,3 +1,5 @@
+> **Migrationsstand:** Kopie aus `sphr2k/infra`; beschreibt den bisherigen Stand. Das [Zielbild](target-landscape.md) ist davon getrennt. Bestehende Quellen werden bis zur koordinierten Umstellung nicht entfernt.
+
 # CI/CD landscape
 
 [ADR-001](adr/001-landscape-ownership.md) owns the governance boundary across repositories. Every repository uses `sphr2k/ci` for build, evidence and reusable execution, and every cloud deployment runs from `sphr2k/infra`.

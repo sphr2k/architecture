@@ -13,7 +13,7 @@ The CI/CD landscape is partitioned across four strict boundaries:
 3. **`sphr2k/infra`** is the private authoritative home for cross-repository architecture, ADRs, epics, the reusable `delivery/` runtime (Forge credential exchange, Doppler secret loading, record-qualification verification, provider overlays, Worker Build-Output API delivery and multi-stack `autopilot.yml`), shared OpenTofu `modules/`, and declarative per-stack desired state under `stacks/<stack>/`.
 4. **`sphr2k/forge`** owns STS code and provider interfaces; its production deployment, grants and root credentials remain under independent GitLab authority.
 
-Component-local issues live in their implementation repository and link to the owning `infra` epic without copying private operational details into public trackers. See [architecture](../architecture.md).
+Component-local issues live in their implementation repository and link to the owning `infra` epic without copying private operational details into public trackers. See [architecture](../current-landscape.md).
 
 ## Alternatives
 - **Centralize CI and desired state in `infra`:** rejected; mixes public reusable contracts with private cloud configuration and authorization boundaries.
