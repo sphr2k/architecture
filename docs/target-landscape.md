@@ -14,7 +14,7 @@ Forge-Produktion und Grants bleiben unabhängig autorisiert; ein Quellcode-Umzug
 
 ## Homelab: Plattform zuerst
 
-Ziel ist k3s auf Kairos: Raspberry Pi 4 als Control Plane und getainteter Worker, XPS als Worker; zunächst keine Anwendungs-Workloads migrieren. Zulässige System-Workloads auf dem Pi sind ausdrücklich festzulegen und zu testen. Geplant sind Argo CD mit dem bestehenden Rendering-Muster, schlankes Monitoring nach Grafana Cloud, Reloader und Kured. Details, Kompatibilität, Backup/Restore, Sicherheit und Zugang werden in den umsetzenden Issues geprüft; dieses Dokument ist kein Deployment-Nachweis.
+[ADR-007](adr/007-local-homelab-platform.md) hält Topologie und Grenzen von Phase 1 fest. Umsetzung und Nachweise stehen im [Homelab-Epic](https://github.com/sphr2k/architecture/issues/1).
 
 ## Übergang
 

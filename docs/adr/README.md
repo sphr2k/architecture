@@ -12,3 +12,5 @@ ADRs document the active landscape design, boundaries, tradeoffs and consequence
 - [ADR-005 — Plain OpenTofu plan and apply, no second review layer](005-plain-tofu-delivery.md)
 
 - [ADR-006 — Architektur, Plattform-Artefakte und privaten Sollzustand trennen](006-repository-boundaries.md) (angenommenes Zielbild)
+
+- [ADR-007 — Lokale k3s-Plattform zuerst, Workloads später](007-local-homelab-platform.md) (angenommenes Zielbild)
