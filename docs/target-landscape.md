@@ -16,6 +16,8 @@ Forge-Produktion und Grants bleiben unabhängig autorisiert; ein Quellcode-Umzug
 
 [ADR-007](adr/007-local-homelab-platform.md) hält die Topologie fest. Der Phase-1-Plan, die Ausnahmen und die Abnahme stehen im [Homelab-Epic](https://github.com/sphr2k/architecture/issues/1).
 
+`homelab` bleibt die einzige editierbare Quelle des Cluster-Sollzustands. `mise` und `homelabctl`/Kluctl erzeugen das separate GitOps-Zielrepo für Argo CD; generierte Manifeste werden nicht von Hand editiert.
+
 ## Übergang
 
 Die aus `infra` kopierten ADRs beschreiben den bisherigen Stand und sind nicht allein durch Kopieren ersetzt. Repo-Namen, Berechtigungen, Links und laufende Deployments bleiben bis zur verifizierten Umstellung gültig. Querverweise und Authority werden bei der Migration explizit umgestellt; kein Archivieren oder Abschalten laufender Systeme ohne eigenen Migrations- und Recovery-Nachweis.
