@@ -2,7 +2,9 @@
 
 Angenommene Richtung; kein Rollout-Nachweis.
 
-[ADR-006](adr/006-repository-boundaries.md) trennt gemeinsame Architektur, öffentliche Build-Bausteine und Artefaktquellen von privaten Umgebungen. `ci` liefert die Workflow-Bibliothek, `platform` besitzt gemeinsame Tools und Images. `infra` besitzt Cloud-Stacks; `homelab` besitzt Cluster und dedizierte OCI-Ingress-Edge. Eine mögliche Umbenennung von `infra` und ein Forge-Quellumzug ändern produktive Autorisierung erst nach einem eigenen Cutover.
+[ADR-006](adr/006-repository-boundaries.md) trennt gemeinsame Architektur, öffentliche Build-Bausteine und Artefaktquellen von privaten Umgebungen. `ci` liefert die Workflow-Bibliothek, `platform` besitzt gemeinsame Tools und Images. `cloud` (vormals `infra`) besitzt die Cloud-Stacks, `homelab` den Cluster und seine dedizierte OCI-Ingress-Edge. Der Forge-Quellcode liegt in `platform`. Die [unabhängige GitLab-Autorität](adr/003-forge-federation.md) für Grants, Produktionsfreigaben und Broker-Deployment bleibt bestehen.
+
+Das Repository wurde lokal und auf GitHub in `sphr2k/cloud` umbenannt. Die produktive Forge-Policy akzeptiert während des Übergangs beide Repository-Namen. Der [Gateway-Plan unter dem neuen Namen](https://github.com/sphr2k/cloud/actions/runs/50518393098) war erfolgreich. Der übrige [Cutover](https://github.com/sphr2k/architecture/issues/4) läuft noch.
 
 [ADR-007](adr/007-local-homelab-platform.md) legt die lokale k3s-Topologie fest. `homelab` ist die einzige editierbare Quelle des Cluster-Sollzustands. `platformctl` rendert mit Kluctl die Manifeste für das separate GitOps-Zielrepo. Argo CD gleicht den Cluster damit ab. Logs und ausgewählte Metriken gehen über Alloy nach Grafana Cloud; Freelens liest Metriken über einen Prometheus-API-Proxy. Die Kubernetes Resource Metrics API ist davon unabhängig.
 
