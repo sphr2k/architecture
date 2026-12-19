@@ -9,3 +9,4 @@ Diese ADRs erklären dauerhafte Entscheidungen für die gemeinsame Plattform. [I
 - [ADR-005 — Ein OpenTofu-Plan, eine Freigabe](005-plain-tofu-delivery.md)
 - [ADR-006 — Architektur, Plattform-Artefakte und privaten Sollzustand trennen](006-repository-boundaries.md)
 - [ADR-007 — k3s auf Kairos mit lokaler Control Plane](007-local-homelab-platform.md)
+- [ADR-008 — Eine modulare Go-CLI für CI, Cloud und Homelab](008-platformctl.md)
