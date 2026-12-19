@@ -15,7 +15,7 @@ Die nummerierten ADRs unten sind die gemeinsamen Entscheidungen. Die Bestände d
 
 - [ADR-006 — Architektur, Plattform-Artefakte und privaten Sollzustand trennen](006-repository-boundaries.md) (angenommenes Zielbild)
 
-- [ADR-007 — Lokale k3s-Plattform zuerst, Workloads später](007-local-homelab-platform.md) (angenommenes Zielbild)
+- [ADR-007 — k3s auf Kairos mit lokaler Control Plane](007-local-homelab-platform.md) (angenommenes Zielbild)
 
 ## Übernommene ADR-Bestände
 

@@ -1,11 +1,11 @@
-# Issue labels
+# Issue-Labels
 
-Apply exactly one label from each required dimension.
+In Repos mit der gemeinsamen Taxonomie genau **einen Typ, eine Priorität und einen Bereich** setzen. Bestehende Taxonomien anderer Repos nicht ungefragt ersetzen.
 
-| Dimension | Labels | Meaning |
+| Dimension | Labels | Auswahl |
 | --- | --- | --- |
-| Type | bug, feature, task, refactor, investigation, epic, documentation | deliverable kind |
-| Priority | P0, P1, P2, P3 | active severe incident, important blocker, planned work, deferred |
-| Area | area:* | functional ownership |
+| Typ | `bug`, `feature`, `task`, `refactor`, `investigation`, `epic`, `documentation` | Art des Ergebnisses; `epic` nur für mehrere eigenständig lieferbare Ergebnisse. |
+| Priorität | `P0`, `P1`, `P2`, `P3` | Kritischer laufender Vorfall; wichtiger Blocker; normale geplante Arbeit; zurückgestellt. |
+| Bereich | `area:*` | Primäre fachliche Zuständigkeit, z. B. `area:governance`, `area:ci`, `area:cd`, `area:evidence`, `area:security`, `area:integrations`, `area:infrastructure` oder `area:operations`. |
 
-Optional security label independent. Priority is a label, not a title prefix. No redundant status labels. Initial areas: governance, ci, cd, evidence, security, integrations, infrastructure, operations. Add new areas only for durable ownership. See [issue workflow](issue-tracker.md).
+`security` kann zusätzlich gesetzt werden; es ersetzt keine der drei Dimensionen. `needs-triage` nach Klassifizierung entfernen, sofern vorhanden. Keine Prioritätspräfixe im Titel und keine Statuslabels neben dem GitHub-Status. Neue Bereiche erst bei dauerhafter fachlicher Zuständigkeit hinzufügen.

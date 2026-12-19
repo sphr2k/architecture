@@ -14,7 +14,7 @@ Forge-Produktion und Grants bleiben unabhängig autorisiert; ein Quellcode-Umzug
 
 ## Homelab: Plattform zuerst
 
-[ADR-007](adr/007-local-homelab-platform.md) hält Topologie und Grenzen von Phase 1 fest. Umsetzung und Nachweise stehen im [Homelab-Epic](https://github.com/sphr2k/architecture/issues/1).
+[ADR-007](adr/007-local-homelab-platform.md) hält die Topologie fest. Der Phase-1-Plan, die Ausnahmen und die Abnahme stehen im [Homelab-Epic](https://github.com/sphr2k/architecture/issues/1).
 
 ## Übergang
 

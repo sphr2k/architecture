@@ -1,14 +1,19 @@
-# GitHub Issues — single actionable backlog
+# GitHub Issues und Epics
 
-**Read when:** creating, triaging, relating or closing work.
+GitHub Issues führen geplante Arbeit und Abnahme. PRs, CI und Laufzeitprüfungen liefern Nachweise, keine parallele Aufgabenliste.
 
-## Owner and scope
-- architecture owns cross-repository epics and shared architectural decisions. Deployment configuration and implementation migrations belong to their owning repositories.
-- Component issues belong in ci, forge or the relevant application repository. Link to the owning infra epic; GitLab remains authoritative for Forge production policy/deployment work. Do not copy actionable tasks or private operational data to public repositories.
-- Search open and closed issues and PRs first. Use one type, priority and area label where the repository has adopted the label taxonomy.
+## Issue anlegen
 
-## Minimal issue contract
-Outcome/problem, scope/invariants, concrete acceptance, optional authoritative code/ADR links and dependencies. Epics group independently deliverable outcomes using native subissues; express blockers with native dependencies when supported. Otherwise link explicitly. No parallel tasks.md or OpenSpec requirement.
+1. Offene und geschlossene Issues und PRs nach vorhandener Arbeit durchsuchen.
+2. Issue beim fachlichen Besitzer anlegen: Cluster und dedizierte Edge in `homelab`, Cloud-Stacks in `infra`, Workflow-Bausteine in `ci`, Tool- und Image-Quellen in `platform`. Repoübergreifende Epics gehören nach `architecture`. Forge-Produktionspolitik bleibt in GitLab. Keine privaten Details in öffentliche Issues kopieren.
+3. **Ergebnis und Grund**, **Scope und Ausschlüsse**, **prüfbare Abnahme** beschreiben. Bei Bedarf ADR, Quellpfad oder Blocker verlinken. Nach [Typ, Priorität und Bereich](triage-labels.md) klassifizieren.
 
-## PR, rollout and closure
-Before each PR compare scope to all related acceptance criteria. Use `Refs OWNER/REPO#NUMBER` when merge is insufficient and `Closes OWNER/REPO#NUMBER` only when merge satisfies all criteria. For Refs issues record remaining gates, evidence owner or next action. Review final diff, required checks and actual merged tree; record runtime evidence separately. Close completed with evidence; not planned only with reason/successor. Recheck parent epics after child closure. A merged PR is not proof of registry publication, authorization, deployment or health. Documentation-only acceptance requires review of merged source against the issue and applicable protected integration evidence.
+## Epic oder einzelnes Issue?
+
+Ein Epic gruppiert mehrere **eigenständig lieferbare Ergebnisse**, die gemeinsam ein größeres Ergebnis ergeben. Ein einzelner überschaubarer Change braucht kein Epic. Das Epic beschreibt übergreifendes Ergebnis, Grenzen und seine eigene Abnahme. Die konkreten Ergebnisse und Nachweise stehen in nativen GitHub-Sub-Issues der jeweiligen Besitzer. Abhängigkeiten über native Blocker-Beziehungen abbilden, sonst eindeutig verlinken. Repoübergreifende Bezüge als `OWNER/REPO#NUMBER` oder URL angeben.
+
+## PR, Rollout und Abschluss
+
+- `Refs OWNER/REPO#NUMBER`, wenn Merge allein nicht genügt; `Closes OWNER/REPO#NUMBER` nur, wenn Merge alle Kriterien erfüllt und die Verknüpfung das Issue tatsächlich schließen kann.
+- CI, Merge, Veröffentlichung und Live-Nachweis getrennt belegen. Bei offenen Gates nächsten Schritt festhalten und Issue offen lassen.
+- Als **completed** mit Nachweis schließen; **not planned** mit Grund und ggf. Nachfolger. Ein Epic erst schließen, wenn erforderliche Kinder **und** die gemeinsame Abnahme erfüllt sind.
