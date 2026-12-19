@@ -3,7 +3,7 @@
 | Dokumenttyp | Leitfrage | Maßgebliche Quelle |
 | --- | --- | --- |
 | Architektur | Wie ist das System aufgebaut? Wer besitzt Zustand, Schnittstellen und Vertrauensgrenzen? Wie verhält es sich bei Ausfall? | Gemeinsames Bild hier; öffentliche Komponentenarchitektur beim Code. Ist- und Zielbild klar unterscheiden. |
-| ADR | Welche Entscheidung haben wir aus welchen Gründen getroffen, und welche Folgen nehmen wir in Kauf? | [Zentraler ADR-Katalog](../adr/README.md). |
+| ADR | Welche Entscheidung haben wir aus welchen Gründen getroffen, und welche Folgen nehmen wir in Kauf? | Gemeinsame Entscheidungen im [zentralen ADR-Katalog](../adr/README.md); komponentenlokale beim Code. |
 | Vertrag / Referenz | Was dürfen Verbraucher voraussetzen, welche Eingaben und Ausgaben sind gültig? | Schema, API, Tests und öffentliche Referenz beim Code. Pins, Konfiguration und Inventare verlinken statt abschreiben. |
 | Runbook | Wie führe ich einen betrieblichen Vorgang sicher aus und woran erkenne ich Erfolg oder nötigen Rückfall? | Beim zuständigen Betriebsrepo; mit Voraussetzungen, Probe und Recovery. |
 | Glossar | Was bedeutet ein Begriff in diesem Kontext? | [Gemeinsames Glossar](../../GLOSSARY.md) oder Glossar beim fachlichen Besitzer. Keine Aufgabenlisten. |
