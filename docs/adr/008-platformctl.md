@@ -18,7 +18,7 @@ Each domain defines its own resources. For declarative resources, `plan` preview
 
 One binary couples releases and dependencies. Consumers pin versions independently. Other domains must work without a Kubernetes cluster or Homelab inventory.
 
-Identical inputs use the same rules locally and in workflows. GitHub Actions controls events, jobs, permissions and approvals. Keep platformctl domain logic in Go packages. Reuse relevant functions and tests from homelab-ci selectively. Follow the [tooling language rules](../../agents/shared/tooling.md) for automation outside the CLI.
+Identical inputs use the same rules locally and in workflows. GitHub Actions controls events, jobs, permissions and approvals. Keep platformctl domain logic in Go packages. Reuse relevant functions and tests from homelab-ci selectively. Follow the [tooling language rules](../../agents/shared/tooling.md) for Go integrations and automation outside the CLI.
 
 Shared code grants no common authority. The producer qualifies a [release record](002-release-contract.md). The [consumer](004-central-cd.md) enforces its own policy. [Plan approval](005-plain-tofu-delivery.md) remains binding. [Forge](003-forge-federation.md) remains a separate service.
 
