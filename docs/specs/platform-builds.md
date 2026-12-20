@@ -25,6 +25,8 @@ Translate Kubernetes types at the boundary. Domain logic must compile without CL
 
 ## Build selection
 
+When a shared capability is missing, implement and test it in sphr2k/ci first, then pin the released revision in platform. Consumer workflows only declare product inputs and call reusable workflows. Do not add local change detectors, matrix builders, cache actions or fallback build scripts. Apply this rule to Forge as well.
+
 Platform declares products, target platforms and packaging inputs. CI owns reusable selection, checks, caching and publication. Keep the existing independent Forge and Kairos workflow boundaries. Apply coarse path filters first. Inside the shared module compute one affected-target matrix before scheduling expensive jobs.
 
 | Change | Expected work |
