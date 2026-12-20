@@ -13,3 +13,5 @@ The private [platform.yaml](https://github.com/sphr2k/homelab/blob/main/platform
 Missing or ambiguous required values stop changes. A renamed worker must change consistently in host configuration and rendered RBAC. A second worker requires no new code path. Validate schema, renderer and bootstrap against the same revision. Keep secrets at the provider. Boot IDs, observed versions, update journals and signed approvals remain runtime evidence outside desired state.
 
 See [bootstrap](010-host-bootstrap.md) and [updates](011-kairos-updates.md).
+
+[ADR-014](014-platform-operator.md) keeps feature-specific policies in Homelab manifests. Render shared inventory fields into resources without maintaining a second copy.

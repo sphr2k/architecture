@@ -1,6 +1,6 @@
 # Coordinated Kairos and k3s updates
 
-M1 target under [ADR-011](../adr/011-kairos-updates.md). Use [inventory](homelab-inventory.md) roles for ordering and models for artifacts. Host-local systemd timers invoke platformctl. One reboot authority per host. No custom controller or CRD.
+M1 target under [ADR-011](../adr/011-kairos-updates.md). Use [inventory](homelab-inventory.md) roles for ordering and models for artifacts. Host-local systemd timers invoke platformctl. One reboot authority per host. This describes the pre-cutover path. The [operator contract](platform-operator.md) replaces timers and Node annotations for cluster members at cutover.
 
 The [dedicated edge](homelab-ingress.md#kairos-edge-profile) shares host inventory and OEM reconciliation. It stays outside Kubernetes membership and coordinated cluster releases.
 

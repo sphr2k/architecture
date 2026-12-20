@@ -4,6 +4,8 @@
 
 [Local k3s](adr/007-local-homelab-platform.md) uses a single inventory for bootstrap and offline rendering. Argo CD synchronizes plain YAML. The observability target sends logs and selected metrics through Alloy to Grafana Cloud. Freelens queries metrics through a Prometheus API proxy independently of the Kubernetes Resource Metrics API.
 
+The [platform operator](specs/platform-operator.md) reconciles cluster node policy and maintenance. Host agents retain local execution authority.
+
 [One Go CLI](adr/008-platformctl.md) serves operators and workflows. The [specification](specs/platformctl.md) starts with Homelab. Cloud and CI are planned domains. GitHub Actions orchestrates workflow execution.
 
 ## Acceptance

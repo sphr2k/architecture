@@ -19,3 +19,5 @@ The server publishes confirmation on its Node as a JSON annotation binding relea
 During setup without application data, an explicit exception can suspend the restore probe. Otherwise the backup requirement applies. Remove the exception before the first application migration.
 
 See [topology](007-local-homelab-platform.md) and [bootstrap](010-host-bootstrap.md).
+
+[ADR-014](014-platform-operator.md) defines the successor for cluster coordination and execution ownership. Release verification and recovery requirements remain in force.

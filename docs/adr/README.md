@@ -14,5 +14,6 @@ These decisions record agreement. See the [current landscape](../current-landsca
 - [ADR-011 — Gate Kairos updates and preserve recovery](011-kairos-updates.md)
 - [ADR-012 — Share desired state across GitOps and bootstrap](012-platform-yaml.md)
 - [ADR-013 — Centralize English documentation and load agent guides by revision](013-central-documentation.md)
+- [ADR-014 — Reconcile node policies and maintenance through one platform operator](014-platform-operator.md)
 
 The [CI catalogue](../ci/adr/README.md) retains its original numbering. [Cloud history](../cloud/adr/README.md) maps earlier decisions to shared successors.
