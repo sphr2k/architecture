@@ -8,4 +8,6 @@ Use cluster-scoped resources under `platform.sphr2k.io` and one operator DaemonS
 
 A ConfigMap watch also supports reconciliation, but leaves validation of embedded documents to consumers. Typed resources provide admission schemas and explicit ownership of status at the cost of CRD lifecycle, RBAC and API compatibility. Define a kind per independent lifecycle. Keep internal steps in COSI.
 
-This supersedes only the annotation transport and timer ownership in [ADR-011](011-kairos-updates.md) after cutover. [ADR-012](012-platform-yaml.md) retains shared inventory ownership. See the [operator contract](../specs/platform-operator.md).
+Use ImageGuardPolicy and NodeUpdatePolicy. Kubernetes status owns update coordination. A second durable journal would require reconciling two stores and still could not atomically commit a host reboot. Accept temporary loss of coordination during API downtime.
+
+This supersedes the coordination transport, local update journal and timer ownership in [ADR-011](011-kairos-updates.md) after cutover. [ADR-012](012-platform-yaml.md) retains shared inventory ownership. See the [operator contract](../specs/platform-operator.md).

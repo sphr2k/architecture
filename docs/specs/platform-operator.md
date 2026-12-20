@@ -9,18 +9,17 @@ Use `platform.sphr2k.io/v1alpha1`. All three kinds are cluster-scoped. Ship stru
 | Kind | Desired state and writer | Observed state |
 | --- | --- | --- |
 | ImageGuardPolicy | Argo CD owns the singleton `default` from the Homelab policy manifest. | Each agent records active generation and digest locally. Export per-node readiness and errors as metrics. |
-| NodeUpdate | The coordinator creates one object per node UID and approved release sequence. Immutable spec binds node, release, approval and model-specific digest. | Coordinator records verified post-boot evidence, observed version, boot ID and conditions. |
-| RebootRequest | The coordinator creates one immutable request per operation, including standalone maintenance. Bind operation ID, node UID, current boot ID, reason and optional NodeUpdate UID. | Coordinator records drain, permit, execution and completion or blockage. |
+| NodeUpdatePolicy | Argo CD owns the singleton `default`. Render version lines, enablement and role windows from inventory. Initially allow one unavailable node. | The coordinator owns the status subresource, including target release, active node, per-node observations and conditions. |
 
-Only policy belongs in Git. Render roles, version lines and maintenance windows from [inventory](homelab-inventory.md). Runtime requests and observations stay outside Argo pruning and self-healing. Never use a persistent reboot boolean. A standalone reboot grants no installation rights.
+Both policies live in Git. Keep runtime state out of rendered YAML. Update-related reboots are part of update reconciliation. Standalone maintenance is out of scope.
 
 ## Execution
 
 Run one platform-operator pod on every managed node including the control plane. Separate watch, policy compilation, host synchronization and maintenance into COSI controllers. Use local COSI resources for intermediate results. Share validation and domain packages with platformctl. No CLI process watches the cluster.
 
-Only the control-plane coordinator writes maintenance objects and their status. Use a read-only DaemonSet identity. Mount coordinator credentials only from a protected host path provisioned exclusively on the control plane. A role check inside a shared privileged DaemonSet is insufficient. Workers read requests and report local evidence through node-scoped channels. Keep one writer per status subresource.
+Only the control-plane coordinator writes NodeUpdatePolicy status. Use a read-only DaemonSet identity. Mount coordinator credentials only from a protected host path provisioned exclusively on the control plane. A role check inside a shared privileged DaemonSet is insufficient. Workers read policy status and report local evidence through node-scoped channels. Keep one writer per status subresource.
 
-Bake platform-agent into Kairos. Authenticate local calls over a peer-checked Unix socket. Persist accepted policy, trust material and operation journal across restarts. Bootstrap supplies a seed from the same policy source before protected workloads start. API loss preserves local verification and blocks new maintenance grants.
+Bake platform-agent into Kairos. Authenticate local calls over a peer-checked Unix socket. Cache accepted ImageGuard policy and trust material for offline verification. Keep COSI state in memory. Bootstrap supplies a seed from the same policy source before protected workloads start. API loss preserves local verification and blocks new maintenance grants.
 
 ## Image verification
 
@@ -32,8 +31,6 @@ Before enabling enforcement, demonstrate trustworthy image identity, mandatory p
 
 ## Maintenance and transition
 
-Preserve [release checks, ordering and recovery](homelab-updates.md). Confirm the control plane first, then process workers serially. All reboot reasons share one queue. The coordinator owns cordon, drain and uncordon. Issue one short-lived permit bound to operation, target UID, boot ID and coordinator boot. Recheck the window and permit before starting. The agent independently verifies update approval and journals consumption before mutation.
+Kubernetes owns all durable coordination state. No local operation journal, replay log or persistent COSI database. Use the [maintenance protocol](homelab-updates.md) and derive progress from current observations.
 
-A changed boot ID invalidates a request for execution. Confirm completion only from matching health and boot evidence. A repeated watch event, object recreation, deletion or expired permit cannot authorize a second attempt. Block unresolved operations until reconciled. Preserve unrelated cordons.
-
-Keep existing timers authoritative during observation. Reconcile outstanding journals and disable the old cluster execution path before enabling operator grants. Never run two reboot authorities. The [edge](homelab-ingress.md) stays independent.
+Keep existing timers authoritative during observation. Confirm hosts are idle, import verified release baselines into Kubernetes and disable the old cluster execution path before enabling operator grants. Never run two reboot authorities. The [edge](homelab-ingress.md) stays independent.

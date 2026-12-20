@@ -10,7 +10,7 @@ The private [platform.yaml](https://github.com/sphr2k/homelab/blob/main/platform
 - Bootstrap reads the same revision without requiring a running API. It derives access, network, OEM, k3s, update topology and initial seeds. Each node receives only its own inputs.
 - Operations use generated configuration. Roles determine order and permissions. Hardware model selects the image. Never bake host names or worker counts into the implementation.
 
-Missing or ambiguous required values stop changes. A renamed worker must change consistently in host configuration and rendered RBAC. A second worker requires no new code path. Validate schema, renderer and bootstrap against the same revision. Keep secrets at the provider. Boot IDs, observed versions, update journals and signed approvals remain runtime evidence outside desired state.
+Missing or ambiguous required values stop changes. A renamed worker must change consistently in host configuration and rendered RBAC. A second worker requires no new code path. Validate schema, renderer and bootstrap against the same revision. Keep secrets at the provider. Boot IDs, observed versions, update observations and signed approvals remain runtime evidence outside desired state.
 
 See [bootstrap](010-host-bootstrap.md) and [updates](011-kairos-updates.md).
 
