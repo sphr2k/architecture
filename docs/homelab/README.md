@@ -48,3 +48,5 @@ then confirm the push separately. A remote change requires a new plan.
 Argo CD reads the root from `rendered/platform/argocd-apps` and synchronizes
 through the ApplicationSets. Check revision, sync and health independently
 of push success. Correct the source and republish to reverse a bad change.
+
+For automated chart and image updates, see [Automated Homelab dependency updates](../specs/homelab-dependency-updates.md).
