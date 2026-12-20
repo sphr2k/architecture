@@ -13,7 +13,16 @@ trotzdem andere Nodes provisionieren oder berechtigen.
 Die private [platform.yaml](https://github.com/sphr2k/homelab/blob/main/platform.yaml)
 ist die einzige Quelle aller umgebungsabhängigen Sollwerte für beide Pfade.
 Dazu gehören Hostnamen, Rollen, Modelle, Adressen, Clusterziele, Image-Pins,
-Zugangsparameter, Secret-Referenzen und komponentenspezifische GitOps-Werte.
+Zugangsparameter, Secret-Referenzen und gemeinsam genutzte GitOps-Werte.
+
+Das Inventar beschreibt genau einen Cluster. `platform` hält die
+Distributions- und Minor-Auswahl für OS und Kubernetes sowie Update-Regeln.
+`cluster` bündelt Identität, API und GitOps-Ziel. `hosts` enthält das
+Inventar mit den Rollen `control-plane` und `worker`. `secrets` beschreibt
+die Provider. Die Auswahl der Plattformdienste und Apps ergibt sich aus
+den Kluctl-Deployments. Lokale Chart-Werte bleiben bei den Manifesten.
+Separate Listen unter `components` und `apps` würden diese Auswahl doppeln.
+Der Kluctl-Targetname ist ein Renderparameter, keine zweite Inventarebene.
 
 - **GitOps** liest diese Werte beim Rendern mit platformctl und Kluctl.
   Templates definieren die Struktur und allgemeine Regeln. Nur fertiges
