@@ -1,11 +1,11 @@
-# Issue-Labels
+# Issue labels
 
-In Repos mit der gemeinsamen Taxonomie genau **einen Typ, eine Priorität und einen Bereich** setzen. Bestehende Taxonomien anderer Repos nicht ungefragt ersetzen.
+Shared guidance maintained in `sphr2k/architecture`. Check the repository's existing labels first. Where the shared taxonomy is installed, choose exactly one label per row.
 
-| Dimension | Labels | Auswahl |
-| --- | --- | --- |
-| Typ | `bug`, `feature`, `task`, `refactor`, `investigation`, `epic`, `documentation` | Art des Ergebnisses; `epic` nur für mehrere eigenständig lieferbare Ergebnisse. |
-| Priorität | `P0`, `P1`, `P2`, `P3` | Kritischer laufender Vorfall; wichtiger Blocker; normale geplante Arbeit; zurückgestellt. |
-| Bereich | `area:*` | Primäre fachliche Zuständigkeit, z. B. `area:governance`, `area:ci`, `area:cd`, `area:evidence`, `area:security`, `area:integrations`, `area:infrastructure` oder `area:operations`. |
+| Dimension | Choices |
+| --- | --- |
+| Type | `bug`, `feature`, `task`, `refactor`, `investigation`, `epic`, `documentation` |
+| Priority | `P0` critical active incident, `P1` important blocker, `P2` planned work, `P3` deferred |
+| Area | One existing `area:*` for the primary responsibility. Add an area only for durable ownership. |
 
-`security` kann zusätzlich gesetzt werden; es ersetzt keine der drei Dimensionen. `needs-triage` nach Klassifizierung entfernen, sofern vorhanden. Keine Prioritätspräfixe im Titel und keine Statuslabels neben dem GitHub-Status. Neue Bereiche erst bei dauerhafter fachlicher Zuständigkeit hinzufügen.
+Use `epic` for multiple independently deliverable outcomes. Add `security` separately when relevant. Remove `needs-triage` after classification. Keep priority in labels and status in GitHub's native state. Preserve other repositories' local taxonomies.
