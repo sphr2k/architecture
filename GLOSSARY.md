@@ -1,4 +1,4 @@
-# Gemeinsame Begriffe
+# Shared vocabulary
 
 ## Shared delivery
 
@@ -21,10 +21,10 @@ _Avoid_: deployment pin
 
 ## Homelab
 
-**Node** bezeichnet einen für den **Cluster** vorgesehenen Rechner. Er hat bereits vor dem Beitritt einen Namen und eine Rolle als Control Plane oder Worker.
+**Node** is a machine assigned to the **cluster**. Its name and control-plane or worker role exist before it joins.
 
-**Cluster** bezeichnet die Kubernetes-Umgebung, die die **Nodes** gemeinsam bilden.
+**Cluster** is the Kubernetes environment formed by those **nodes**.
 
-**Cluster-Bootstrap** bezeichnet die Ersteinrichtung der gemeinsamen Dienste bis zur Übergabe an **GitOps**.
+**Cluster bootstrap** establishes shared services up to the handoff to **GitOps**.
 
-**GitOps** bezeichnet den Betrieb, bei dem der in Git veröffentlichte Sollzustand für die verwalteten Ressourcen des **Clusters** maßgeblich ist.
+**GitOps** is the operating model in which the desired state published in Git governs managed cluster resources.

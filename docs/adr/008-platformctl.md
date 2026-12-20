@@ -1,56 +1,25 @@
-# ADR-008 — Eine modulare Go-CLI für Homelab, Cloud und CI
+# ADR-008 — One modular Go CLI for Homelab, Cloud and CI
 
-Status: angenommen
+Status: accepted
 
-## Kontext
+## Context
 
-Die privaten Umgebungen und die Workflow-Bibliothek benötigen gemeinsame
-Operationen wie die Prüfung von Artefakten und ihrer Herkunft. Separate
-CLIs ließen sich unabhängig veröffentlichen, müssten aber dieselben Regeln und
-mehrere Aufrufverträge konsistent halten. Verteilen wir die Regeln auf
-Workflow-Schritte, lassen sich Fehler lokal nur schwer reproduzieren.
+Operators and workflows must identify artifacts and verify their provenance consistently. Separate CLIs could ship independently but would require multiple invocation contracts. Logic embedded across workflow steps is difficult to reproduce locally.
 
-## Entscheidung
+## Decision
 
-[Platform](https://github.com/sphr2k/platform) liefert ein gemeinsames
-Go-Binary `platformctl`. Die Fachlogik liegt in getrennten Go-Paketen,
-die sich unabhängig von der Kommandozeile und von GitHub Actions testen
-lassen. Die benötigten Funktionen von `homelabctl` gehen darin auf.
-Wir führen keine separaten `cloudctl` oder `cictl` ein.
+[Platform](https://github.com/sphr2k/platform) ships one Go binary, `platformctl`. Domain packages are testable independently of the CLI and GitHub Actions. Required `homelabctl` behavior moves into this binary. Cloud and CI will follow Homelab as separate domains in the same CLI.
 
-Die erste Domäne ist `homelab`. **Cloud und CI folgen als eigene Domänen.**
-Jede Domäne benennt ihre Ressourcen selbst. Wo ein deklarativer Sollzustand
-existiert, zeigt `plan` die Auswirkungen und `apply` stellt den Zustand im
-Verantwortungsbereich der Ressource her. Ein Homelab-Node gehört zum Cluster.
-Die Verwaltung seiner Bootkonfiguration begründet keine allgemeine
-Host-Domäne.
+Each domain defines its own resources. For declarative resources, `plan` previews effects and `apply` converges the state within the resource's authority. Boot configuration is part of managing a Homelab node. It needs no general host domain.
 
-Die [Umgebungs-Repositories](006-repository-boundaries.md) behalten die
-Hoheit über Sollzustand und Rollout. Im Homelab darf ein Betreiber lokal
-rendern, prüfen und direkt ins GitOps-Ziel veröffentlichen. Nach dem
-Cluster-Bootstrap synchronisiert ausschließlich Argo CD die verwalteten
-Ressourcen. Das ermöglicht kurze lokale Iterationen ohne CI-Lauf und
-verhindert konkurrierende Schreibpfade.
+[Environment repositories](006-repository-boundaries.md) own desired state and rollout. A Homelab operator can render, inspect and publish directly to the GitOps target locally. After cluster bootstrap, Argo CD alone synchronizes managed resources. This enables fast iteration without CI and prevents competing writers.
 
-## Folgen
+## Consequences
 
-Ein Binary koppelt Releases und bündelt Abhängigkeiten. Verbraucher pinnen
-ihre Version unabhängig voneinander. Neue Domänen bringen keine implizite
-Abhängigkeit von einem Kubernetes-Cluster oder dessen Inventar mit.
+One binary couples releases and dependencies. Consumers pin versions independently. Other domains must work without a Kubernetes cluster or Homelab inventory.
 
-Lokal und im Workflow gelten bei gleichen Eingaben dieselben fachlichen
-Regeln. GitHub Actions steuert Ereignisse, Jobs, Berechtigungen und
-Freigaben. Wir bevorzugen Go-Module für die eigene Logik und übernehmen
-gezielt passende Funktionen und Tests aus `homelab-ci`. Externe Werkzeuge
-können abgeschlossene Schritte ausführen. Eigene Entscheidungslogik in
-Shell- und Python-Skripten wandert in die Fachpakete.
+Identical inputs use the same rules locally and in workflows. GitHub Actions controls events, jobs, permissions and approvals. Prefer Go modules for our own logic. Reuse relevant functions and tests from homelab-ci selectively. External tools can perform self-contained steps. Move decisions embedded in shell and Python scripts into the domain packages.
 
-Ein gemeinsames Werkzeug verleiht keine gemeinsamen Rechte. Der Producer
-qualifiziert den [Release Record](002-release-contract.md), der
-[Cloud-Consumer](004-central-cd.md) prüft seine eigene Policy.
-[Planfreigaben](005-plain-tofu-delivery.md) bleiben verbindlich.
-[Forge](003-forge-federation.md) bleibt ein eigener Dienst mit
-unabhängiger GitLab-Autorität.
+Shared code grants no common authority. The producer qualifies a [release record](002-release-contract.md). The [consumer](004-central-cd.md) enforces its own policy. [Plan approval](005-plain-tofu-delivery.md) remains binding. [Forge](003-forge-federation.md) remains a separate service.
 
-Die [Zielspezifikation](../specs/platformctl.md) konkretisiert die
-Domänengrenzen und das Verhalten der CLI.
+See the [target specification](../specs/platformctl.md).

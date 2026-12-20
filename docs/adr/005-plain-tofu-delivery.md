@@ -1,7 +1,7 @@
-# ADR-005 — Ein OpenTofu-Plan, eine Freigabe
+# ADR-005 — Approve an OpenTofu plan once
 
-Status: angenommen
+Status: accepted
 
-OpenTofu ist die Change Engine für Cloud-Stacks. Der PR zeigt den mit Leserechten erstellten Plan; der Merge genehmigt genau diesen verschlüsselt gespeicherten Plan. Apply nutzt getrennte Schreibrechte. Ein veralteter Plan wird nicht stillschweigend neu berechnet und angewendet.
+OpenTofu executes changes to cloud stacks. A PR displays a read-only plan. Merge approves that exact encrypted saved plan. Apply receives separate write permissions. A stale plan requires a fresh review.
 
-Ein zusätzlicher eigener Planvalidator würde OpenTofu duplizieren. Automatische Release-Pin-Rollouts dürfen nur die ausdrücklich erlaubten Release-Marker verändern; breitere Änderungen gehen über den PR-Pfad. Rückrolls ändern den Deployment-Pin, nicht den veröffentlichten Release-Kanal.
+A second custom plan validator would duplicate OpenTofu. Automatic pin rollouts may change only explicitly permitted release markers. Broader changes take the PR path. Rollbacks change the deployment pin while preserving the published release channel.

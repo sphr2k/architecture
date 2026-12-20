@@ -1,6 +1,6 @@
 # Issues, epics and milestones
 
-Shared guidance maintained in `sphr2k/architecture`. GitHub Issues track planned work and acceptance. PRs and workflow runs supply evidence.
+GitHub Issues track planned work and acceptance. PRs and workflow runs supply evidence.
 
 ## Route by outcome
 
@@ -20,7 +20,7 @@ File generated GitOps defects against the source or renderer. Split implementati
 
 ## Structure the work
 
-- **Issue.** State outcome and reason, scope and exclusions, and verifiable acceptance. Link the relevant decision, specification or source. Apply the [label rules](triage-labels.md).
+- **Issue.** State outcome and reason, scope and exclusions, and verifiable acceptance. Link the relevant decision, specification or source. Apply the [label rules](labels.md).
 - **Epic.** Group independently deliverable results only when they share an outcome. Keep single-owner epics local. Define the shared boundaries and end-to-end acceptance in the parent. Use native sub-issues at the owners and native dependencies for blockers. Where unsupported, link explicitly with `OWNER/REPO#NUMBER` or a URL.
 - **Milestone.** Group epics by shared delivery goal in `architecture`. Keep milestones local for independent release goals. Avoid copying a shared milestone into every repository.
 

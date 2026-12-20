@@ -1,9 +1,9 @@
-# ADR-006 — Architektur, Plattform-Artefakte und privaten Sollzustand trennen
+# ADR-006 — Separate architecture, platform artifacts and private desired state
 
-Status: angenommen (Zielbild; Cutover ausstehend)
+Status: accepted
 
-`architecture` ist privat und führt die repositoryübergreifenden ADRs und Epics. `ci` bleibt die öffentliche Workflow-Bibliothek; `platform` besitzt öffentliche Tool- und Image-Quellen und baut sie über `ci`. Private Umgebungs-Repos besitzen ihren Sollzustand und ihre Rollouts: `infra` (perspektivisch `cloud`) für Cloud-Stacks, `homelab` für das Cluster und seine dedizierte OCI-Ingress-Edge. Eine Edge gehört damit zu ihrer Umgebung, auch wenn sie bei einem Cloud-Anbieter läuft.
+The original split placed cross-repository decisions and epics in a private architecture repository and public component documentation alongside code. [ADR-013](013-central-documentation.md) supersedes the visibility and documentation placement rules.
 
-Wir trennen die gemeinsame Architektur vom Cloud-Repo, damit keines der beiden Umgebungs-Repos die Entscheidungen des anderen besitzen muss. Komponentenlokale Entscheidungen, öffentliche Nutzungs- und Schnittstellendokumentation bleiben bei der Implementierung. [ADR-004](004-central-cd.md) regelt die Zuständigkeit für Cloud-Rollouts.
+CI provides public reusable workflows. Platform owns public tool and image sources built through CI. Private environment repositories control desired state and rollouts. Cloud (formerly infra) owns [cloud stacks](004-central-cd.md). Homelab owns its cluster and dedicated ingress edge even when a cloud provider hosts that edge. Neither environment owns the other's decisions.
 
-Forge-Quellcode kann zu `platform` wechseln; produktive Grants, Release-Autorisierung und Deployment bleiben unabhängig in GitLab. Diese Entscheidung ändert weder aktive Grants noch laufende Systeme. Das [Istbild](../current-landscape.md) bleibt vom [Zielbild](../target-landscape.md) getrennt.
+Moving Forge source to platform leaves grants, release authorization and deployment under independent GitLab authority. A repository move does not change running systems. Compare [current](../current-landscape.md) and [target](../target-landscape.md) ownership.
