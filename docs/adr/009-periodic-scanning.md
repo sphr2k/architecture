@@ -1,19 +1,9 @@
-# ADR-009 — Schwachstellen im Betrieb regelmäßig prüfen
+# ADR-009 — Scan deployed artifacts periodically
 
-Status: angenommen
+Status: accepted
 
-Ein Build prüft nur den damaligen Stand der Schwachstellendatenbank. Neue
-Meldungen betreffen auch unveränderte Artefakte. Für das Homelab halten wir
-die CI kurz und prüfen täglich die tatsächlich eingesetzten Versionen mit
-einem gemeinsamen Grype-CronJob außerhalb der Build- und Release-Workflows.
+A build-time scan misses new disclosures about unchanged artifacts. To keep Homelab CI short, a shared Grype CronJob should scan deployed versions daily outside build and release workflows.
 
-CI behält Tests, statische Analyse, SBOM, Provenienz und die
-[Verifikation der Release-Identität](002-release-contract.md). Ein Scan
-ist keine Voraussetzung für Build, Qualifikation, Promotion oder Deployment.
-Der Betrieb ordnet Befunde dem unveränderlichen Digest und bei Images der
-ausgeführten Architektur zu. Er meldet relevante Treffer und Prüflücken.
-Über Updates oder Rücknahmen entscheidet der Betreiber.
+CI retains tests, static analysis, SBOM, provenance and [identity verification](002-release-contract.md). Scans do not gate build, qualification, promotion or deployment. Operations reports relevant findings and coverage gaps by immutable digest and, for images, the deployed architecture. The operator decides on updates or rollback.
 
-Wir akzeptieren damit ein Zeitfenster bis zur nächsten Prüfung und verzichten
-auf die Go-spezifische Erreichbarkeitsanalyse. Bis zur Inbetriebnahme besteht
-eine Prüflücke. Fehlende Ergebnisse gelten nie als bestandener Scan.
+We accept the delay until the next scan and give up Go-specific reachability analysis. Coverage remains incomplete until rollout. Missing results never count as a pass.

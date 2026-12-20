@@ -1,6 +1,6 @@
 # Issue labels
 
-Shared guidance maintained in `sphr2k/architecture`. Check the repository's existing labels first. Where the shared taxonomy is installed, choose exactly one label per row.
+Check the repository's existing labels first. Where the shared taxonomy is installed, choose exactly one label per row.
 
 | Dimension | Choices |
 | --- | --- |

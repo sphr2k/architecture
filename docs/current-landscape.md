@@ -1,9 +1,9 @@
-# Betriebsarchitektur
+# Current landscape
 
-Dokumentierter Stand, kein Live-Readback. Deployments und Berechtigungen sind an ihren jeweiligen Quellen zu prüfen.
+This map records ownership. Verify deployments at their source before making a live claim.
 
-- **Cloud:** Das private [cloud](https://github.com/sphr2k/cloud) (vormals `infra`) verwaltet Cloud-Stacks mit eigenem OpenTofu-State. Producer bauen über [ci](https://github.com/sphr2k/ci) und veröffentlichen Artefakte in GHCR. Der Cloud-Consumer bindet qualifizierte Digests in seine Pläne ein. [Release-Vertrag](adr/002-release-contract.md) · [Cloud-CD](adr/004-central-cd.md) · [Plan/Apply](adr/005-plain-tofu-delivery.md).
-- **Autorisierung:** Forge vermittelt zeitlich begrenzte Rechte; GitLab verwaltet Produktions- und Grant-Autorität unabhängig. [Trust Boundary](adr/003-forge-federation.md).
-- **Homelab:** [homelab](https://github.com/sphr2k/homelab) verwaltet das lokale k3s-Inventar und die GitOps-Quellen. Der Renderer veröffentlicht in den [GitOps-Zielbranch](https://github.com/sphr2k/homelab-gitops/tree/k3s). Argo CD synchronisiert die Manifeste. Die [Plattformabnahme](https://github.com/sphr2k/architecture/issues/1) bleibt separat.
+- **Delivery.** Producers use [CI](ci/README.md) to publish qualified releases to GHCR. [Cloud](cloud/README.md), formerly infra, owns the private OpenTofu stacks, deployment pins and provider writes. [Release identity](adr/002-release-contract.md) · [Delivery](adr/004-central-cd.md) · [Approval](adr/005-plain-tofu-delivery.md)
+- **Authorization.** Forge brokers short-lived grants. Its [source](platform/README.md) lives in platform. [Independent GitLab authority](adr/003-forge-federation.md) controls production policy and deployment.
+- **Homelab.** The private [source](https://github.com/sphr2k/homelab) owns the local k3s inventory and templates. The renderer publishes to the [GitOps branch](https://github.com/sphr2k/homelab-gitops/tree/k3s) for Argo CD. [Platform acceptance](https://github.com/sphr2k/architecture/issues/1) is tracked independently.
 
-Das [Zielbild](target-landscape.md) beschreibt Änderungen an diesen Grenzen.
+See the [target landscape](target-landscape.md) for planned changes.

@@ -1,99 +1,46 @@
-# platformctl – gemeinsame Zielspezifikation
+# platformctl target specification
 
-**Status: vereinbart.** Diese Spezifikation beschreibt den Zielzustand aus
-[ADR-008](../adr/008-platformctl.md). Für den Funktionsumfang einer
-ausgelieferten Version gelten deren Hilfe und die öffentliche Referenz
-in [platform](https://github.com/sphr2k/platform).
+Agreed design under [ADR-008](../adr/008-platformctl.md). Check the installed version's help and the [operator guide](../platform/README.md) before running commands.
 
-## Domänen
+## Domains
 
-Die Aufrufform ist `platformctl <domäne> <verb> [ressource] [name]`.
-Die Domäne bestimmt die Eingaben und die Grenzen einer Änderung.
+Use `platformctl <domain> <verb> [resource] [name]`. The domain owns inputs and the scope of changes.
 
-| Domäne | Zuständigkeit | Umfang dieser Spezifikation |
-| --- | --- | --- |
-| `homelab` | Nodes, Cluster-Bootstrap und GitOps | Erste Domäne, unten konkretisiert |
-| `cloud` | Cloud-Stacks und Delivery | Fest eingeplant. Die einzelnen Befehle werden später definiert. |
-| `ci` | Build, Qualifikation und Release | Fest eingeplant. Die einzelnen Befehle werden später definiert. |
+| Domain | Responsibility |
+| --- | --- |
+| `homelab` | First domain. Nodes, cluster bootstrap and GitOps. |
+| `cloud` | Planned. Cloud stacks and delivery. |
+| `ci` | Planned. Build, qualification and release. |
 
-Bis zur Umsetzung erscheinen keine leeren Befehlsgruppen. Gemeinsam genutzte
-Technik wie SSH, OCI und Secret-Auflösung bleibt intern.
+Define Cloud and CI commands when their behavior is specified. Omit empty command groups. SSH, OCI and secret resolution remain implementation details.
 
 ## Homelab
 
-Das [Glossar](../../GLOSSARY.md#homelab) definiert die Begriffe. Das
-[gemeinsame Inventar](../adr/012-platform-yaml.md) bestimmt die Umgebung.
-Alle Befehle in der Tabelle beginnen mit `platformctl homelab`. Namen, Rollen,
-Clusterziel und GitOps-Ziel kommen aus der `platform.yaml` der Umgebung.
-Die Auswahl der Dienste ergibt sich aus den Kluctl-Deployments.
+Prefix these commands with `platformctl homelab`. The [inventory](../adr/012-platform-yaml.md) supplies identity, roles, cluster and GitOps target. Kluctl deployments select services. See the [glossary](../../GLOSSARY.md#homelab).
 
-| Befehl | Wirkung |
+| Command | Behavior |
 | --- | --- |
-| `get nodes`, `describe node NAME` | Inventar überblicken oder den Zustand eines Rechners prüfen, auch vor seinem Beitritt. |
-| `prepare media NAME` | Passendes Installationsmedium beziehen, verifizieren und die Erstkonfiguration lokal vorbereiten. |
-| `plan node NAME`, `apply node NAME` | Ersteinrichtung, Clusterbeitritt oder spätere Konfigurationsänderungen prüfen und idempotent durchführen. OS- und Kubernetes-Updates laufen separat. |
-| `describe cluster` | Zustand des Clusters und Übergabe an Argo CD prüfen. |
-| `plan cluster`, `apply cluster` | Ersteinrichtung von Cilium und Argo CD bis zur Root-Application planen bzw. durchführen. Nach der Übergabe prüfen beide Befehle nur noch den Zustand. |
-| `kubeconfig` | Lokalen Zugang unabhängig vom Bootstrap einrichten. |
-| `plan gitops [--output VERZEICHNIS]` | Lokal rendern, validieren und vergleichen. Optional die gerenderten Manifeste exportieren. |
-| `apply gitops [--yes]` | Lokale Änderungen prüfen und nach Bestätigung direkt im GitOps-Repository veröffentlichen. |
+| `get nodes`, `describe node NAME` | List the inventory or inspect one node, including before it joins. |
+| `prepare media NAME` | Select, download and verify media and prepare first-boot configuration locally. Writing the device is separate. |
+| `plan node NAME`, `apply node NAME` | Preview or converge provisioning, membership and subsequent configuration changes idempotently. |
+| `describe cluster` | Report cluster health and handoff status. |
+| `plan cluster`, `apply cluster` | Preview or bootstrap Cilium and Argo CD through creation of the root Application. |
+| `kubeconfig` | Configure local access independently of bootstrap. |
+| `plan gitops [--output DIRECTORY]` | Render, validate and compare locally. Optionally export rendered YAML. |
+| `apply gitops [--yes]` | Review local changes and publish the confirmed result to Git. |
 
-### Grenzen der Operationen
+### Ownership
 
-`plan` prüft den Sollzustand und zeigt ausstehende Änderungen. Das optionale
-Ausgabeverzeichnis für Manifeste liegt lokal. `apply` führt die Änderungen
-für genau die gewählte Ressource aus. Wiederholungen berücksichtigen den
-bereits erreichten Zustand.
+A plan leaves managed targets unchanged. Apply acts only on its resource and accounts for prior progress. Node apply reports pending restarts and never implicitly reboots a running machine. [Automatic updates](../adr/011-kairos-updates.md) run separately.
 
-`prepare media` wählt das passende Medium anhand des Inventars. Der Befehl
-bereitet die Dateien lokal vor. Das Schreiben auf den Zieldatenträger
-bleibt ein eigener Schritt.
+Cluster apply discovers the control plane from inventory. Seed from a reviewed, published revision. Never publish local drafts from cluster bootstrap. After handoff both cluster operations only report state. Argo CD owns ongoing reconciliation.
 
-`apply cluster` ermittelt die Control Plane aus dem Inventar. Vor der
-Übergabe verwendet es die Startmanifeste eines geprüften, veröffentlichten
-GitOps-Stands. Es veröffentlicht keine lokalen Entwürfe. Nach der Übergabe
-meldet es Abweichungen und überlässt die Synchronisation Argo CD.
+### Local GitOps review
 
-### Änderungen an laufenden Nodes
+Invoke the commands directly without additional mise aliases. Include uncommitted source edits. Compare the rendered result with the configured published branch. Interactive plan and apply offer a complete diff of additions, edits and deletions. Stage the files in a temporary Git workspace. Support the existing VS Code review and a user-selected `$EDITOR`. Clean up after review or publication. An empty plan skips the editor, prompt and push.
 
-Erfordert eine Konfigurationsänderung einen Neustart, meldet
-`apply node NAME` den ausstehenden Neustart. Der Befehl startet einen
-laufenden Node nie automatisch neu. Die [automatischen Updates](../adr/011-kairos-updates.md)
-haben ihren eigenen Ablauf.
+Plan never publishes. Apply renders once. After optional editor review ask a separate yes/no question. Closing the editor grants no permission. No or cancellation leaves the destination untouched. The explicit `--yes` flag skips both prompts and the editor. Publish only the prepared tree, stopping if the output or remote baseline changed. Local publication requires no CI run. Argo CD applies the result.
 
-### Lokale GitOps-Iteration
+### Migration
 
-`platformctl homelab plan gitops` und `platformctl homelab apply gitops`
-werden direkt aufgerufen. Dafür sind keine zusätzlichen mise-Tasks vorgesehen.
-
-Beide Befehle berücksichtigen lokale Änderungen vor dem Commit. Sie vergleichen
-die gerenderten Manifeste mit dem veröffentlichten Stand des konfigurierten
-GitOps-Branches. Bei Änderungen bieten sie interaktiv an, den vollständigen
-Diff im Editor zu öffnen. Die Vorschau umfasst neue, geänderte und gelöschte
-Dateien. Ohne Änderungen entfallen Editor, Rückfragen und Push.
-
-Die CLI legt ein temporäres Git-Arbeitsverzeichnis an und stellt die Änderungen
-im Index bereit. Die bisherige VS-Code-Ansicht bleibt verfügbar. Über `$EDITOR`
-lässt sich ein anderer Editor für den Diff wählen. Das Arbeitsverzeichnis bleibt
-bis zum Abschluss der Prüfung oder Veröffentlichung bestehen. Danach entfernt
-es die CLI.
-
-`plan` veröffentlicht nie. `apply` rendert einmal und bietet nach der
-optionalen Vorschau eine separate Ja/Nein-Auswahl zur Veröffentlichung an.
-Das Schließen des Editors erteilt keine Zustimmung. Bei Nein oder Abbruch
-bleiben Commit und Push aus. `apply gitops --yes` überspringt die
-Editor-Vorschau und die Bestätigungsfrage.
-
-Mit Ja oder `--yes` veröffentlicht die CLI genau den geprüften Stand.
-Hat sich die vorbereitete Ausgabe oder die Zielrevision geändert, bricht
-sie ab.
-
-Die Veröffentlichung erfordert keinen CI-Lauf. Argo CD übernimmt den Sync.
-Der lokale Befehl schreibt keine gerenderten Ressourcen direkt in die API.
-
-## Umstellung
-
-Die bisherige CLI-Oberfläche entfällt, sobald alle benötigten Funktionen
-und ihre Aufrufer migriert sind. Das schließt die Befehle in bereits
-ausgelieferten Images und die lokalen mise-Tasks ein. Dauerhafte
-Kompatibilitätsaliase sind nicht vorgesehen.
+Retire the old command surface once all needed behavior and callers, including shipped host images and mise tasks, have migrated. Keep no permanent compatibility aliases.

@@ -1,9 +1,8 @@
-# architecture
+# Architecture
 
-Dieses private Repo führt die gemeinsame Architektur, Spezifikationen und repoübergreifenden Epics.
+This checkout owns the English documentation and agent instructions for the platform repositories. Resolve paths from this repository root unless a guide states otherwise.
 
-- Bei Änderungen an Zuständigkeiten, Verträgen oder Dokumentation zuerst [Dokumenttyp und Ablage](docs/agents/architecture.md) und die betroffenen [ADRs](docs/adr/README.md) prüfen. Vor Abschluss Zielbild, Implementierung und beobachteten Betrieb abgleichen.
-- Vor Planung, Zuordnung und Abschluss von Arbeit den [Issue-Workflow](docs/agents/issue-tracker.md) lesen. Für die Klassifizierung gelten die [Labels](docs/agents/triage-labels.md).
-- Bei Änderungen gemeinsamer Agentenregeln [Verteilung und Prüfung](docs/agents/distribution.md) durchführen. Nur die drei dafür vorgesehenen Dateien sind zur öffentlichen Übernahme bestimmt.
-- Neue gemeinsame ADRs fortlaufend nummerieren und im Katalog eintragen. Status als vorgeschlagen, angenommen, verworfen oder ersetzt kennzeichnen.
-- Abgestimmte Dokumentation darf direkt auf main. Für Diskussion oder Review einen PR verwenden. Geheimnisse bleiben außerhalb von Git. Forge-Produktionsrechte verwaltet ausschließlich GitLab.
+- Before changing design, documentation or instructions, read [documentation ownership](agents/shared/documentation.md) and the affected [decisions](docs/adr/README.md).
+- Before planning, assigning or closing work, follow [issues](agents/shared/issues.md). Use [labels](agents/shared/labels.md) for triage.
+- When changing a repository entry point, follow [the loading contract](agents/README.md). Check every affected route at the same revision.
+- Review public content for private values, check relative links, and compare the final diff with acceptance. Agreed documentation may go directly to main. Use a pull request for discussion or review.

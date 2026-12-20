@@ -1,7 +1,7 @@
-# ADR-002 — OCI-Digests sind die Release-Identität
+# ADR-002 — Use OCI digests as release identities
 
-Status: angenommen
+Status: accepted
 
-Continuous- und SemVer-Releases verwenden denselben OCI-Vertrag: Ein qualifizierter Release Record bindet einen Quellcommit an die Digests seiner Komponenten. Tags dienen der Auffindbarkeit, nicht dem Deployment. Unveränderte Komponenten behalten ihre ursprüngliche Build-Evidenz; Promotion baut nicht neu.
+Continuous and SemVer releases use the same contract. A qualified release record binds one source commit to immutable component digests. Tags support discovery. Unchanged components retain their original build evidence. Promotion never rebuilds them.
 
-Die Qualifikation prüft die Komponenten. Nachgelagerte Stellen prüfen den qualifizierten Record gegen ihre Vertrauenspolicy und beim Abruf die Integrität der referenzierten Bytes. Das vermeidet wiederholte Vollprüfungen, ohne die Vertrauensprüfung zwischen Producer und Consumer zu überspringen.
+Qualification verifies components. Each consumer verifies the qualified record against its own trust policy and checks the fetched bytes for integrity. This avoids repeating full verification while preserving the trust check at the consumer boundary.

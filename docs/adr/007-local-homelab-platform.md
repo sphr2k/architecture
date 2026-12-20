@@ -1,7 +1,7 @@
-# ADR-007 — k3s auf Kairos mit lokaler Control Plane
+# ADR-007 — Run k3s on Kairos with a local control plane
 
-Status: angenommen (Zielentscheidung; Betrieb nicht nachgewiesen)
+Status: accepted
 
-Wir wählen k3s auf Kairos mit einer einzelnen Control Plane und SQLite auf dem Raspberry Pi 4. Der Pi bleibt bewusst als Kubernetes-Node sichtbar, ist aber für ausdrücklich freigegebene System-Workloads reserviert. Der XPS trägt die übrigen Workloads.
+A Raspberry Pi 4 runs one k3s server with SQLite. It remains a visible Kubernetes node reserved for selected system workloads. The XPS runs the other workloads.
 
-Gegenüber OKE entfällt die Abhängigkeit von einer Cloud-Control-Plane und dem Fabrik-Underlay. Gegenüber einem reinen k0s-Controller können ausgewählte System-Workloads auf dem Pi laufen. Dafür gibt es keine hochverfügbare Control Plane; Wiederherstellung ist wichtiger als automatische Übernahme.
+This removes the OKE control plane and Fabrik underlay. Unlike a dedicated k0s controller, the Pi can run selected system pods. We accept the lack of control-plane high availability and prioritize tested recovery over automatic failover.

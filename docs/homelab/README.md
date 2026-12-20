@@ -1,0 +1,39 @@
+# Homelab operations
+
+Run commands in the private [homelab source checkout](https://github.com/sphr2k/homelab). Use a verified `platformctl` on PATH. The [target CLI](../specs/platformctl.md) describes the future command layout. This guide uses the released layout.
+
+- [Cluster access](access.md)
+- [Installation, provisioning and bootstrap](bootstrap.md)
+- [Isolated recovery drill](restore.md)
+- [Inventory contract](../adr/012-platform-yaml.md)
+
+## Validate
+
+Use an isolated checkout of the GitOps target. The configured branch and origin must match the private inventory. Keep an existing checkout of another cluster separate.
+
+```sh
+export GITOPS_REPO=/path/to/isolated-checkout
+HOMELABCTL="$(command -v platformctl)" mise run validate
+```
+
+Expect a validated render. Inspect all additions, changes and removals. A clean render has zero changes. The plan requires no cluster login.
+
+## Review and publish locally
+
+Kluctl renders offline. The custom renderer groups plain YAML under
+`rendered/platform` and `rendered/apps` with descriptors under `rendered/_appset`.
+Work from the source checkout, including local edits. Before publishing, verify
+the actual remote and tracked branch against `cluster.gitops` in the inventory.
+
+```sh
+test "$(git -C "$GITOPS_REPO" remote get-url origin)" = "$(yq -er '.cluster.gitops.repository' platform.yaml)" &&
+test "$(git -C "$GITOPS_REPO" rev-parse --abbrev-ref '@{u}')" = "origin/$(yq -er '.cluster.gitops.revision' platform.yaml)" &&
+platformctl plan gitops
+```
+
+Stop on a mismatch. When authorized, run `platformctl apply gitops` with
+the same checkout. Inspect staged changes in the optional VS Code workspace,
+then confirm the push separately. A remote change requires a new plan.
+Argo CD reads the root from `rendered/platform/argocd-apps` and synchronizes
+through the ApplicationSets. Check revision, sync and health independently
+of push success. Correct the source and republish to reverse a bad change.
