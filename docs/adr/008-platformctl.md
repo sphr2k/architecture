@@ -1,19 +1,56 @@
-# ADR-008 — Eine modulare Go-CLI für CI, Cloud und Homelab
+# ADR-008 — Eine modulare Go-CLI für Homelab, Cloud und CI
 
 Status: angenommen
 
-CI, Cloud und Homelab müssen dieselben Artefakte anhand ihrer Digests erkennen und Release Records konsistent auswerten. Drei nach Repository getrennte CLIs würden dafür gemeinsame Bibliotheken und zusätzlich drei eigene Aufruf- und Versionsverträge brauchen. Verteilen wir die Entscheidungen auf Workflow-Schritte, lässt sich ein Fehler oft erst auf GitHub reproduzieren.
+## Kontext
 
-Wir bündeln die eigene Plattformlogik in fachlich getrennten Go-Paketen in `platform` und liefern zunächst ein gemeinsames Binary `platformctl`. Die Aufgaben von `homelabctl` gehen darin auf. Separate `cictl` und `cloudctl` entfallen. Bash und Python scheiden als Implementierungssprachen für eigene Plattformlogik aus. Aus `homelab-ci` übernehmen wir gezielt passende Funktionen und Tests. Maßgeblich sind die heutigen Verträge. Die alte Pipeline-Steuerung und ihre Konfigurationsschichten übernehmen wir nicht.
+Die privaten Umgebungen und die Workflow-Bibliothek benötigen gemeinsame
+Operationen wie die Prüfung von Artefakten und ihrer Herkunft. Separate
+CLIs ließen sich unabhängig veröffentlichen, müssten aber dieselben Regeln und
+mehrere Aufrufverträge konsistent halten. Verteilen wir die Regeln auf
+Workflow-Schritte, lassen sich Fehler lokal nur schwer reproduzieren.
 
-## Lokal prüfbare Entscheidungen
+## Entscheidung
 
-Lokal und auf dem Runner führt dieselbe CLI mit expliziten Eingaben dieselben fachlichen Schritte aus. GitHub Actions steuert Ereignisse, Jobs, Matrizen, Berechtigungen und Freigaben. Die Go-Pakete müssen ohne GitHub-Ereignis, Runner oder Produktionszugang testbar sein. Wir bauen dafür keinen lokalen Nachbau von GitHub Actions.
+[Platform](https://github.com/sphr2k/platform) liefert ein gemeinsames
+Go-Binary `platformctl`. Die Fachlogik liegt in getrennten Go-Paketen,
+die sich unabhängig von der Kommandozeile und von GitHub Actions testen
+lassen. Die benötigten Funktionen von `homelabctl` gehen darin auf.
+Wir führen keine separaten `cloudctl` oder `cictl` ein.
 
-Für Operationen, deren Ergebnisse wir weiterverarbeiten oder gegen eigene Regeln prüfen, bevorzugen wir Go-Module. So können wir OCI-Deskriptoren direkt mit `oras-go` verarbeiten. Für Signaturprüfungen gilt dieselbe Präferenz, sofern die Bibliothek die geforderte Identitäts- und Vertrauensprüfung vollständig abbildet. Ein eigenständiges Werkzeug darf einen abgeschlossenen Schritt direkt ausführen, wenn sein Aufruf lokal reproduzierbar ist und keine eigene Entscheidungslogik im Workflow zurückbleibt. Ein Go-Wrapper, der nur Argumente durchreicht, bringt hier keinen Vorteil.
+Die erste Domäne ist `homelab`. **Cloud und CI folgen als eigene Domänen.**
+Jede Domäne benennt ihre Ressourcen selbst. Wo ein deklarativer Sollzustand
+existiert, zeigt `plan` die Auswirkungen und `apply` stellt den Zustand im
+Verantwortungsbereich der Ressource her. Ein Homelab-Node gehört zum Cluster.
+Die Verwaltung seiner Bootkonfiguration begründet keine allgemeine
+Host-Domäne.
+
+Die [Umgebungs-Repositories](006-repository-boundaries.md) behalten die
+Hoheit über Sollzustand und Rollout. Im Homelab darf ein Betreiber lokal
+rendern, prüfen und direkt ins GitOps-Ziel veröffentlichen. Nach dem
+Cluster-Bootstrap synchronisiert ausschließlich Argo CD die verwalteten
+Ressourcen. Das ermöglicht kurze lokale Iterationen ohne CI-Lauf und
+verhindert konkurrierende Schreibpfade.
 
 ## Folgen
 
-Ein Binary koppelt Release-Zyklen und bündelt Abhängigkeiten. Wir akzeptieren das für eine gemeinsame Bedienung und halten die Fachpakete unabhängig vom CLI-Einstieg. Bei Bedarf können daraus getrennte Binaries entstehen. Verbraucher pinnen ihre Version unabhängig voneinander.
+Ein Binary koppelt Releases und bündelt Abhängigkeiten. Verbraucher pinnen
+ihre Version unabhängig voneinander. Neue Domänen bringen keine implizite
+Abhängigkeit von einem Kubernetes-Cluster oder dessen Inventar mit.
 
-Die gemeinsame Implementierung verleiht keine gemeinsamen Rechte. Der Producer qualifiziert den [Release Record](002-release-contract.md), der [private Consumer](004-central-cd.md) prüft ihn gegen seine eigene Policy und verantwortet den Rollout. [Forge](003-forge-federation.md) bleibt ein eigener Dienst mit unabhängiger GitLab-Autorität. Die CLI enthält nur den Client. Lokale Tests ersetzen weder eine Workflow-Identität noch die [Freigabe eines konkreten Plans](005-plain-tofu-delivery.md).
+Lokal und im Workflow gelten bei gleichen Eingaben dieselben fachlichen
+Regeln. GitHub Actions steuert Ereignisse, Jobs, Berechtigungen und
+Freigaben. Wir bevorzugen Go-Module für die eigene Logik und übernehmen
+gezielt passende Funktionen und Tests aus `homelab-ci`. Externe Werkzeuge
+können abgeschlossene Schritte ausführen. Eigene Entscheidungslogik in
+Shell- und Python-Skripten wandert in die Fachpakete.
+
+Ein gemeinsames Werkzeug verleiht keine gemeinsamen Rechte. Der Producer
+qualifiziert den [Release Record](002-release-contract.md), der
+[Cloud-Consumer](004-central-cd.md) prüft seine eigene Policy.
+[Planfreigaben](005-plain-tofu-delivery.md) bleiben verbindlich.
+[Forge](003-forge-federation.md) bleibt ein eigener Dienst mit
+unabhängiger GitLab-Autorität.
+
+Die [Zielspezifikation](../specs/platformctl.md) konkretisiert die
+Domänengrenzen und das Verhalten der CLI.

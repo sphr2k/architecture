@@ -1,19 +1,31 @@
-# GitHub Issues und Epics
+# Issues, epics and milestones
 
-GitHub Issues führen geplante Arbeit und Abnahme. PRs, CI und Laufzeitprüfungen liefern Nachweise, keine parallele Aufgabenliste.
+Shared guidance maintained in `sphr2k/architecture`. GitHub Issues track planned work and acceptance. PRs and workflow runs supply evidence.
 
-## Issue anlegen
+## Route by outcome
 
-1. Offene und geschlossene Issues und PRs nach vorhandener Arbeit durchsuchen.
-2. Issue beim fachlichen Besitzer anlegen: Cluster und dedizierte Edge in `homelab`, Cloud-Stacks in `infra`, Workflow-Bausteine in `ci`, Tool- und Image-Quellen in `platform`. Repoübergreifende Epics gehören nach `architecture`. Forge-Produktionspolitik bleibt in GitLab. Keine privaten Details in öffentliche Issues kopieren.
-3. **Ergebnis und Grund**, **Scope und Ausschlüsse**, **prüfbare Abnahme** beschreiben. Bei Bedarf ADR, Quellpfad oder Blocker verlinken. Nach [Typ, Priorität und Bereich](triage-labels.md) klassifizieren.
+Search open and closed issues and PRs before creating work. Choose the owner who can deliver and verify the outcome.
 
-## Epic oder einzelnes Issue?
+| Outcome | Owner |
+| --- | --- |
+| Shared architecture, specifications, governance or cross-repository epic | `architecture` |
+| CLI behavior, image sources, tools and Forge source | `platform` |
+| Reusable workflows, actions, evidence and qualification tooling | `ci` |
+| Cluster configuration, GitOps sources, dedicated edge and operating procedures | `homelab` |
+| Cloud stacks, deployment configuration and migrations | `cloud` |
+| Application behavior | Product repository |
+| Forge production policy, authorization and deployment | Independent GitLab project |
 
-Ein Epic gruppiert mehrere **eigenständig lieferbare Ergebnisse**, die gemeinsam ein größeres Ergebnis ergeben. Ein einzelner überschaubarer Change braucht kein Epic. Das Epic beschreibt übergreifendes Ergebnis, Grenzen und seine eigene Abnahme. Die konkreten Ergebnisse und Nachweise stehen in nativen GitHub-Sub-Issues der jeweiligen Besitzer. Abhängigkeiten über native Blocker-Beziehungen abbilden, sonst eindeutig verlinken. Repoübergreifende Bezüge als `OWNER/REPO#NUMBER` oder URL angeben.
+File generated GitOps defects against the source or renderer. Split implementation and rollout when different owners can accept them independently. Keep private operating details in private issues.
 
-## PR, Rollout und Abschluss
+## Structure the work
 
-- `Refs OWNER/REPO#NUMBER`, wenn Merge allein nicht genügt; `Closes OWNER/REPO#NUMBER` nur, wenn Merge alle Kriterien erfüllt und die Verknüpfung das Issue tatsächlich schließen kann.
-- CI, Merge, Veröffentlichung und Live-Nachweis getrennt belegen. Bei offenen Gates nächsten Schritt festhalten und Issue offen lassen.
-- Als **completed** mit Nachweis schließen; **not planned** mit Grund und ggf. Nachfolger. Ein Epic erst schließen, wenn erforderliche Kinder **und** die gemeinsame Abnahme erfüllt sind.
+- **Issue.** State outcome and reason, scope and exclusions, and verifiable acceptance. Link the relevant decision, specification or source. Apply the [label rules](triage-labels.md).
+- **Epic.** Group independently deliverable results only when they share an outcome. Keep single-owner epics local. Define the shared boundaries and end-to-end acceptance in the parent. Use native sub-issues at the owners and native dependencies for blockers. Where unsupported, link explicitly with `OWNER/REPO#NUMBER` or a URL.
+- **Milestone.** Group epics by shared delivery goal in `architecture`. Keep milestones local for independent release goals. Avoid copying a shared milestone into every repository.
+
+## Close against evidence
+
+Use `Refs OWNER/REPO#NUMBER` when work remains after merge. Use `Closes` only when the merge satisfies every criterion and the reference can close the issue. Distinguish passing checks, merged source, published artifacts and verified operation.
+
+Close as completed with evidence. For an unmet criterion, record the remaining step and owner and leave the issue open. Use not planned with a reason and successor where applicable. Recheck the parent after each child closes. Finish an epic when all required children and the shared acceptance pass.
