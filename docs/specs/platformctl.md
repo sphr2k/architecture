@@ -2,6 +2,8 @@
 
 Agreed design under [ADR-008](../adr/008-platformctl.md). Check the installed version's help and the [operator guide](../platform/README.md) before running commands.
 
+See [Go layout and selective builds](platform-builds.md) for shared packages and artifact boundaries.
+
 ## Domains
 
 Use `platformctl <domain> <verb> [resource] [name]`. The domain owns inputs and the scope of changes.

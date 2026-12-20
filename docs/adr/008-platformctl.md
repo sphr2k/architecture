@@ -8,7 +8,7 @@ Operators and workflows must identify artifacts and verify their provenance cons
 
 ## Decision
 
-[Platform](https://github.com/sphr2k/platform) ships one Go binary, `platformctl`. Domain packages are testable independently of the CLI and GitHub Actions. Required `homelabctl` behavior moves into this binary. Cloud and CI will follow Homelab as separate domains in the same CLI.
+[Platform](https://github.com/sphr2k/platform) ships one Go CLI, `platformctl`. Domain packages are testable independently of the CLI and GitHub Actions. Required `homelabctl` behavior moves into this binary. Cloud and CI will follow Homelab as separate domains in the same CLI.
 
 Each domain defines its own resources. For declarative resources, `plan` previews effects and `apply` converges the state within the resource's authority. Boot configuration is part of managing a Homelab node. It needs no general host domain.
 
