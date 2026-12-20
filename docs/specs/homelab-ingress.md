@@ -2,6 +2,16 @@
 
 Agreed target under [ADR-006](../adr/006-repository-boundaries.md) and [ADR-012](../adr/012-platform-yaml.md). This contract covers public ingress. Application migration is separate.
 
+## Kairos edge profile
+
+The dedicated edge runs Kairos Core amd64 outside the cluster. OpenTofu owns the VM, networking, reserved address and public launch configuration. Platform builds a separate edge OCI image and boot disk with Envoy and WireGuard support. Keep the image free of k3s, cluster credentials, private keys and environment-specific configuration.
+
+Use the shared [host reconciliation](homelab-nodes.md) in platformctl. Read the edge name, model, image digest, SSH trust, tunnel peers, secret references and maintenance window from the private inventory. Inherit SSH defaults with an edge port override. Validate the OCI instance and reserved address before connecting through Rig. Apply common OEM stages followed by edge networking and Envoy configuration. Validate new configuration before activation. A second apply must leave the tunnel and proxy running without a restart.
+
+The edge follows the configured Kairos minor with its own signed approval, platform revision and local timer. Verify the edge profile and architecture independently of the [cluster release pair](homelab-updates.md). Never wait for the Kubernetes API, cordon a node or request a cluster reboot lease. Check the booted digest, SSH, WireGuard and Envoy locally. Probe public TLS separately so a cluster outage cannot trigger an edge rollback.
+
+Adopt the running VM in place. Keep the existing updater until platformctl verifies the installed baseline and replacement approval path. Transfer timer ownership once, with no overlapping reboot authorities. Retire the legacy installer and release dependencies after the new path works.
+
 ## Transport
 
 Keep the existing OCI Micro VM outside Kubernetes. Homelab owns its OpenTofu stack under `infrastructure/00-oci-ingress`. Adopt the existing backend, state key, resource addresses, reserved IP and host identity. Require a no-change plan before independent changes. Keep one active state writer.

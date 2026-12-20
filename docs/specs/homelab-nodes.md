@@ -2,6 +2,8 @@
 
 M1 target for [platformctl](platformctl.md) under [ADR-010](../adr/010-host-bootstrap.md). See the [inventory](homelab-inventory.md) and [released bootstrap procedure](../homelab/bootstrap.md).
 
+The [dedicated edge](homelab-ingress.md#kairos-edge-profile) shares host inventory and OEM reconciliation. It stays outside Kubernetes membership and coordinated cluster releases.
+
 ## Reconciliation
 
 1. Prepare media from the verified model digest. Emit only public first-boot settings. The operator writes media and verifies physical identity and the SSH fingerprint independently.

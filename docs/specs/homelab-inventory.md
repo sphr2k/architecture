@@ -2,6 +2,8 @@
 
 M1 target under [ADR-012](../adr/012-platform-yaml.md). One private `platform.yaml` describes one cluster. Both [node management](homelab-nodes.md) and GitOps consume the same validated revision. This contract includes planned fields. Check the installed CLI before changing live inventory.
 
+The [dedicated edge](homelab-ingress.md#kairos-edge-profile) shares host inventory and OEM reconciliation. It stays outside Kubernetes membership and coordinated cluster releases.
+
 ## JSON Schema
 
 The platformctl inventory package owns `platform.schema.json` (JSON Schema Draft 2020-12). Define structure, required fields, types, enums and role-specific requirements once in the schema. Reject duplicate YAML keys before conversion. Go checks cross-field rules such as address uniqueness, provider resolution and image compatibility.

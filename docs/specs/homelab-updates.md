@@ -2,6 +2,8 @@
 
 M1 target under [ADR-011](../adr/011-kairos-updates.md). Use [inventory](homelab-inventory.md) roles for ordering and models for artifacts. Host-local systemd timers invoke platformctl. One reboot authority per host. No custom controller or CRD.
 
+The [dedicated edge](homelab-ingress.md#kairos-edge-profile) shares host inventory and OEM reconciliation. It stays outside Kubernetes membership and coordinated cluster releases.
+
 ## Release selection
 
 Resolve the newest eligible stable patch within each selected minor, including the k3s packaging revision. A source rebuild can advance the platform revision with unchanged upstream versions. Build the generic and board images together. Identify a release by both exact versions and the platform revision. Require matching source, approval run and k3s version across the pair.
