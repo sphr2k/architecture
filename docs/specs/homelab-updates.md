@@ -26,3 +26,5 @@ Use the configured role windows for starting disruptive work. Recheck eligibilit
 An expired permit does not prove a worker is idle. Freeze further grants while any installation or drain is unresolved. After interruption reconcile journal, actual boot, slot, Node UID and confirmation before resuming. Never repeat an ambiguous write or reboot. On failed boot retain the last confirmed sequence and stop automatic advancement. Verify the previous slot and persistent data compatibility before recovery. A slot rollback cannot restore SQLite or OEM state. Follow the [restore guide](../homelab/restore.md) when necessary.
 
 Exercise OS-only and combined releases, two queued workers, stale identities, a server reboot during coordination, blocked eviction, interrupted install and failed boot. Verify no simultaneous permits, unrelated uncordons or automatic reboot loops.
+
+For guests with local disks and USB devices, follow the [HAOS maintenance contract](homelab-home-assistant.md#access-and-maintenance) before worker drain in M4.
