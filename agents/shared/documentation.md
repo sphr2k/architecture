@@ -16,6 +16,17 @@ Write maintained documentation and instructions in English. Edit hand-written do
 
 Write an ADR when a choice is costly to reverse, surprising without context and involves a real trade-off. Capture context, alternatives, decision and consequences. Allocate the next shared number and index it. Use proposed, accepted, superseded or rejected. Link successors in both directions. Acceptance records agreement. Deployment requires separate evidence.
 
+## Separate the decision, contract and procedure
+
+Use the smallest set of documents that answers distinct questions. For example, a local GitOps publication involves several owners.
+
+- [ADR-008](../../docs/adr/008-platformctl.md) explains why local publication is allowed and why Argo CD owns reconciliation.
+- The [CLI specification](../../docs/specs/platformctl.md) defines what happens if the operator cancels or the reviewed tree changes. Keep this contract current after delivery.
+- The [operator guide](../../docs/homelab/README.md) shows how to publish using the released commands. It lives here even though the Homelab operator owns its accuracy.
+- The implementation and tests in `platform` determine which flags actually work. A discrepancy with the agreed contract belongs in an issue at the owner of the fix.
+
+For an ordinary bug that violates an existing contract, link the contract and add a regression test. Update the guide if the procedure changed. Revisit the ADR only if the underlying decision changes.
+
 ## Before and after a change
 
 1. Read the relevant decision, contract and source. Derive pins, inventory, CLI flags and generated resources from their authoritative files.
