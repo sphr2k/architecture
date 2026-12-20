@@ -24,7 +24,7 @@ Prefix these commands with `platformctl homelab`. The [inventory](../adr/012-pla
 | `prepare media NAME` | Select, download and verify media and prepare first-boot configuration locally. Writing the device is separate. |
 | `plan node NAME`, `apply node NAME` | Preview or converge provisioning, membership and subsequent configuration changes idempotently. |
 | `describe cluster` | Report cluster health and handoff status. |
-| `plan cluster`, `apply cluster` | Preview or bootstrap Cilium and Argo CD through creation of the root Application. |
+| `plan cluster`, `apply cluster` | Preview or bootstrap Cilium, initial credentials and Argo CD through creation of the root Application. |
 | `kubeconfig` | Configure local access independently of bootstrap. |
 | `plan gitops [--output DIRECTORY]` | Render, validate and compare locally. Optionally export rendered YAML. |
 | `apply gitops [--yes]` | Review local changes and publish the confirmed result to Git. |
@@ -34,6 +34,19 @@ Prefix these commands with `platformctl homelab`. The [inventory](../adr/012-pla
 A plan leaves managed targets unchanged. Apply acts only on its resource and accounts for prior progress. Node apply reports pending restarts and never implicitly reboots a running machine. [Automatic updates](../adr/011-kairos-updates.md) run separately.
 
 Cluster apply discovers the control plane from inventory. Seed from a reviewed, published revision. Never publish local drafts from cluster bootstrap. After handoff both cluster operations only report state. Argo CD owns ongoing reconciliation.
+
+### Cluster credential handoff
+
+Agreed target for bootstrap and recovery. The [bootstrap guide](../homelab/bootstrap.md) describes the released procedure.
+
+1. Resolve the Doppler read-only service token and Argo CD repository credentials from distinct inventory secret references. Use the same provider keys in the rendered ExternalSecrets. Plan reports names and ownership only. Never put values in Git, rendered manifests, arguments, logs or plan output.
+2. Before starting reconciliation, create the required namespaces and missing ordinary Kubernetes Secrets. Seed the token field referenced by the ClusterSecretStore and the GitHub App repository Secret with the repository label, Git type and exact inventory URL. Leave both without controller ownership. Validate inputs before writing. On retry preserve existing data and stop on incompatible identities or foreign owners.
+3. Argo CD installs External Secrets Operator (ESO), the Doppler ClusterSecretStore and two ExternalSecrets. Each adopts its existing target in place with `creationPolicy: Owner` and `deletionPolicy: Retain`. Keep the repository label and credential fields. Argo CD manages the declarations only. Exclude Redis and Argo CD runtime credentials from this handoff.
+4. Verify the store and both ExternalSecrets are Ready, each target retains its UID and references the expected controller UID, and Argo CD can fetch the reviewed revision. Root creation alone does not establish credential handoff. On an existing cluster, seed only missing prerequisites through explicit recovery before enabling adoption.
+
+ESO is the sole ongoing writer. Rotate the service token with overlapping validity. Verify a fresh provider read using the replacement before revoking the previous token. Verify repository rotation with a fresh authenticated fetch. Retain protects against provider deletion. Removing an owning ExternalSecret can garbage-collect the target, so protect both declarations from accidental pruning.
+
+A missing or invalid token cannot repair itself through the store that depends on it. Normal cluster apply remains read-only after handoff. Explicit operator recovery may restore only the named missing or confirmed unusable credential from its inventory reference. Preserve valid credentials, ownership and unrelated data. Refuse foreign owners. Recheck reconciliation and repository access without replaying cluster bootstrap.
 
 ### Local GitOps review
 
