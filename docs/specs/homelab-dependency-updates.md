@@ -1,6 +1,6 @@
 # Automated Homelab dependency updates
 
-Agreed M4 target. Keep the cluster current through small, independently deployable GitOps changes. [Periodic vulnerability assessment](../adr/009-periodic-scanning.md) remains an independent M3 control. Neither a scan nor a deployment inventory is required to start an update.
+Agreed M5 target. Keep the cluster current through small, independently deployable GitOps changes. [Periodic vulnerability assessment](../adr/009-periodic-scanning.md) remains an independent M3 control. Neither a scan nor a deployment inventory is required to start an update.
 
 ## Ownership and eligibility
 
