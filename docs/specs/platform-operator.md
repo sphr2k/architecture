@@ -6,7 +6,7 @@ See [Go layout and selective builds](platform-builds.md) for shared packages and
 
 ## Public API
 
-Use `platform.sphr2k.io/v1alpha1`. All three kinds are cluster-scoped. Ship structural schemas, CEL constraints and generated Go types with the operator in platform. Install CRDs in the operator slice before instances. Reject unknown policy fields and invalid references before activation.
+Use `platform.sphr2k.io/v1alpha1`. Both kinds are cluster-scoped. Ship structural schemas, CEL constraints and generated Go types with the operator in platform. Install CRDs in the operator slice before instances. Reject unknown policy fields and invalid references before activation.
 
 | Kind | Desired state and writer | Observed state |
 | --- | --- | --- |
