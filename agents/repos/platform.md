@@ -2,6 +2,7 @@
 
 This public repository owns CLI, image and service sources. Keep credentials, private account IDs and deployment details out of Git, logs and examples.
 
+- Before writing or changing tools, scripts, workflow steps or task commands, apply the [tooling language rules](../shared/tooling.md).
 - Before changing behavior, interfaces or documentation, read [documentation ownership](../shared/documentation.md) and the relevant [component guide](../../docs/platform/README.md). For CLI design check the [target contract](../../docs/specs/platformctl.md).
 - When planning, assigning or closing work, follow [issues](../shared/issues.md) and its classification guide.
 - Build and test Go only in Run-Cloud sandboxes (`runcloud`) or hosted CI. Local workstation Go builds and tests are prohibited.
