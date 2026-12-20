@@ -29,3 +29,25 @@ Layout bleibt die Neuinstallation vom geprüften Medium der Rückfallweg.
 
 Siehe [Topologie](007-local-homelab-platform.md) und
 [Bootstrap](010-host-bootstrap.md).
+
+## Gemeinsames Release und Reihenfolge
+
+Eine Freigabe bindet die Pi- und generischen Images an denselben Build-Commit
+und denselben Freigabelauf. Beide enthalten dieselbe K3s-Version. Ein
+unvollständiges Paar berechtigt zu keinem gemeinsamen Update. Der Server
+geht vor dem Worker. Auch bei unverändertem K3s muss der Worker den
+erfolgreichen OS-Wechsel erkennen können.
+
+Der Server veröffentlicht die Bestätigung als JSON-Annotation am eigenen
+Node. Sie bindet Release, Digest, K3s-Version und Boot-ID. Die bestehende
+Node-API erspart uns eine eigene Ressource und einen Controller. Die
+Annotation ist ein Betriebsnachweis der vertrauenswürdigen Control Plane.
+Die Signaturen prüfen beide Hosts separat. Der Worker erhält nur get auf
+den konkreten Server-Node. Nur der Server darf die Evakuierung ausführen
+und die kurzlebige Erlaubnis am Server-Node veröffentlichen. Diese gilt
+für genau eine Worker-UID und Boot-ID. Ein neuer Server-Boot entwertet sie.
+Ein fremder Cordon bleibt bestehen. Ein blockierter Drain stoppt das Update.
+
+Während des Aufbaus ohne Anwendungsdaten darf eine explizit konfigurierte
+Ausnahme die Restore-Probe aussetzen. Ohne diese Einstellung gilt weiterhin
+die Sicherungspflicht. Die Ausnahme endet vor der ersten App-Migration.
