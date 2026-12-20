@@ -27,6 +27,7 @@ Prefix these commands with `platformctl homelab`. The [inventory](../adr/012-pla
 | `plan node NAME`, `apply node NAME` | Preview or converge provisioning, membership and subsequent configuration changes idempotently. |
 | `plan edge`, `apply edge` | Check OCI attachment and SSH trust, then preview or reconcile the [standalone edge](homelab-ingress.md#kairos-edge-profile). Staging tools leaves the active update timer unchanged. |
 | `describe cluster` | Report cluster health and handoff status. |
+| `describe operator`, `describe imageguard`, `describe updates` | Read the DaemonSet and policy resources using the inventory-matched Kubernetes API. Distinguish missing observations and stale generations from successful enforcement. No direct operator or host connection. |
 | `plan cluster`, `apply cluster` | Preview or bootstrap Cilium, initial credentials and Argo CD through creation of the root Application. |
 | `kubeconfig` | Configure local access independently of bootstrap. |
 | `plan gitops [--output DIRECTORY]` | Render, validate and compare locally. Optionally export rendered YAML. |
