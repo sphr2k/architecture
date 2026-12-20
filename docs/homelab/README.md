@@ -3,6 +3,7 @@
 Run commands in the private [homelab source checkout](https://github.com/sphr2k/homelab). Use a verified `platformctl` on PATH. The [target CLI](../specs/platformctl.md) describes the future command layout. This guide uses the released layout.
 
 - [Cluster access](access.md)
+- [ImageGuard operations](imageguard.md)
 - [Installation, provisioning and bootstrap](bootstrap.md)
 - [Isolated recovery drill](restore.md)
 - [Inventory contract](../adr/012-platform-yaml.md)
