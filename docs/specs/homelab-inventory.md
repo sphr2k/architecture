@@ -16,7 +16,7 @@ Embed the schema with `go:embed`. Local plan, apply, rendering and CI use the sa
 | `platform.updates` | Explicit boolean enabled. setupWithoutRestore defaults to false. maintenanceWindow requires an IANA timezone and controlPlane and worker starts in local HH:MM. Each lasts one hour. Worker starts at least one hour later on the same day. |
 | `cluster` | Nonempty name, context and apiServerHost. For M1 the API host is the control-plane LAN address on port 6443. |
 | `cluster.gitops` | HTTPS repository URL, revision and credentials reference for the repository GitHub App. |
-| `cluster.externalSecrets.token` | Proposed reference for the read-only service token when enabling the [credential handoff](platformctl.md#cluster-credential-handoff). |
+| `cluster.externalSecrets.token` | Bootstrap-only reference to the read-only service token (`DOPPLER_TOKEN`) when enabling the [credential handoff](platformctl.md#cluster-credential-handoff). |
 | `secrets.providers.<id>` | Doppler type, project and config. Each reference has the form `{secretRef: {provider: <id>, key: <key>}}`. |
 | `hosts.defaults.ssh` | User, port and nonempty authorizedKeys list of public keys. Shared by all hosts. M1 has no per-host SSH override. |
 | `hosts.<name>` | Unique Kubernetes-compatible name, role, private IPv4 address, model, architecture, digest-pinned image and k3s inputs. Reserve defaults for shared settings. |
