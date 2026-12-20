@@ -29,6 +29,8 @@ Prefix these commands with `platformctl homelab`. The [inventory](../adr/012-pla
 | `plan gitops [--output DIRECTORY]` | Render, validate and compare locally. Optionally export rendered YAML. |
 | `apply gitops [--yes]` | Review local changes and publish the confirmed result to Git. |
 
+See the [inventory contract](homelab-inventory.md), [node lifecycle](homelab-nodes.md) and [maintenance protocol](homelab-updates.md).
+
 ### Ownership
 
 A plan leaves managed targets unchanged. Apply acts only on its resource and accounts for prior progress. Node apply reports pending restarts and never implicitly reboots a running machine. [Automatic updates](../adr/011-kairos-updates.md) run separately.
