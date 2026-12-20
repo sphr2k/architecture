@@ -25,6 +25,41 @@ exists. Only a successful verification proves the signature. An exception
 covers one repository and SHA-256 digest. Investigate unresolved IDs on the
 host. Kubernetes can display an alias when several names share a config.
 
+## Seed a cluster node
+
+Use a platformctl revision with ImageGuard OEM support. The source is
+`kluctl/platform/15-platform-operator/20-workload/imageguard.yaml`.
+The same singleton supplies Argo CD and the initial host snapshot.
+
+```sh
+mise run platformctl -- host oem diff <node>
+mise run platformctl -- host oem apply <node>
+mise run platformctl -- host oem diff <node>
+```
+
+Review all changes before applying. Stage `91-imageguard.yaml` installs
+`/etc/platform-agent/imageguard-seed.json`. On first boot systemd-tmpfiles
+copies it to `/var/lib/rancher/platform-agent/imageguard.json` only if absent.
+A later OEM apply must preserve the accepted snapshot. Compare the seed
+digest with the compiled policy at provisioning time. Subsequent policy
+changes reach the agent through the operator. Refresh the seed before
+provisioning replacement nodes.
+
+The stage also installs `config-v3.toml.d/91-imageguard.toml` under the k3s
+containerd configuration directory. Check that the generated configuration
+imports this directory and the runtime supports the NRI default validator.
+An unchanged OEM diff proves file delivery only. The runtime reads the
+configuration on startup. Requiring the plugin blocks new container
+creation when the plugin is absent, even with an audit policy.
+
+## Upgrade the policy schema
+
+If Argo CD reports undeclared fields during server-side comparison, sync
+only the ImageGuard CRD from the intended GitOps revision. Confirm the new
+fields in the live schema, then hard-refresh the application and verify the
+policy generation, operator image and both agents' digests. A successful
+selective sync alone does not establish that the policy changed.
+
 ## Review a new release
 
 Edit the singleton in the Homelab operator slice. Use a named template and
