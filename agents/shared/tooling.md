@@ -11,5 +11,7 @@ Before submitting, check both standalone files and embedded commands in the diff
 
 ## Go infrastructure integrations
 
-1. **Prefer Go APIs.** Before wrapping an external CLI, check the standard library, existing dependencies and maintained Go modules for the required operations. Verify that the API works where the operation runs, including remote hosts.
-2. **Use a CLI wrapper only as a fallback.** Briefly explain the missing capability or constraint in the change description. Keep the invocation in a small adapter, pass arguments directly where supported and prefer machine-readable output. Keep decisions and error handling in Go.
+1. Before adding or changing an operation, trace it through helpers to the actual API or executable. Include existing wrappers, remote commands over SSH and flag-only changes.
+2. Use the standard library, an existing Go dependency or a maintained Go module whenever it supports the operation. Replace the affected CLI path even if a wrapper already exists. For Kubernetes use client-go and the Go drain library, including for cordon, drain and readiness checks.
+3. Only fall back to a CLI when the API cannot meet a concrete requirement. Document the missing capability and the API checked beside the adapter. Pass arguments directly and use structured output where available.
+4. Before committing, inspect the diff and callees for subprocesses, shell strings and remote commands. Every changed integration must use an API or have the documented exception. Report any exception in the PR.
