@@ -25,3 +25,31 @@ The [dedicated edge](homelab-ingress.md#kairos-edge-profile) shares host invento
 Add workers through inventory, reconcile generated permissions and topology, then join individually. Removal from inventory alone never drains, deletes or wipes a host. Before retirement stop new maintenance requests, settle outstanding permits, review local data, drain respecting disruption budgets and explicitly remove old membership and join identity. Then reconcile inventory and permissions. Do not reuse stale UID-bound evidence.
 
 Replacement of the sole control plane follows [recovery](../homelab/restore.md). Node apply never initializes a second cluster to repair a missing datastore. Cluster apply owns the separate Cilium, credential and Argo CD handoff.
+
+## Workload placement
+
+The host inventory determines node labels. Use `platform.sphr2k.io/role` with
+`control-plane` or `worker`. Set `platform.sphr2k.io/ingress=true` on the
+gateway worker and `platform.sphr2k.io/storage-lvm=true` on hosts with LVM.
+Omit inactive capabilities. These scheduling hints confer no privileges.
+
+OEM supplies registration labels. After joining nodes or changing inventory,
+run `platformctl host placement diff`, then `platformctl host placement apply`
+with the project kubeconfig. Repeat the diff to confirm convergence. This also
+places bundled CoreDNS on the control plane and Metrics Server on workers.
+Recheck after k3s upgrades. Apply labels before publishing workloads that use them.
+
+Use the shared Kluctl placement maps for nodeSelector. The default is
+`worker`, including Argo CD, Envoy Gateway controller and auth callback.
+Use `ingress` for the Envoy data plane and `storageLvm` for the LVM CSI
+node plugin. Its controller runs on workers. Keep WaitForFirstConsumer
+and the driver's openebs.io/nodename topology for all eligible hosts with
+the same volume group. Existing local volumes stay bound to their node.
+
+Reserve `controlPlane` for cluster services required during worker downtime
+such as DNS and the Cilium operator. Keep the native NoSchedule taint.
+Only grant the control-plane toleration to these services and essential
+node-local DaemonSets (Cilium and its Envoy, platform-operator and Alloy
+for local telemetry). Preserve upstream bootstrap tolerations. There is
+no allNodes profile. Public ingress and GitOps may pause during worker
+maintenance. Keep LAN API access independent of both.
