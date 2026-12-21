@@ -31,12 +31,17 @@ Replacement of the sole control plane follows [recovery](../homelab/restore.md).
 The host inventory determines node labels. Use `platform.sphr2k.io/role` with
 `control-plane` or `worker`. Set `platform.sphr2k.io/ingress=true` on the
 gateway worker and `platform.sphr2k.io/storage-lvm=true` on hosts with LVM.
-Omit inactive capabilities. These scheduling hints confer no privileges.
+Match capabilities by value. These scheduling hints confer no privileges.
 
-OEM supplies registration labels. After joining nodes or changing inventory,
-run `platformctl host placement diff`, then `platformctl host placement apply`
-with the project kubeconfig. Repeat the diff to confirm convergence. Apply labels before
-publishing workloads that use them. The host command only manages Node labels.
+OEM supplies registration labels before GitOps starts. Kluctl renders
+partial Node manifests from the same inventory. Argo CD reconciles role
+and capability labels using server-side apply. Set inactive capabilities
+to "false" to override stale registration values. Keep taints and Node
+specs outside GitOps. Disable pruning and cascading deletion. An admission
+policy denies Node creation and deletion by the Argo application controller.
+Keep the policy identity aligned with its service account. Register new hosts
+before publishing their manifests. Retire a host separately when removing it
+from inventory.
 
 Keep CoreDNS and Metrics Server bundled with k3s so DNS works before Argo CD
 starts. Kluctl renders partial Deployments for Argo CD server-side apply.
