@@ -38,9 +38,11 @@ platformctl host oem diff "$NODE"
 
 The root-only token and `/var/lib/rancher/k3s/90-private.yaml` must exist before activation. At startup the unit copies the latter to `/etc/rancher/k3s/config.yaml.d/90-private.yaml` with mode 0600. The JSON object contains either a server `kube-apiserver-arg` list with one HTTPS issuer and one client ID, or a worker `server` HTTPS URL without a token-path override. The worker token must include the verified CA hash. After fixing missing inputs, start the appropriate k3s or k3s-agent service. Bootstrap preserves differing private values. Rotate separately.
 
-## Seed Cilium and Argo CD once
+## Seed Cilium, CoreDNS and Argo CD once
 
-Check service and API health first. The server may be NotReady before CNI installation. Start Cilium before Argo CD using the API endpoint, containerd CNI directories and k3s Pod CIDR. The initial underlay is the LAN. Use only seeds from the same reviewed [GitOps publication](README.md#review-and-publish-locally). Provide the full reviewed commit and verify checkout origin and revision.
+Use a platformctl release with the CoreDNS seed. On an existing server, disabling the packaged add-ons can delete their resources even after Argo CD has adopted them. Keep the reviewed render available locally. If DNS is missing after the restart, apply only its rendered directory through the LAN API with server-side apply and the `argocd-controller` field manager. Verify that Argo CD then restores Metrics Server. Check resolution from a pod and run `kubectl top nodes`.
+
+Check service and API health first. The server may be NotReady before CNI installation. Start Cilium using the API endpoint, containerd CNI directories and k3s Pod CIDR. Apply the rendered CoreDNS component next, then install Argo CD. The initial underlay is the LAN. Use only seeds from the same reviewed [GitOps publication](README.md#review-and-publish-locally). Provide the full reviewed commit and verify checkout origin and revision.
 
 ```sh
 platformctl host seed-cluster "$SERVER" --gitops-repo "$GITOPS_REPO" --commit "$REVIEWED_SHA"
@@ -50,7 +52,7 @@ The default checks the server, seeds and root Application through Rig. Only duri
 
 ## Acceptance and subsequent changes
 
-Verify the control plane and recovery path before joining workers. Check the control-plane NoSchedule taint on the live Node as well as startup options. Limit tolerations to approved system workloads including Cilium, CoreDNS and Metrics Server. Inspect actual placement because broad tolerations also match.
+Verify the control plane and recovery path before joining workers. Check the control-plane NoSchedule taint on the live Node as well as startup options. Limit tolerations to approved system workloads including Cilium and CoreDNS. Inspect actual placement because broad tolerations also match.
 
 Check agents on both nodes, DNS, cross-node pod and service connectivity and recovery after an authorized reboot. From the worker's Cilium health responder network namespace, query the control-plane CoreDNS pod at port 8181 on /ready. Expect HTTP 200 on /metrics via kube-dns ClusterIP port 9153. Check remote endpoints with `cilium-health status` on both nodes.
 

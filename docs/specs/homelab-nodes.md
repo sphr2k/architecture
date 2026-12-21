@@ -43,12 +43,12 @@ Keep the policy identity aligned with its service account. Register new hosts
 before publishing their manifests. Retire a host separately when removing it
 from inventory.
 
-Keep CoreDNS and Metrics Server bundled with k3s so DNS works before Argo CD
-starts. Kluctl renders partial Deployments for Argo CD server-side apply.
-Manage the entire atomic nodeSelector map, preserving the Linux selector.
-Place CoreDNS on the control plane and Metrics Server on workers. Disable
-pruning and cascading deletion of these shared resources. Check upstream
-selectors when upgrading k3s.
+Disable the packaged CoreDNS and Metrics Server add-ons in k3s. GitOps
+owns both complete workloads and their RBAC. Use upstream registry.k8s.io
+images covered by the Kubernetes release signer in the initial ImageGuard
+snapshot. Bootstrap applies CoreDNS on the control plane after Cilium and
+before Argo CD. Preserve the kubelet DNS service address. Argo CD reconciles
+the same CoreDNS manifests and installs Metrics Server on workers.
 
 Use the shared Kluctl placement maps for nodeSelector. The default is
 `worker`, including Argo CD, Envoy Gateway controller and auth callback.
