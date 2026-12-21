@@ -35,9 +35,15 @@ Omit inactive capabilities. These scheduling hints confer no privileges.
 
 OEM supplies registration labels. After joining nodes or changing inventory,
 run `platformctl host placement diff`, then `platformctl host placement apply`
-with the project kubeconfig. Repeat the diff to confirm convergence. This also
-places bundled CoreDNS on the control plane and Metrics Server on workers.
-Recheck after k3s upgrades. Apply labels before publishing workloads that use them.
+with the project kubeconfig. Repeat the diff to confirm convergence. Apply labels before
+publishing workloads that use them. The host command only manages Node labels.
+
+Keep CoreDNS and Metrics Server bundled with k3s so DNS works before Argo CD
+starts. Kluctl renders partial Deployments for Argo CD server-side apply.
+Manage the entire atomic nodeSelector map, preserving the Linux selector.
+Place CoreDNS on the control plane and Metrics Server on workers. Disable
+pruning and cascading deletion of these shared resources. Check upstream
+selectors when upgrading k3s.
 
 Use the shared Kluctl placement maps for nodeSelector. The default is
 `worker`, including Argo CD, Envoy Gateway controller and auth callback.
