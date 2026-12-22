@@ -6,6 +6,7 @@ Run commands in the private [homelab source checkout](https://github.com/sphr2k/
 - [ImageGuard operations](imageguard.md)
 - [Installation, provisioning and bootstrap](bootstrap.md)
 - [Isolated recovery drill](restore.md)
+- [Rakazo operations](rakazo.md)
 - [Inventory contract](../adr/012-platform-yaml.md)
 
 ## Develop with a local CLI
