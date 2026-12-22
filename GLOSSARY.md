@@ -19,6 +19,13 @@ _Avoid_: deployment pin
 
 **Stack**: An independently managed set of resources with its own state and lifecycle. A stack can exist without an application release.
 
+**Common stack**: The **stack** for resources of one provider that several stacks or outside consumers use.
+_Avoid_: global stack
+
+**Inline Worker**: A Worker whose source lives in its **stack** because it needs no build step and has no dependencies.
+
+**Identity root**: The identity providers, groups, clients and policies that decide who Forge accepts as a person.
+
 ## Homelab
 
 **Node** is a machine assigned to the **cluster**. Its name and control-plane or worker role exist before it joins.

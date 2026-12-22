@@ -1,6 +1,6 @@
 # Cloud deployment boundaries
 
-The private cloud repository, formerly infra, owns OpenTofu stacks, deployment pins, provider writes and recovery. Each stack has independent state and lifecycle. A stack can consume a verified application release or manage infrastructure alone. See the [glossary](../../GLOSSARY.md).
+The private cloud repository, formerly infra, owns OpenTofu stacks, deployment pins, provider writes and recovery. Each stack has independent state and lifecycle. A stack can consume a verified application release or manage infrastructure alone. [ADR-015](../adr/015-stack-state-and-identity.md) defines where state, shared resources and identity belong. See the [glossary](../../GLOSSARY.md).
 
 ## From producer to stack
 
