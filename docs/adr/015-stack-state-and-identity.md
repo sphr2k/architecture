@@ -20,14 +20,13 @@ Cloud adopts more stacks across several providers. A bucket per stack adds setup
 
 ## Identity root
 
-Identity providers, Access groups, and the OIDC clients and policies that Forge trusts form the identity root. Whoever controls it can influence who Forge accepts. It therefore belongs to the [independent Forge authority](003-forge-federation.md).
+Whoever controls the login that Forge trusts can influence who Forge accepts. Forge therefore trusts Google directly for people and [checks one Workspace group itself](../platform/forge/config/forge/README.md#google-logins). Cloudflare Access is not part of that path, so its clients and policies cannot open Forge.
 
-- A small OpenTofu stack in the Forge project manages it. A person runs it locally. Running it from CD that depends on Forge would be circular.
-- Its state has a separate bucket, with credentials that Forge does not issue. Recovery must work while Forge is down.
+- The [independent Forge authority](003-forge-federation.md) names the Google client and the group in its policy. This needs no separate OpenTofu stack or state bucket.
 - Cloud CD never receives permission to change identity providers or Access groups.
 
 ## Consequences
 
 One bucket concentrates the effect of a mistake, which the locked copies limit. Existing stacks move one at a time, each with a verified no-op plan.
 
-Cloudflare grants application write access per account, so separate state prevents accidents but is not an enforced boundary between Access applications. Forge owns the assessment of an administrator login that does not depend on it.
+Cloudflare grants application write access per account, so separate state prevents accidents but is not an enforced boundary between Access applications.
