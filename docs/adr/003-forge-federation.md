@@ -6,4 +6,4 @@ Forge exchanges verified workflow identity for short-lived, purpose-specific per
 
 GitLab independently controls production releases, grants and broker deployment regardless of where the source lives. Neither a producer nor a deployment repository can grant itself production privileges. A Forge outage blocks privileged operations.
 
-The same authority owns the [identity root](015-stack-state-and-identity.md#identity-root) that Forge logins depend on.
+[ADR-015](015-stack-state-and-identity.md#logins-and-issuers) lists which login serves which purpose.

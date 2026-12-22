@@ -12,52 +12,16 @@ and a private key in `GITHUB_APP_PRIVATE_KEY_B64` or `GITHUB_APP_PRIVATE_KEY`.
 Existing [OCI and STS policies](https://github.com/sphr2k/platform/blob/main/projects/forge/config/forge/policy.example.yaml) require no Cloudflare
 credentials. An identity issuer for people declares `usages` as a list, for
 example `[sts, cloudflare-r2, cloudflare-api, doppler]`, and may hold grants of
-those types. `github-actions` stands alone in its own issuer, and so
-does `oci` unless the issuer has a `google` section. See
+those types. `oci` and `github-actions` stand alone in their own issuer. See
 [Cloudflare grants](cloudflare.md).
 
-## Google logins
-
-People log in with Google. Their issuer carries a `google` section, and Forge checks one Google
-Workspace group itself. See the
-[example policy](https://github.com/sphr2k/platform/blob/main/projects/forge/config/forge/google.example.yaml).
-
-```yaml
-- id: google
-  issuer: https://accounts.google.com
-  audiences: [000000000000-example.apps.googleusercontent.com]
-  usages: [oci, sts]
-  google: {hostedDomain: example.com, group: example-admins@example.com}
-```
-
-The client sends the ID token and the access token of one login.
-
-| Path | Credentials |
-| --- | --- |
-| STS exchanges | ID token as bearer credential, access token in `Forge-Access-Token` |
-| Registry operations under `/v2/` | Basic user `oidc`, password `<ID token>:<access token>` |
-
-Forge accepts the login only if all of this holds:
-
-1. The ID token is signed by Google, unexpired and issued to and requested by the configured
-   client. `hd` equals `hostedDomain` and the email is verified. `sub` identifies the person.
-2. `at_hash` in the ID token matches the access token. Without `at_hash`, log in again.
-3. Google answers the
-   [group check](https://developers.google.com/workspace/admin/directory/reference/rest/v1/members/hasMember).
-   Forge sends it with the person's access token and holds no Google credential.
-
-Conditions see the answer as `claims.groups`: the configured group address for a member, an empty
-list for anyone else. A caller cannot supply it. Use
-`'example-admins@example.com' in claims.groups`.
-
-Any error, timeout or unexpected answer rejects the login with 401. Forge logs the issuer and HTTP
-status, never a token. HTTP 403 usually means that the person may not read the group. A positive
-answer is kept for two minutes. Google can take longer to report a removed member; suspend the
-account for immediate effect. Credentials already issued stay valid until they expire.
-
-The login needs the scopes `openid`, `email` and
-`https://www.googleapis.com/auth/admin.directory.group.member.readonly`, and an administrator role
-that may read groups.
+People's ID tokens are short-lived. A client may send the access token of the
+same login in the `Forge-Access-Token` header next to the bearer ID token. Forge
+then accepts the ID token past its expiry if both come from the same issuer and
+subject, the access token's `client_id` is the ID token's audience, and both were
+issued within one minute. Claims come from the ID token; the identity expires
+with the access token. Group changes therefore take effect at the next login.
+GitHub Actions and static `jwksUri` issuers do not accept pairs.
 
 ## GitHub Actions
 

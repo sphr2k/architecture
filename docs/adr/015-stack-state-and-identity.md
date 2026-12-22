@@ -1,4 +1,4 @@
-# ADR-015 — Share one state bucket and keep identity roots out of CD
+# ADR-015 — Share one state bucket and separate changing Forge from using it
 
 Status: accepted
 
@@ -18,12 +18,20 @@ Cloud adopts more stacks across several providers. A bucket per stack adds setup
 - There is no global common stack across providers.
 - A Worker may live inline in a stack only if it needs no build step and has no dependencies. Everything else comes from a [qualified release](002-release-contract.md). One release can serve several stacks. Each stack declares the components it consumes.
 
-## Identity root
+## Logins and issuers
 
-Whoever controls the login that Forge trusts can influence who Forge accepts. Forge therefore trusts Google directly for people and [checks one Workspace group itself](../platform/forge/config/forge/README.md#google-logins). Cloudflare Access is not part of that path, so its clients and policies cannot open Forge.
+Changing Forge and using Forge are separate. No login accepted by Forge can change Forge.
 
-- The [independent Forge authority](003-forge-federation.md) names the Google client and the group in its policy. This needs no separate OpenTofu stack or state bucket.
-- Cloud CD never receives permission to change identity providers or Access groups.
+| Purpose | Who | Login |
+| --- | --- | --- |
+| Change Forge policy or release | Person | GitLab account and merge request. Forge has no issuer for this. |
+| Personal grants for R2, GitHub and the registry | Person | Cloudflare Access with Google |
+| Grants for CI and CD | Workflow | GitHub Actions OIDC |
+| Open applications | Person | Cloudflare Access with Google, unrelated to Forge |
+
+Direct Google login was tried and dropped, because Google requires a client secret on the workstation. GitLab as an issuer for personal grants would add a second login and a second client for little gain.
+
+Cloud CD can edit Access applications, including the two Forge clients, because Cloudflare grants this per account. Misusing that needs control of cloud main or its runner and a login by the person on a prepared link. It would yield personal grants, never control over Forge. This risk is accepted. Cloud CD never receives permission to change identity providers or Access groups.
 
 ## Consequences
 

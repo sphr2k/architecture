@@ -24,8 +24,6 @@ _Avoid_: global stack
 
 **Inline Worker**: A Worker whose source lives in its **stack** because it needs no build step and has no dependencies.
 
-**Identity root**: The identity providers, groups, clients and policies that decide who Forge accepts as a person.
-
 ## Homelab
 
 **Node** is a machine assigned to the **cluster**. Its name and control-plane or worker role exist before it joins.
