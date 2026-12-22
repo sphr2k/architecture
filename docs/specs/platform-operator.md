@@ -21,7 +21,7 @@ Run one platform-operator pod on every managed node including the control plane.
 
 Only the control-plane coordinator writes NodeUpdatePolicy status. Use a read-only DaemonSet identity. Mount coordinator credentials only from a protected host path provisioned exclusively on the control plane. A role check inside a shared privileged DaemonSet is insufficient. Workers read policy status and report local evidence through node-scoped channels. Keep one writer per status subresource.
 
-Bake platform-agent into Kairos. Authenticate local calls over a peer-checked Unix socket. Cache accepted ImageGuard policy and trust material for offline verification. Keep COSI state in memory. Bootstrap supplies a seed from the same policy source before protected workloads start. API loss preserves local verification and blocks new maintenance grants.
+Bake platform-agent into Kairos. Authenticate local calls over a Unix socket by container, not by UID: resolve the peer process through its pidfd and cgroup, and accept only the operator container that containerd reports over NRI. This holds when the operator runs in a user namespace. Cache accepted ImageGuard policy and trust material for offline verification. Keep COSI state in memory. Bootstrap supplies a seed from the same policy source before protected workloads start. API loss preserves local verification and blocks new maintenance grants.
 
 ## Image verification
 
