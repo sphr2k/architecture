@@ -12,33 +12,25 @@ and a private key in `GITHUB_APP_PRIVATE_KEY_B64` or `GITHUB_APP_PRIVATE_KEY`.
 Existing [OCI and STS policies](https://github.com/sphr2k/platform/blob/main/projects/forge/config/forge/policy.example.yaml) require no Cloudflare
 credentials. An identity issuer for people declares `usages` as a list, for
 example `[sts, cloudflare-r2, cloudflare-api, doppler]`, and may hold grants of
-those types. `oci` and `github-actions` stand alone in their own issuer. See
+those types. `github-actions` stands alone in its own issuer, and so
+does `oci` unless the issuer has a `google` section. See
 [Cloudflare grants](cloudflare.md).
 
-People's ID tokens are short-lived. A client may send the access token of the
-same login in the `Forge-Access-Token` header next to the bearer ID token. Forge
-then accepts the ID token past its expiry if both come from the same issuer and
-subject, the access token's `client_id` is the ID token's audience, and both were
-issued within one minute. Claims come from the ID token; the identity expires
-with the access token. Group changes therefore take effect at the next login.
-GitHub Actions and static `jwksUri` issuers do not accept pairs.
+## Google logins
 
-## Direct Google logins
-
-An issuer entry for `https://accounts.google.com` may carry a `google` section. Forge then checks
-one Google Workspace group itself, without an identity broker in between. The section is opt-in
-per issuer; see the
+People log in with Google. Their issuer carries a `google` section, and Forge checks one Google
+Workspace group itself. See the
 [example policy](https://github.com/sphr2k/platform/blob/main/projects/forge/config/forge/google.example.yaml).
 
 ```yaml
-- id: google-sts
+- id: google
   issuer: https://accounts.google.com
   audiences: [000000000000-example.apps.googleusercontent.com]
-  usages: [sts]
+  usages: [oci, sts]
   google: {hostedDomain: example.com, group: example-admins@example.com}
 ```
 
-The client logs in with Google and sends the ID token and the access token of that login.
+The client sends the ID token and the access token of one login.
 
 | Path | Credentials |
 | --- | --- |
@@ -49,31 +41,23 @@ Forge accepts the login only if all of this holds:
 
 1. The ID token is signed by Google, unexpired and issued to and requested by the configured
    client. `hd` equals `hostedDomain` and the email is verified. `sub` identifies the person.
-2. `at_hash` in the ID token matches the access token. A token without `at_hash` is rejected.
-   [Google always includes it](https://developers.google.com/identity/openid-connect/openid-connect)
-   when it issues both tokens for an authorization code. Log in again instead of refreshing.
+2. `at_hash` in the ID token matches the access token. Without `at_hash`, log in again.
 3. Google answers the
    [group check](https://developers.google.com/workspace/admin/directory/reference/rest/v1/members/hasMember).
    Forge sends it with the person's access token and holds no Google credential.
 
 Conditions see the answer as `claims.groups`: the configured group address for a member, an empty
-list for anyone else. Forge replaces any other value, so a caller cannot supply a group. Test it
-with `'example-admins@example.com' in claims.groups`.
+list for anyone else. A caller cannot supply it. Use
+`'example-admins@example.com' in claims.groups`.
 
-An error, timeout, redirect or unexpected answer rejects the login with 401. Forge logs the issuer
-and HTTP status, never a token. HTTP 403 usually means that the person may not read the group.
-Forge keeps a positive answer for two minutes per person and group. Google can take longer to
-report a removed member, so suspend the account or remove the grant for immediate effect.
-Credentials that Forge has already issued stay valid until they expire.
+Any error, timeout or unexpected answer rejects the login with 401. Forge logs the issuer and HTTP
+status, never a token. HTTP 403 usually means that the person may not read the group. A positive
+answer is kept for two minutes. Google can take longer to report a removed member; suspend the
+account for immediate effect. Credentials already issued stay valid until they expire.
 
 The login needs the scopes `openid`, `email` and
-`https://www.googleapis.com/auth/admin.directory.group.member.readonly`. The person also needs an
-administrator role that may read groups, for example Groups Reader. Nested groups count if they
-belong to the same domain.
-
-Google entries may share one OAuth client between `oci` and other usages if their `google`
-sections are identical. A login stored by a container client then also works at STS until the ID
-token expires. Use two clients to keep them apart.
+`https://www.googleapis.com/auth/admin.directory.group.member.readonly`, and an administrator role
+that may read groups.
 
 ## GitHub Actions
 
