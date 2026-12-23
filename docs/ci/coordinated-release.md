@@ -31,13 +31,10 @@ workflow concurrency group on protected `main` for every release event. Pull
 requests use the plan workflow's Conventional Commit title check and have no
 release publisher. Run the entire workflow when retrying, including planning.
 
-When CLI and runtime share a Go module, use `go-product.yml` in place of the two
-separate build calls. The wrapper runs one full source check and passes its
-result to both builds through GitHub Actions job dependencies. The completion
-value is bound to the run, attempt, source SHA and module directory. For a
-release on protected main, both builders require an attestation from the pinned
-`go-product.yml` workflow for that value. CLI and runtime retain their existing
-artifact signer identities. Standalone builders run their own source checks.
+When a product has several artifacts from one Go module, run `go-module-proof.yml`
+once and pass its `proof` to every builder with `require-source-check-proof: true`.
+The signed proof is bound to the run, attempt, source SHA and module directory.
+Builders without a proof run their own source checks.
 
 The caller specifies Git pathspecs for shipped build inputs, including the
 reusable workflow pin, production dependencies, build configuration, and
@@ -73,7 +70,6 @@ The registry-native finalizer requires `oci-only`, `oci-record` and
 revision. Finish pending legacy reservations at their original pin first.
 The finalizer signs the digest-addressed record before draft creation. A retry
 checks the original stage and invocation before promoting the version tag.
-The compatibility input `reuse-source-checks` no longer enables PR proof reuse.
 All three suites run on the current source, including on protected main.
 
 Go source checks run the race suite and static analysis on separate runners.

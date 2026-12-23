@@ -29,6 +29,8 @@ OCI verification reads Sigstore v0.3 bundles once per immutable subject through 
 
 ## Kairos deployment approval v1
 
+The workflows that issued this approval are retired. The contract stays documented while the edge still runs its previous image and updater. New images use the platform approval.
+
 `platform-kairos-release.yml` builds the platform-owned generic or Raspberry Pi
 candidate with a fixed target, image name and platform list. On protected main
 it signs and independently reads back provenance for the exact published digest.

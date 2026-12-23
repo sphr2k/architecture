@@ -60,45 +60,10 @@ registry digest. BuildKit provenance accompanies the index. This candidate
 workflow does not grant production promotion or implement the Go release
 evidence contract.
 
-The Kairos release uses the same Bake archive contract with its native amd64
-target and the Incus CLI smoke test. The `kairos-release.yml` workflow adds
-build provenance to the published digest. After owner approval via
-`kairos-approve.yml`, the public `incus-ops` caller can run `kairos-iso.yml`
-against the same digest to produce a generic USB installer. The operator
-provides deployment-specific cloud-config at installation.
-See the [Kairos approval contract](evidence.md#kairos-deployment-approval-v1).
-
-For images that need real amd64 and arm64 hosts or a service-specific smoke
-test, `docker-oci-native.yml` runs the caller's build and smoke scripts in
-read-only jobs on native runners. The protected-main publisher consumes the
-tested OCI archives, compares registry child digests and assembles the commit
-tag from those digests. The publisher does not execute the caller's scripts.
-
-## OpenTofu provider artifacts
-
-`tofu-provider.yml` takes a Go module directory, package target, provider name
-and exact version. It runs the Go source checks, then creates
-provider ZIPs for macOS arm64, Linux amd64 and Linux arm64 in an OpenTofu OCI
-index. PR runs produce a workflow artifact with a read-only token. The
-protected-main publisher downloads the archive without checking out caller
-source and checks the candidate digest against the downloaded OCI layout.
-It signs the provider index with GitHub TSA and reads its GHCR provenance
-back for the exact source, workflow and attempt before assigning the version tag.
-Existing version tags must resolve to the same digest. The caller owns package
-visibility and consumers pin their provider version and lock-file checksums.
-
-### On-demand Kairos installation media
-
-`kairos-iso.yml` retains its existing default ISO/amd64 interface and artifact
-name. Its `format` (`iso` or `qcow2`), `architecture` (`amd64` or `arm64`) and
-`disk-size-mb` (12000–200000, default 16000) inputs select one artifact per call.
-Consumers can call it in a matrix to declare their desired combinations.
-Both architectures use native hosted runners. Provenance and standalone approval
-are verified before building; no cloud credentials or node configuration enter
-the media. Regular OCI update-image releases remain separate.
+### Kairos media builder
 
 `scripts/kairos-media.sh IMAGE@DIGEST FORMAT ARCH SIZE_MB NEW_OUTPUT_DIR` is the
-same builder for local experiments. Local callers must verify release evidence
+builder behind platform-kairos-media and works for local experiments. Local callers must verify release evidence
 separately. Linux Docker with privileged loop-device access is needed for QCOW2;
 the host needs qemu-img, jq and OpenSSL (plus xorriso for ISO). QCOW2 uses UEFI
 and pre-populates active/passive state (`disk.boot_active=true`), retaining
@@ -118,5 +83,4 @@ platform caller. It verifies the source commit, run, attempt and pinned
 Kairos producer through registry provenance before running AuroraBoot.
 Generic amd64 yields a BIOS/UEFI ISO. The Pi 4 variant yields an arm64 RAW
 disk with firmware and U-Boot. Both include OCI_IMAGE and SHA256SUMS in the
-artifact. No host configuration is supplied. The independent Incus release
-and approval checks remain in kairos-iso.
+artifact. No host configuration is supplied.
