@@ -1,6 +1,6 @@
 # Homelab
 
-The private inventory, Kluctl sources and deployment files define desired state. Keep secret values in Doppler and External Secrets.
+The private inventory, `cluster/`, the CUE blocks in `blocks/` and deployment files define desired state. Read [cluster/README.md](https://github.com/sphr2k/homelab/blob/main/cluster/README.md) before changing manifests. People write block-style YAML only; CUE stays in `blocks/`. The numbers in directory and file names are Argo CD sync waves. Keep secret values in Doppler and External Secrets.
 
 - Before changing Go integrations (including existing CLI wrappers or flags), tools, scripts, workflows or tasks, apply the [API-first and tooling rules](../shared/tooling.md).
 - For design, contract or documentation changes, consult [documentation](../shared/documentation.md) and [inventory ownership](../../docs/adr/012-platform-yaml.md).

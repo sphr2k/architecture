@@ -28,7 +28,7 @@ host. Kubernetes can display an alias when several names share a config.
 ## Seed a cluster node
 
 Use a platformctl revision with ImageGuard OEM support. The source is
-`kluctl/platform/15-platform-operator/20-workload/imageguard.yaml`.
+`cluster/platform/15-platform-operator/30-imageguard.yaml`.
 The same singleton supplies Argo CD and the initial host snapshot.
 
 ```sh
