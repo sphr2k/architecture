@@ -70,14 +70,16 @@ bun install
 mise run check
 ```
 
-Copier asks for the name (default: repository name) and whether to add static assets or a SQLite Durable Object. The name is the package, the stack and the `name` in `cloudflare.config.ts`. Commit `mise.lock` and `bun.lock`, publish the repository and protect `main` with the required check `worker / check`.
+Copier asks for the name (default: repository name) and whether to add static assets or a SQLite Durable Object. The name is the package, the stack and the `name` in `cloudflare.config.ts`. Commit `mise.lock` and `bun.lock`, publish the repository and set up releases once with the same commands as for a [Go project](#bootstrap-a-go-project). Require the check `worker / check` on `main`.
+
+Pull requests require a Conventional Commit title. A merge that changes the Worker releases a version, starting with `v0.1.0`. To release `v1.0.0`, run the workflow by hand with `approve_v1`.
 
 The project owns its code, `cloudflare.config.ts` and one mise task, `check`. Attach further checks to that task. There is no build script and no policy file. See the [Worker workflow](architecture.md#cloudflare-workers).
 
 Rollout needs three more things:
 
 1. A stack in `sphr2k/cloud`, see [Worker stacks](../cloud/delivery/README.md#worker-stacks).
-2. Forge grants for that stack and for the repository's `notify` job.
+2. Forge grants for that stack and for the repository's `notify` job, once for `push` and once for `workflow_dispatch`.
 3. The repository variables `FORGE_ORIGIN` and `DELIVERY_REPOSITORY`.
 
 ## Native CLI distribution
