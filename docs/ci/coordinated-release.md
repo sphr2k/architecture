@@ -6,6 +6,25 @@ A product with a single image or CLI uses the same flow without the other builde
 It names its families in the finalizer input `artifacts` (`runtime` or `cli`).
 The default `cli runtime` rejects a release that lacks one of them.
 
+## Several products in one repository
+
+Each product has its own caller workflow, version line and release. Pass the same `product` to `release-plan.yml` and `release-finalize.yml`, and only that product's `shipped-paths`.
+
+| Item | Value for product `platform` |
+| --- | --- |
+| Git tag and GitHub release | `platform/vX.Y.Z` |
+| OCI tag of images and CLI | `vX.Y.Z` |
+| Signed record in `REPO-release` | `platform-vX.Y.Z`, with `"product": "platform"` |
+
+- Build every image with `go-oci.yml` and its own `image-name`. Pass the digests to the finalizer as `images`, for example `{"platform-operator": "sha256:..."}`. Set `artifacts` to `cli` or to an empty string.
+- When a product has more than one artifact, run `go-module-proof.yml` once and pass its proof to every builder.
+- Do not filter the push trigger on `main` by path. The planner decides from the product's history whether it needs a release. A path filter would leave an interrupted release unfinished after another product's merge.
+- Give each product its own concurrency group and do not cancel runs on `main`.
+- The tag ruleset must cover `refs/tags/*/v[0-9]*`.
+- Verify with `scripts/release/verify.py --product platform`.
+
+## Adoption
+
 An adopter runs the pinned `release-plan.yml`, `go-cli.yml`, `go-oci.yml`, and
 `release-finalize.yml` at the same shared CI revision. Keep a single serialized
 workflow concurrency group on protected `main` for every release event. Pull
