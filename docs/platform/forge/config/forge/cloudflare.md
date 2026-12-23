@@ -36,6 +36,37 @@ Use the global R2 S3 endpoint and pass all three returned credential fields to t
 
 For an OpenTofu S3 backend using the default workspace, put both the state key and its `.tflock` beneath the granted prefix. OpenTofu uses `PutObject` to persist state and conditionally acquire a lock, `GetObject` to read state and the lock, and `DeleteObject` to unlock. R2 supports atomic `If-None-Match: *` writes. Extended sessions support `HeadObject`, `GetObject`, `PutObject`, and `DeleteObject`. OpenTofu's workspace discovery may attempt `ListObjectsV2` and explicitly tolerates `AccessDenied` for the default workspace. Listing, named workspace discovery, multipart operations and bucket administration are outside the extended-session contract. [OpenTofu S3 backend](https://opentofu.org/docs/language/settings/backends/s3/), [OpenTofu workspace discovery](https://github.com/opentofu/opentofu/blob/main/internal/backend/remote-state/s3/backend_state.go), [R2 conditional operations](https://developers.cloudflare.com/r2/api/s3/conditional-operations/)
 
+## R2 for Kubernetes workloads
+
+`GET /v1/sts/cloudflare/r2/BUCKET/PREFIX/` serves the same R2 session in the format of [AWS container credentials](https://docs.aws.amazon.com/sdkref/latest/guide/feature-container-credentials.html). AWS SDKs load and renew it themselves, so a workload needs no helper and no stored key:
+
+```sh
+AWS_CONTAINER_CREDENTIALS_FULL_URI=https://FORGE/v1/sts/cloudflare/r2/databases/neon/home-01/
+AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE=/var/run/secrets/forge/token
+```
+
+The file is a projected service account token with the audience of the cluster's issuer in the policy. SDKs send it as a bare `Authorization` value without `Bearer`. They cannot request actions, so the session gets every action the policy grants on that prefix. It lasts 12 hours, or `r2MaxTTL` if that is lower.
+
+```yaml
+issuers:
+  - id: example-cluster
+    issuer: https://kubernetes.default.svc.cluster.local
+    jwksUri: https://jwks.example.com/openid/v1/jwks
+    audiences: [forge-r2]
+    usages: [cloudflare-r2]
+principals:
+  - id: neon-storage
+    issuer: example-cluster
+    condition: "claims.sub == 'system:serviceaccount:databases:home-storage'"
+grants:
+  - principal: neon-storage
+    cloudflare:
+      r2:
+        buckets: [databases]
+        prefix: neon/home-01/
+        actions: [HeadObject, GetObject, ListObjectsV2, PutObject, CopyObject, DeleteObject, DeleteObjects, CreateMultipartUpload, UploadPart, CompleteMultipartUpload, AbortMultipartUpload]
+```
+
 ## REST permission matrix
 
 POST `/v1/sts/cloudflare/token` requires the `forge-cloudflare-api` audience and the configured account. Each `api` entry contains native `permissions` and, for a zone resource, an exact `zone` ID. Forge resolves the exact native name and scope to the ID returned by Cloudflare's account permission-group API. A group must be selectable and unambiguous. Forge compares the issued token's policies and expiry against the request before returning it. Missing groups and unsupported scopes fail closed. [Cloudflare account permission groups](https://developers.cloudflare.com/api/accounts/tokens/permission-groups/methods/list/)
