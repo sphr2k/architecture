@@ -27,19 +27,13 @@ The reference workflow is not a production release contract implementation until
 
 OCI verification reads Sigstore v0.3 bundles once per immutable subject through registry referrer discovery. It checks the raw manifest and bundle-layer digests and verifies each required predicate with GitHub CLI against the same manifest and one fresh set of Sigstore trust roots. The finalizer checks CLI archive provenance against the digest-verified bytes retrieved from OCI.
 
-## Kairos deployment approval v1
-
-The workflows that issued this approval are retired. The contract stays documented while the edge still runs its previous image and updater. New images use the platform approval.
+## Platform Kairos build provenance
 
 `platform-kairos-release.yml` builds the platform-owned generic or Raspberry Pi
 candidate with a fixed target, image name and platform list. On protected main
 it signs and independently reads back provenance for the exact published digest.
 It returns a digest only after verification. This provenance is not deployment
 approval, a boot test, an SBOM, or evidence that a consumer has verified it.
-
-The Kairos build attests the exact published Bake candidate digest with GitHub build provenance. An owner-dispatched approval workflow verifies that provenance, then attaches a separate in-toto attestation to the same digest. The predicate type is `https://github.com/sphr2k/ci/blob/main/docs/evidence.md#kairos-deployment-approval-v1`. Its `channel` is `standalone`, `approvalRun` is the approving GitHub Actions run URL, and `sequence` is that workflow's run number. The workflow leaves candidate tags in place.
-
-A consumer verifies both attestations against the expected caller repository, protected source ref, distinct reusable signer workflows and trusted signer revision. It uses the attestation's verified subject digest as the image reference. The public ISO workflow verifies the same evidence and builds the generic installer from that digest. The installer receives host configuration at boot. Acceptance for automatic host rollout and stable tag promotion remains tracked separately.
 
 ## Upstream contracts
 
@@ -61,20 +55,10 @@ verify that exact file through GHCR before signing artifacts. PRs never publish
 source proofs or gain package write permission for cross-run reuse.
 This source proof is separate from OCI artifact and release provenance.
 
-## Coordinated candidate preparation
+## Coordinated releases
 
-Protected-main releases that verify OCI evidence in the finalizer can prepare
-CLI and runtime candidates while the source checks run. The platform attestations
-cover only the corresponding archive or runtime qualification, plus the
-platform provenance and SBOM.
-
-The preparation workflow attests its qualification receipt only after the
-exact archive or runtime smoke requirements pass. The receipt binds the index,
-platform subjects, qualification mode, source revision, run and attempt.
-Platform and index signing both require that authenticated receipt and the
-current run's attested Go source proof. They can then complete independently.
-The finalizer still verifies the full evidence and exact digests before
-publication. Standalone builders run their checks and sign as before.
+Builders sign candidate evidence after their source checks and smoke tests pass.
+The finalizer verifies the full evidence and exact digests before publication.
 
 Historical pins can publish GitHub assets and dual-publish a Cosign-signed
 OCI record. Preserve the original verification requirements for those records.
