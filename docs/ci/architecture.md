@@ -39,13 +39,17 @@ Reference implementation is experimental. Stable promotion and full contract con
 
 See [CLI distribution](cli.md) and [ADR-004](adr/004-cli-oci.md). Go CLI uses GoReleaser, ORAS and shared evidence policy; combined canonical packaging remains separately gated.
 
+## Pin updates
+
+`consumer-pins.yml` runs weekly and opens one pull request per consumer that moves all its `sphr2k/ci` references, including `ci_ref` in `.copier-answers.yml`. [`consumers.json`](https://github.com/sphr2k/ci/blob/main/.github/renovate/consumers.json) lists the repositories. A new consumer is added there and to the Forge grants `ci-consumer-pins-*`. Two kinds of pins still move by hand: `tofu-stack` and `stations-sync` in `sphr2k/cloud`, together with the Forge policy, and the `platform-kairos` workflows in `sphr2k/platform`.
+
 ## Cloudflare Workers
 
 `worker.yml` needs one input, `component`, and releases one Worker per call: plan, check, policy, [package build](continuous-release.md#original-package-builds), qualification, promotion, version. Pull requests check the title and run `mise run check` with a read-only token. On an unprotected `main` the workflow fails.
 
 - **Package:** `build-oci-packages.yml` with `cloudflare-worker: true` runs `cf build` with the Bun and Node versions from the caller's `mise.toml`. The package holds modules and optional static assets, without source maps and bindings. It accepts Build Output `v0` and `v1`.
-- **Policy:** derived from the caller repository, the component and `job.workflow_sha`. Promotion also authenticates the previous release, so the ci revision that qualified it is accepted as a qualifier if it is on protected `main` of `sphr2k/ci`. It is never accepted as a builder.
-- **Version:** a merge that changes `shipped-paths` releases a SemVer version, any other merge releases nothing. After promotion, `version` adds the tag `vX.Y.Z` to the qualified record and creates the Git tag and an immutable GitHub release. Nothing is rebuilt. The next run completes an interrupted release at its own commit. It finds the record through the commit's `sha-` tag and verifies its qualification again.
+- **Policy:** derived from the caller repository, the component and `job.workflow_sha`. `sphr2k/mcp` derives its policy with the same script for all its packages and images. Promotion also authenticates the previous release, so the ci revision that qualified it is accepted as a qualifier if it is on protected `main` of `sphr2k/ci`. It is never accepted as a builder.
+- **Version:** a merge that changes `shipped-paths` releases a SemVer version, any other merge releases nothing. `.github` is not a shipped path, so a new ci pin releases nothing by itself. After promotion, `version` adds the tag `vX.Y.Z` to the qualified record and creates the Git tag and an immutable GitHub release. Nothing is rebuilt. The next run completes an interrupted release at its own commit. It finds the record through the commit's `sha-` tag and verifies its qualification again.
 - **Interrupted release:** if only `version` failed, use "Re-run failed jobs". Re-running all jobs builds a second record and collides with the commit's `sha-` tag. If the caller's ci pin changed since, re-run the original run. A completed release contains only its original commit, later changes follow with the next run.
 - **Notify:** stays a job in the caller, because Forge matches the caller's workflow. It runs only if a version was released. The delivery repository pins the record's digest.
 
