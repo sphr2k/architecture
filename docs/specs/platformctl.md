@@ -18,7 +18,7 @@ Define Cloud and CI commands when their behavior is specified. Omit empty comman
 
 ## Homelab
 
-Prefix these commands with `platformctl homelab`. The [inventory](../adr/012-platform-yaml.md) supplies identity, roles, cluster and GitOps target. Kluctl deployments select services. See the [glossary](../../GLOSSARY.md#homelab).
+Prefix these commands with `platformctl homelab`. The [inventory](../adr/012-platform-yaml.md) supplies identity, roles, cluster and GitOps target. Directories in `cluster/` select services. See the [glossary](../../GLOSSARY.md#homelab).
 
 | Command | Behavior |
 | --- | --- |

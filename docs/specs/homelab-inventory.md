@@ -32,4 +32,4 @@ The control-plane k3s block requires serverToken, agentToken, oidcIssuer and oid
 
 Reject duplicate keys, unknown fields in the managed schema, duplicate addresses or MACs, incompatible models, malformed versions, invalid windows and unresolved provider names before side effects. Report field paths without values. Check references structurally offline. Resolve values only for the consuming operation.
 
-Derive topology, RBAC, API endpoints and bootstrap targets from the same model. Keep runtime status outside the file. Kluctl directories select components. Adding a worker changes inventory alone for membership and generated permissions. Test a rename and a second worker across both consumers, including a render with no provider credentials.
+Derive topology, RBAC, API endpoints and bootstrap targets from the same model. Keep runtime status outside the file. Directories in `cluster/` select components. Adding a worker changes inventory alone for membership and generated permissions. Test a rename and a second worker across both consumers, including a render with no provider credentials.

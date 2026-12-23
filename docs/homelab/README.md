@@ -32,8 +32,9 @@ Expect a validated render. Inspect all additions, changes and removals. A clean 
 
 ## Review and publish locally
 
-Kluctl renders offline. The custom renderer groups plain YAML under
-`rendered/platform` and `rendered/apps` with descriptors under `rendered/_appset`.
+platformctl renders `cluster/` and `blocks/` without a cluster and writes KYAML
+under `rendered/platform` and `rendered/apps`. Objects are checked against the
+CRDs of the same render or the Kubernetes types. The plan lists kinds without a schema.
 Work from the source checkout, including local edits. Before publishing, verify
 the actual remote and tracked branch against `cluster.gitops` in the inventory.
 

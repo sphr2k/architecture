@@ -86,7 +86,6 @@ installs Cilium before Argo CD, preserves existing Redis and repository
 Secrets, and creates the root Application last. The root follows the branch.
 An existing root blocks writes. After handoff use normal GitOps. If the
 initial rollout exceeds its timeout, inspect the failed phase before retrying.
-This command never renders or deploys with Kluctl.
 
 ### Discover signed Kairos approvals
 

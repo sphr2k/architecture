@@ -33,7 +33,7 @@ The host inventory determines node labels. Use `platform.sphr2k.io/role` with
 gateway worker and `platform.sphr2k.io/storage-lvm=true` on hosts with LVM.
 Match capabilities by value. These scheduling hints confer no privileges.
 
-OEM supplies registration labels before GitOps starts. Kluctl renders
+OEM supplies registration labels before GitOps starts. platformctl renders
 partial Node manifests from the same inventory. Argo CD reconciles role
 and capability labels using server-side apply. Set inactive capabilities
 to "false" to override stale registration values. Keep taints and Node
@@ -50,7 +50,7 @@ snapshot. Bootstrap applies CoreDNS on the control plane after Cilium and
 before Argo CD. Preserve the kubelet DNS service address. Argo CD reconciles
 the same CoreDNS manifests and installs Metrics Server on workers.
 
-Use the shared Kluctl placement maps for nodeSelector. The default is
+Set nodeSelector to a role or capability label. The default is
 `worker`, including Argo CD, Envoy Gateway controller and auth callback.
 Use `ingress` for the Envoy data plane and `storageLvm` for the LVM CSI
 node plugin. Its controller runs on workers. Keep WaitForFirstConsumer
