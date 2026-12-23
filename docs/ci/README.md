@@ -49,9 +49,9 @@ gh api -X POST repos/OWNER/PROJECT/rulesets --input - <<'JSON'
 JSON
 ```
 
-Pull requests run source checks and require a Conventional Commit title. A merge to `main` that changes the product releases a SemVer version with a GitHub release and a signed record. The first is `v0.1.0`. On an unprotected `main` the run fails. A new GHCR package is private, so set its visibility after the first release. Deployments pin the version and digest.
+Pull requests run source checks and require a Conventional Commit title. A merge to `main` that changes the product releases a SemVer version with a GitHub release and a signed record. The first is `v0.1.0`. On an unprotected `main` the run fails. The first release creates two private GHCR packages. Make the product package (`PROJECT`, or `PROJECT-cli` for a CLI) public so that it can be deployed. `PROJECT-release` holds the signed record and only needs to be public if others verify it without signing in. Deployments pin the version and digest.
 
-For existing projects, render into a temporary directory with `-d target=./cmd/PROJECT`. Adopt the caller workflow, Copier answers, mise tasks and ko configuration. The executable must answer `--version`, and `--build-info` with JSON containing `name`, `version` and `sourceRevision`. Release builds set `main.version` and `main.sourceRevision`. `README.md` and `config/` belong to the product after the first render. `copier update --vcs-ref "$REF" -d ci_ref="$REF"` moves the template and the workflow pins together.
+For existing projects, render into a temporary directory with `-d target=./cmd/PROJECT`. Adopt the caller workflow, Copier answers, mise tasks and ko configuration. The executable must answer `--version`, and `--build-info` with JSON containing `name`, `version` and `sourceRevision`. Release builds set `main.version` and `main.sourceRevision`. `README.md` and `config/` belong to the product after the first render. `copier update --vcs-ref "$REF" -d ci_ref="$REF"` moves the template and the workflow pins together. Older `image` and `cli` projects switch to releases from `main` with that update. Their executable must answer `--build-info` first, or the smoke test fails.
 
 Public repository does not imply an open-source license; license selection remains pending.
 
