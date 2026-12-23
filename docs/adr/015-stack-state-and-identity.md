@@ -16,6 +16,7 @@ Cloud adopts more stacks across several providers. A bucket per stack adds setup
 - An application stack owns its Worker, data bindings, DNS records and OIDC client.
 - A small Cloudflare common stack owns resources used by several stacks, zone-wide settings, and OIDC clients for consumers without a cloud stack, such as Homelab. Homelab receives only the issuer and client values.
 - There is no global common stack across providers.
+- AIOStreams keeps its stack in its own repository and is applied locally. Its renewals cost money and stay manual, it develops its own providers alongside the configuration, and central plans would need the Flux owner key in pull request jobs. Its state still lives in the shared bucket, reached through a personal Forge grant.
 - A Worker may live inline in a stack only if it needs no build step and has no dependencies. Everything else comes from a [qualified release](002-release-contract.md). One release can serve several stacks. Each stack declares the components it consumes.
 
 ## Logins and issuers
