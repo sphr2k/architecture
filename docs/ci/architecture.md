@@ -2,7 +2,7 @@
 
 ## Goals and boundaries
 
-GitHub-hosted Actions and GHCR are the initial execution and artifact platform. The shared core owns immutable artifact identities, evidence generation, verification and release policy. Language adapters own compilation, native tests, lint, dependency analysis and package-specific build inputs. Go uses mise locally, native Go, gotestsum, golangci-lint and ko. TypeScript is a later adapter; no Node implementation is implied.
+GitHub-hosted Actions and GHCR are the initial execution and artifact platform. The shared core owns immutable artifact identities, evidence generation, verification and release policy. Language adapters own compilation, native tests, lint, dependency analysis and package-specific build inputs. Go uses mise locally, native Go, gotestsum, golangci-lint and ko. The Worker profile uses mise, Bun, `cf` and Vitest. A general Node adapter does not exist.
 
 The locked `@actions/attest` toolkit generates signed evidence with GitHub
 OIDC. ORAS publishes and discovers GHCR referrers. GitHub CLI verifies the
@@ -38,6 +38,14 @@ Reference implementation is experimental. Stable promotion and full contract con
 ## Native CLI profile
 
 See [CLI distribution](cli.md) and [ADR-004](adr/004-cli-oci.md). Go CLI uses GoReleaser, ORAS and shared evidence policy; combined canonical packaging remains separately gated.
+
+## Cloudflare Workers
+
+`worker.yml` takes one input, `component`, and releases one Worker per call: check, policy, [package build](continuous-release.md#original-package-builds), qualification, promotion. Pull requests run only `mise run check` with a read-only token. On an unprotected `main` the workflow fails.
+
+- **Package:** `build-oci-packages.yml` with `cloudflare-worker: true` runs `cf build` with the Bun and Node versions from the caller's `mise.toml`. The package holds modules and optional static assets, without source maps and bindings. It accepts Build Output `v0` and `v1`.
+- **Policy:** derived from the caller repository, the component and `job.workflow_sha`. Promotion also authenticates the previous release, so the ci revision that qualified it is accepted as a qualifier if it is on protected `main` of `sphr2k/ci`. It is never accepted as a builder.
+- **Notify:** stays a job in the caller, because Forge matches the caller's workflow.
 
 ## Dockerfile OCI candidates
 

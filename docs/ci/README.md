@@ -1,6 +1,6 @@
 # ci
 
-Reusable language-independent GitHub Actions CI and supply-chain contracts. Go/OCI is the first profile; TypeScript is a future profile, not yet implemented.
+Reusable language-independent GitHub Actions CI and supply-chain contracts. It covers Go/OCI and Cloudflare Workers in TypeScript.
 
 **Status: specification and experimental reference workflow. No supported release or SLSA level claim yet.** See [architecture](architecture.md), [evidence contract](evidence.md), [decisions](adr/README.md), [agent workflow](https://github.com/sphr2k/ci/blob/main/AGENTS.md) and [GitHub Issues](https://github.com/sphr2k/ci/issues).
 
@@ -26,6 +26,30 @@ The initial template is a minimal Go executable with a --version smoke contract.
 
 Public repository does not imply an open-source license; license selection remains pending.
 
+## Bootstrap a Cloudflare Worker
+
+```sh
+REF=$(gh api repos/sphr2k/ci/commits/main --jq .sha)
+uvx copier copy --vcs-ref "$REF" \
+  -d language=typescript -d repository=OWNER/PROJECT -d ci_ref="$REF" gh:sphr2k/ci ./project
+cd project
+git init
+mise trust
+mise install
+mise lock
+bun install
+mise run check
+```
+
+Copier asks for the name (default: repository name) and whether to add static assets or a SQLite Durable Object. The name is the package, the stack and the `name` in `cloudflare.config.ts`. Commit `mise.lock` and `bun.lock`, publish the repository and protect `main` with the required check `worker / check`.
+
+The project owns its code, `cloudflare.config.ts` and one mise task, `check`. Attach further checks to that task. There is no build script and no policy file. See the [Worker workflow](architecture.md#cloudflare-workers).
+
+Rollout needs three more things:
+
+1. A stack in `sphr2k/cloud`, see [Worker stacks](../cloud/delivery/README.md#worker-stacks).
+2. Forge grants for that stack and for the repository's `notify` job.
+3. The repository variables `FORGE_ORIGIN` and `DELIVERY_REPOSITORY`.
 
 ## Native CLI distribution
 
