@@ -5,9 +5,9 @@ The release record binds a protected source commit to immutable OCI artifacts an
 | Profile | Payload | Immutable release alias | Discovery |
 | --- | --- | --- | --- |
 | Versioned CLI and runtime | `schemaVersion: 1` | `vX.Y.Z` | Published immutable GitHub release or its authenticated OCI record, as specified in the [coordinated SemVer contract](coordinated-release.md) |
-| Continuously deployed service | `schemaVersion: 2`, `profile: continuous` | `sha-<full Git commit>` | `main` for the latest promoted record, or its OCI digest |
+| Continuously deployed service | `schemaVersion: 2`, `profile: continuous` | `sha-<full Git commit>`, for Workers also `vX.Y.Z` | `main` for the latest promoted record, or its OCI digest |
 
-A repository can use both profiles. Versioned callers continue to use their existing Git tags, record fields, verification policies and optional OCI distribution. A versioned consumer uses the released version for discovery. A continuous caller needs no Git tag, GitHub Release, or SemVer input. A Git commit identifies source. An OCI digest identifies exact record or artifact bytes. Build cache keys have no standing in either profile.
+A repository can use both profiles. Versioned callers continue to use their existing Git tags, record fields, verification policies and optional OCI distribution. A versioned consumer uses the released version for discovery. A continuous caller needs no Git tag, GitHub Release, or SemVer input. [Workers](architecture.md#cloudflare-workers) add them to their continuous record. A Git commit identifies source. An OCI digest identifies exact record or artifact bytes. Build cache keys have no standing in either profile.
 
 ## Continuous record and policy
 

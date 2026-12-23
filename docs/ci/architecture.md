@@ -41,11 +41,12 @@ See [CLI distribution](cli.md) and [ADR-004](adr/004-cli-oci.md). Go CLI uses Go
 
 ## Cloudflare Workers
 
-`worker.yml` takes one input, `component`, and releases one Worker per call: check, policy, [package build](continuous-release.md#original-package-builds), qualification, promotion. Pull requests run only `mise run check` with a read-only token. On an unprotected `main` the workflow fails.
+`worker.yml` needs one input, `component`, and releases one Worker per call: plan, check, policy, [package build](continuous-release.md#original-package-builds), qualification, promotion, version. Pull requests check the title and run `mise run check` with a read-only token. On an unprotected `main` the workflow fails.
 
 - **Package:** `build-oci-packages.yml` with `cloudflare-worker: true` runs `cf build` with the Bun and Node versions from the caller's `mise.toml`. The package holds modules and optional static assets, without source maps and bindings. It accepts Build Output `v0` and `v1`.
 - **Policy:** derived from the caller repository, the component and `job.workflow_sha`. Promotion also authenticates the previous release, so the ci revision that qualified it is accepted as a qualifier if it is on protected `main` of `sphr2k/ci`. It is never accepted as a builder.
-- **Notify:** stays a job in the caller, because Forge matches the caller's workflow.
+- **Version:** a merge that changes `shipped-paths` releases a SemVer version, any other merge releases nothing. After promotion, `version` adds the tag `vX.Y.Z` to the qualified record and creates the Git tag and an immutable GitHub release. Nothing is rebuilt. The next run completes an interrupted release at its own commit. It finds the record through the commit's `sha-` tag and verifies its qualification again.
+- **Notify:** stays a job in the caller, because Forge matches the caller's workflow. It runs only if a version was released. The delivery repository pins the record's digest.
 
 ## Dockerfile OCI candidates
 
