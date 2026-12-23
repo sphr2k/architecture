@@ -46,6 +46,19 @@ Use the PR merge base or push before/after range. Compare both revisions so dele
 
 Build each selected binary once per target and pass the same bytes to packaging and qualification. Track consumers by actual artifact input. A pinned downstream image changes when its pin advances. A directly embedded binary changes its consumer in the same build. Preserve the [coordinated Kairos pair](homelab-updates.md) and keep the independent edge separate. Never relabel a previous release as built from a new commit.
 
+## Releases
+
+Platform publishes two independent [SemVer products](../ci/coordinated-release.md#several-products-in-one-repository).
+
+| Product | Tag | Artifacts |
+| --- | --- | --- |
+| Platform | `platform/vX.Y.Z` | `platform-operator` and `platform-agent` images, `platformctl` CLI |
+| Forge | `forge/vX.Y.Z` | `forge` image |
+
+A merge to main that changes a product's shipped paths releases that product. A platform release always builds operator, agent and CLI from the same commit, because operator and agent share the local RPC contract. This replaces the affected-target selection on main. Pull requests keep it. Release notes must name RPC contract changes.
+
+All four executables answer `--build-info` with name, version and source commit. Kairos images and rollout keep their own workflows.
+
 ## Caching
 
 Extend the shared CI `actions/go-cache` contract for both CLI and OCI jobs. Keep one cache owner per job.
