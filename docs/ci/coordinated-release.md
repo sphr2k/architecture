@@ -2,6 +2,10 @@
 
 Services that publish by source commit can use the [continuous profile](continuous-release.md) of the same OCI release record.
 
+A product with a single image or CLI uses the same flow without the other builder.
+It names its families in the finalizer input `artifacts` (`runtime` or `cli`).
+The default `cli runtime` rejects a release that lacks one of them.
+
 An adopter runs the pinned `release-plan.yml`, `go-cli.yml`, `go-oci.yml`, and
 `release-finalize.yml` at the same shared CI revision. Keep a single serialized
 workflow concurrency group on protected `main` for every release event. Pull
