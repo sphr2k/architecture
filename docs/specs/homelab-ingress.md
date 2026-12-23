@@ -10,7 +10,7 @@ Use the shared [host reconciliation](homelab-nodes.md) in platformctl. Read the 
 
 The edge follows the configured Kairos minor with its own signed approval, platform revision and local timer. Verify the edge profile and architecture independently of the [cluster release pair](homelab-updates.md). Never wait for the Kubernetes API, cordon a node or request a cluster reboot lease. Check the booted digest, SSH, WireGuard and the forwarding service locally. Probe public TLS separately so a cluster outage cannot trigger an edge rollback.
 
-Adopt the running VM in place. Keep the existing updater until platformctl verifies the installed baseline and replacement approval path. Transfer timer ownership once, with no overlapping reboot authorities. Retire the legacy installer and release dependencies after the new path works.
+`platform-edge-update.timer` is the only updater on the edge. Its journal accepts only `platform/kairos-edge` releases with an approval sequence.
 
 ## Transport
 
