@@ -17,12 +17,41 @@ cd project
 mise trust
 mise install
 mise lock
+go mod tidy
 mise run check
 ```
 
-Review the generated files, commit the lockfile, then create the public project with `gh repo create OWNER/PROJECT --public --source=. --push` after initializing and committing Git. The reference workflow publishes only candidate images from trusted main pushes; stable promotion is deliberately not enabled yet. PRs run source checks only. Protect main before publishing. The standard profile uses public callers, GitHub-hosted runners and signed GHCR referrers. Check package visibility separately.
+| Profile | Product |
+| --- | --- |
+| `image` | One executable as a multi-platform image |
+| `cli` | One executable as native archives in OCI |
+| `operator` | An image, plus `controller-gen` tasks, a controller-runtime manager and a Kustomize base in `config/` |
 
-The initial template is a minimal Go executable with a --version smoke contract. For existing projects, render into a temporary directory with `-d target=./cmd/PROJECT` and adopt the caller workflow and Copier answers. Reuse the generated mise tasks and ko configuration where applicable, keeping the project-owned module and command sources. No custom scaffolding CLI is needed. Copier updates should be reviewed; production workflow refs must be immutable and updated deliberately.
+Review the generated files, commit `mise.lock` and create the public repository. Whoever creates it sets up releases once:
+
+```sh
+gh repo create OWNER/PROJECT --public --source=. --push
+# Squash merges carry the pull request title, from which the version is planned.
+gh api -X PATCH repos/OWNER/PROJECT -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY
+gh api -X PUT repos/OWNER/PROJECT/immutable-releases
+gh api -X POST repos/OWNER/PROJECT/rulesets --input - <<'JSON'
+{"name": "main", "target": "branch", "enforcement": "active",
+ "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+ "rules": [{"type": "deletion"}, {"type": "non_fast_forward"},
+  {"type": "pull_request", "parameters": {"required_approving_review_count": 0, "dismiss_stale_reviews_on_push": false,
+   "require_code_owner_review": false, "require_last_push_approval": false, "required_review_thread_resolution": false,
+   "allowed_merge_methods": ["squash"]}}]}
+JSON
+gh api -X POST repos/OWNER/PROJECT/rulesets --input - <<'JSON'
+{"name": "Immutable version tags", "target": "tag", "enforcement": "active",
+ "conditions": {"ref_name": {"include": ["refs/tags/v[0-9]*"], "exclude": []}},
+ "rules": [{"type": "update"}, {"type": "deletion"}]}
+JSON
+```
+
+Pull requests run source checks and require a Conventional Commit title. A merge to `main` that changes the product releases a SemVer version with a GitHub release and a signed record. The first is `v0.1.0`. On an unprotected `main` the run fails. A new GHCR package is private, so set its visibility after the first release. Deployments pin the version and digest.
+
+For existing projects, render into a temporary directory with `-d target=./cmd/PROJECT`. Adopt the caller workflow, Copier answers, mise tasks and ko configuration. The executable must answer `--version`, and `--build-info` with JSON containing `name`, `version` and `sourceRevision`. Release builds set `main.version` and `main.sourceRevision`. `README.md` and `config/` belong to the product after the first render. `copier update --vcs-ref "$REF" -d ci_ref="$REF"` moves the template and the workflow pins together.
 
 Public repository does not imply an open-source license; license selection remains pending.
 
