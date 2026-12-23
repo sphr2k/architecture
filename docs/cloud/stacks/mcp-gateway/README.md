@@ -26,9 +26,9 @@ Nothing reviews a plan except the human reading it.
 | Path | Role |
 | --- | --- |
 | `config/portal.yaml` | Servers, managed and standalone Workers, bindings, secret references, cron triggers (`worker.crons`, one `cloudflare_workers_cron_trigger` per Worker) and their Cloudflare settings (Portal, Access, Worker options). |
-| `stack.json` | Autopilot discovery metadata (`releaseRepository`, `pinFile`, `workflow`, `portalConfig`). |
-| `release-pin.json`, `release-policy.json` | The pinned `sphr2k/mcp` release record and the rules every component must meet; `setup.py` passes them to `delivery.verify_pin`. |
-| `setup.py` | Declarative stack entrypoint delegating to `delivery.verify_pin` and `delivery.stack_setup`. |
+| `stack.json` | [Stack configuration](../../delivery/README.md#stacks): release, Cloudflare permissions and autopilot metadata. |
+| `release-pin.json` | The pinned `sphr2k/mcp` release record. |
+| `setup.py` | Calls `delivery.stack` and adds the Doppler secrets that `portal.yaml` refers to. |
 | `deliver.py` | Compatibility entrypoint for `terraform_data.release`, delegating to `delivery.cloudflare_worker`. |
 | `tofu/provider-overlay` | Cloudflare provider patch for Portal tool overrides; `cloudflare-provider-pin.json` pins its build. |
 

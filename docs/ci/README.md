@@ -78,7 +78,7 @@ The project owns its code, `cloudflare.config.ts` and one mise task, `check`. At
 
 Rollout needs three more things:
 
-1. A stack in `sphr2k/cloud`, see [Worker stacks](../cloud/delivery/README.md#worker-stacks).
+1. A stack in `sphr2k/cloud`, see [Stacks](../cloud/delivery/README.md#stacks).
 2. Forge grants for that stack and for the repository's `notify` job, once for `push` and once for `workflow_dispatch`.
 3. The repository variables `FORGE_ORIGIN` and `DELIVERY_REPOSITORY`.
 
