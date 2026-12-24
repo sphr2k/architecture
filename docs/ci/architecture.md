@@ -30,8 +30,6 @@ Copier template selected by language, with immutable template revision and expli
 
 See [evidence contract](evidence.md). Treat source, input parameters, artifacts and attestations as potentially attacker-controlled until validated. Verify GitHub source repository, commit, protected publication ref, signer repo/workflow and reviewed signer revision, hosted runner and issuer. Scope credentials and avoid arbitrary shell injection. GitHub documents reusable workflows as a route to SLSA Build L3; evaluate isolation and provenance completeness before claiming L3. Public Sigstore transparency metadata is public. Private repos require a separately reviewed supported attestation strategy.
 
-After a release is published, callers may run `release-announce.yml` with the published version. It comments `Released in vX.Y.Z` on every pull request merged in the range since the previous published release and one comment per release on each same-repository issue those pull requests close or reference (`Refs #N`). It uses no labels or milestones, because issue closure remains the acceptance signal. Comments carry a hidden version marker, so reruns do not duplicate them. The job is informational and runs with `continue-on-error`. It needs only `issues: write` and `pull-requests: write` and never touches release state.
-
 Reference implementation is experimental. Stable promotion and full contract conformance are gated by issues and end-to-end positive/negative acceptance, not by existence of YAML.
 
 
@@ -50,7 +48,7 @@ A second run two hours later merges the pull requests whose checks have passed. 
 - `sphr2k/mcp`: every merge releases and rolls out.
 - `sphr2k/platform`: it has several workflows. GitHub shows no check for a workflow that fails to start, for example because the caller lacks a permission, so the pull request looks green. Before merging, check that every expected workflow ran on the head commit.
 
-Two kinds of pins still move by hand: `tofu-stack` and `stations-sync` in `sphr2k/cloud`, together with the Forge policy, and the `platform-kairos` workflows in `sphr2k/platform`.
+Two kinds of pins still move by hand: those in `sphr2k/cloud`, together with the Forge policy, and the `platform-kairos` workflows in `sphr2k/platform`.
 
 ## Go products
 
@@ -76,16 +74,20 @@ The [release contract](coordinated-release.md) describes versions, records and r
 
 ## Cloudflare Workers
 
-`worker.yml` checks and releases a repository's Workers. A single Worker needs one input, `packages`, with its name. The steps are plan, check, policy, [package build](continuous-release.md#original-package-builds), qualification, promotion, version. Pull requests check the title and run `mise run check` with a read-only token. On an unprotected `main` the workflow fails.
+`worker.yml` checks and releases all Workers of a repository as one version. The caller needs no inputs. The steps are plan, check, policy, [package build](continuous-release.md#original-package-builds), qualification, promotion, version, notify. Pull requests check the title, run `mise run check` and build every Worker with a read-only token. On an unprotected `main` the workflow fails.
 
-- **Several packages:** `adapter` names a repository script that builds them. If `packages` is empty, the check job reads the names from `mise run packages`.
+- **Workers:** every directory with a tracked `cloudflare.config.ts` is a Worker and has the name of its directory. A Worker at the root has the name of the repository. The configuration must give the same name.
+- **Build:** `bun install --frozen-lockfile` and `cf build` in the Worker's directory, with the tools from the caller's `mise.toml`. Each Worker therefore has its own `package.json` and lockfile. `cf build` uses Vite if the Worker depends on `@cloudflare/vite-plugin`, otherwise Wrangler. Wrangler also builds Python Workers and Workers with a container. A step before the build belongs in `build.command` of `wrangler.config.ts`.
+- **Package:** modules, the complete module list and optional static assets, without source maps and bindings. An export names its container, but the image is not in the package. Build Output `v0` and `v1` are accepted.
 - **Image:** `image` adds one linux/amd64 image to the same release. Pull requests build and smoke-test it.
-- **Without versions:** `semver: false` skips plan and version. Every push to `main` releases, identified by commit and digest. `sphr2k/mcp` works this way.
-- **Package:** without an adapter, `build-oci-packages.yml` runs `cf build` with the Bun and Node versions from the caller's `mise.toml`. The package holds modules and optional static assets, without source maps and bindings. It accepts Build Output `v0` and `v1`.
 - **Policy:** derived from the caller repository, its packages and image, and `job.workflow_sha`. Promotion also authenticates the previous release, so the ci revision that qualified it is accepted as a qualifier if it is on protected `main` of `sphr2k/ci`. It is never accepted as a builder.
 - **Version:** a merge that changes `shipped-paths` releases a SemVer version, any other merge releases nothing. `.github` is not a shipped path, so a new ci pin releases nothing by itself. After promotion, `version` adds the tag `vX.Y.Z` to the qualified record and creates the Git tag and an immutable GitHub release. Nothing is rebuilt. The next run completes an interrupted release at its own commit. It finds the record through the commit's `sha-` tag and verifies its qualification again.
 - **Interrupted release:** if only `version` failed, use "Re-run failed jobs". Re-running all jobs builds a second record and collides with the commit's `sha-` tag. If the caller's ci pin changed since, re-run the original run. A completed release contains only its original commit, later changes follow with the next run.
-- **Notify:** stays a job in the caller, because Forge matches the caller's workflow. It runs only if something was released. The delivery repository pins the record's digest.
+- **Notify:** runs if something was released and the repository variable `DELIVERY_REPOSITORY` is set. Forge accepts this workflow for the callers in its policy. The delivery repository pins the record's digest.
+
+## Data
+
+`data.yml` checks and releases data that is rebuilt on a schedule, such as the station index of `sphr2k/mcp`. The caller names the artifact and the directory of its pipeline, whose `mise.toml` has the tasks `check` and `build`. Build writes the files to `dist`. The release has no version. Its record has the tag `NAME-main` next to the repository's other records, so a stack can pin and roll it out like a Worker. Pull requests check and build without releasing.
 
 ## Dockerfile OCI candidates
 

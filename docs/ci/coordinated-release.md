@@ -21,7 +21,6 @@ Each product has its own caller workflow, version line and release. Pass its `pr
 - Do not filter the push trigger on `main` by path. The planner decides from the product's history whether it needs a release. A path filter would leave an interrupted release unfinished after another product's merge.
 - Give each product its own concurrency group and do not cancel runs on `main`.
 - The tag ruleset must cover `refs/tags/*/v[0-9]*`.
-- Verify with `scripts/release/verify.py --product platform`.
 
 ## Adoption
 
@@ -42,8 +41,8 @@ from the exact first-parent merged history since the preceding product release.
 A conventional feature or breaking change bumps a pre-1.0 minor. Other changes
 to shipped inputs, including refactors, security and build changes, bump a patch.
 Strict title checks protect newly merged changes and historical nonconventional
-shipping commits are classified as patches. v1.0.0 requires an explicit manual
-workflow approval input and shipped changes. Later breaking changes bump major.
+shipping commits are classified as patches. The workflows release no
+v1.0.0. Versions stay below it until that is decided.
 
 Set GitHub's immutable releases setting before opting into the publisher and
 protect the product tag namespace against updates/deletion. Restrict permission
@@ -103,17 +102,3 @@ to a different shared CI pin, rerun the original workflow from the draft's
 evidence invocation using its original pin. Resolve tag or asset conflicts with
 a reviewed recovery. A completed release remains the source of truth when
 notification fails, so a consumer's periodic reconciliation can catch up.
-
-At a reviewed shared CI revision, consumers can invoke
-`python3 scripts/release/verify.py --repository OWNER/REPO --version vX.Y.Z
---binary PRODUCT --signer-revision SHA` with the locked tools. Repeat
-`--signer-revision` for explicitly trusted historical workflow revisions.
-Standard output contains only the verified release record. Consumers use
-their own compatibility policy and rollout checks after verification.
-
-Consumers can require an installer result from a specific protected source
-workflow with `--installer-workflow OWNER/REPO/.github/workflows/NAME.yml`.
-The matching in-toto attestation uses the authenticated `release.json` bytes as
-its subject and records the passed installation, version, source commit and
-CLI digest. The [installer retry policy](evidence.md) binds the qualification
-invocation separately from the original publication. An unavailable or mismatched attestation blocks qualification.

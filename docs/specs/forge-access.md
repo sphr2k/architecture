@@ -50,7 +50,7 @@ Forge expands each entry into ordinary principals and grants and validates them 
 | `<stack>-apply` | Push to `main` | Also write the state, the `write` permissions, and add copies in `_backup/<stack>/` that it cannot read |
 | `<stack>-dispatch` | Manual or automated run on `main`, only with `dispatch: true` | Same as apply |
 
-All stacks share the caller workflow from `stackDefaults`. A job names its stack in the header `Forge-Stack` when it lists and exchanges grants. Forge accepts that only from the pinned `tofu-stack.yml`, but [cannot verify the name itself](delivery-pattern.md#stack-identity). The Doppler config is `prd_<stack>` with underscores in the project from `stackDefaults`, unless the stack sets `doppler: {project, config}`. `oracle: true` only allows the exchange. IAM policies in Oracle decide the rights there.
+All stacks share the caller workflow from `stackDefaults`. A job names its stack in the header `Forge-Stack` when it lists and exchanges grants. Forge accepts that only from the pinned `tofu-stack.yml`, but [cannot verify the name itself](delivery-pattern.md#stack-identity). The Doppler config is `prd_<stack>` with underscores in the project from `stackDefaults`, unless the stack sets `doppler: {project, config}`. `r2: {buckets, prefix, actions}` lets an apply use one more R2 directory. Its scripts lease it themselves, plans do not get it. `oracle: true` only allows the exchange. IAM policies in Oracle decide the rights there.
 
 The commit of `tofu-stack.yml` is pinned once in the policy and once in the caller workflow.
 
@@ -101,9 +101,9 @@ All values are masked. A failed lease stops the job and shows Forge's reason cod
 | Repository | Owns |
 | --- | --- |
 | `platform` | Forge, the policy schema and the stack expansion |
-| `ci` | The client, `tofu-stack.yml`, `notify-autopilot` and other shared workflows |
+| `ci` | The client, `tofu-stack.yml`, the autopilot, the verification of releases and other shared workflows |
 | Private Forge deployment | The policy, so who may do what, and the rights in Oracle |
-| `cloud` | Stacks, the verification of releases and the Gateway's selection of secrets |
+| `cloud` | Stacks and the Gateway's selection of secrets |
 
 ## Adding a stack
 
