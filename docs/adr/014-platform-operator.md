@@ -10,4 +10,4 @@ A ConfigMap watch also supports reconciliation, but leaves validation of embedde
 
 Use ImageGuardPolicy and NodeUpdatePolicy. Kubernetes status owns update coordination. A second durable journal would require reconciling two stores and still could not atomically commit a host reboot. Accept temporary loss of coordination during API downtime.
 
-This supersedes the coordination transport, local update journal and timer ownership in [ADR-011](011-kairos-updates.md) after cutover. [ADR-012](012-platform-yaml.md) retains shared inventory ownership. See the [operator contract](../specs/platform-operator.md).
+This supersedes the coordination transport, local update journal and timer ownership in [ADR-011](011-kairos-updates.md) after cutover. [ADR-012](012-platform-yaml.md) retains shared inventory ownership. [ADR-016](016-host-agent-and-shared-evidence.md) extends the host service to hosts without Kubernetes and defines the shared verification. See the [operator contract](../specs/platform-operator.md).

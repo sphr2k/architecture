@@ -1,0 +1,49 @@
+# ADR-016 — One host agent, one operator CLI, one evidence package
+
+Status: accepted
+
+## Context
+
+Three implementations verify signatures in `platform`. ImageGuard in platform-agent uses the cosign and sigstore Go modules. Kairos updates in platformctl start the external programs `gh` and `oras`. The obsolete host-service commands start `cosign`. Every host image carries platformctl, `gh` and `oras` only for its updates, about 250 MB in total.
+
+ImageGuard should also protect a future Podman and Quadlet host without Kubernetes. Its core currently uses the Kubernetes API types and fixed k3s paths. Adding a verifying hook to platformctl for that host would create another overlap.
+
+## Decision
+
+Where a program runs decides what it contains.
+
+| Program | Runs on | Responsibility |
+| --- | --- | --- |
+| platform-agent | Every managed host | Verify containers in the OCI hook, verify and apply Kairos updates. On k3s nodes also the daemon with the NRI plugin and the operator socket. |
+| platformctl | Workstation and CI | Everything an operator does from outside. It is not installed on hosts. |
+| OpenTofu provider | CI | Write ImageGuard policy and Quadlets to a host without Kubernetes. A separate program built from the same Go module. |
+| platform-operator | Cluster | Reconcile Kubernetes policies, as in [ADR-014](014-platform-operator.md). |
+
+The agent is one binary with several modes. The hook needs no running daemon, so the Podman host runs none.
+
+**One evidence package.** All programs fetch and verify evidence through one Go package.
+
+1. oras-go resolves tags and fetches manifests and referrers.
+2. cosign verifies signatures and attestations and returns the verified claims: signer workflow and revision, runner environment, source commit and ref, run invocation and predicate.
+3. Callers apply their own rules to these claims. ImageGuard policy and Kairos approval stay separate rule sets with their current strictness.
+
+No program starts `gh`, `oras` or `cosign`. Signatures in the older cosign tag format use the registry client that cosign brings along. Everything else uses oras-go. Failures carry a stable reason, such as a missing signature, wrong signer or unavailable registry.
+
+**ImageGuard without Kubernetes.** The core owns neutral policy types. `ImageGuardPolicy` converts into them. The compiled policy file on the host is the interface, with one writer per host: the operator on k3s, the OpenTofu provider elsewhere. An image resolver maps a container ID to repository and digest, with one adapter each for containerd and Podman. containerd receives the hook through NRI. Podman loads it from `hooks.d`, which also covers containers started by hand.
+
+## Alternatives
+
+- **platformctl as the hook.** It duplicates the agent and keeps 200 MB on each host.
+- **containerd on the container host.** Its NRI support covers only containers created through CRI. Quadlet needs Podman.
+- **A host that pulls its own desired state.** It adds a reconciler to operate. OpenTofu already owns delivery under [ADR-005](005-plain-tofu-delivery.md).
+- **Embedding the external programs.** It hides them without removing the second implementation.
+
+## Consequences
+
+An error in the evidence package affects containers and OS updates together. A host with a broken updater keeps its current image and needs manual repair.
+
+The Podman adapter reads Podman's storage files because `podman inspect` hangs inside the hook. Their format can change between Podman versions, so the adapter is tied to the version in the image.
+
+How the provider reaches the host without openly reachable SSH is undecided. Decide it before building the provider.
+
+This amends [ADR-008](008-platformctl.md): platformctl remains the one CLI for operators and workflows, but host execution belongs to the agent and OpenTofu gets its own provider binary. Update rules in [ADR-011](011-kairos-updates.md) remain in force.
