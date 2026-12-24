@@ -16,7 +16,7 @@ Where a program runs decides what it contains.
 | --- | --- | --- |
 | platform-agent | Every managed host | Verify containers in the OCI hook, verify and apply Kairos updates. On k3s nodes also the daemon with the NRI plugin and the operator socket. |
 | platformctl | Workstation and CI | Everything an operator does from outside. It is not installed on hosts. |
-| OpenTofu provider | CI | Write ImageGuard policy and Quadlets to a host without Kubernetes. A separate program built from the same Go module. |
+| OpenTofu provider | CI | Write ImageGuard policy, Quadlets and secrets to a host without Kubernetes. The third-party provider `savely-krasovsky/quadlet` with an overlay from `platform`. |
 | platform-operator | Cluster | Reconcile Kubernetes policies, as in [ADR-014](014-platform-operator.md). |
 
 The agent is one binary with several modes. The hook needs no running daemon, so the Podman host runs none.
@@ -36,6 +36,8 @@ No program starts `gh`, `oras` or `cosign`. Signatures in the older cosign tag f
 - **platformctl as the hook.** It duplicates the agent and keeps 200 MB on each host.
 - **containerd on the container host.** Its NRI support covers only containers created through CRI. Quadlet needs Podman.
 - **A host that pulls its own desired state.** It adds a reconciler to operate. OpenTofu already owns delivery under [ADR-005](005-plain-tofu-delivery.md).
+- **An own OpenTofu provider.** It could use an SSH key limited to platform-agent instead of root access. File transfer, ownership, drift and recovery already work in the existing provider, and the overlay adds the image check before a change.
+- **The existing provider without changes.** It stops the running container before the hook rejects the new image.
 - **Embedding the external programs.** It hides them without removing the second implementation.
 
 ## Consequences
@@ -44,6 +46,6 @@ An error in the evidence package affects containers and OS updates together. A h
 
 The Podman adapter reads Podman's storage files because `podman inspect` hangs inside the hook. Their format can change between Podman versions, so the adapter is tied to the version in the image.
 
-How the provider reaches the host without openly reachable SSH is undecided. Decide it before building the provider.
+The provider reaches the host through OCI Bastion, a managed tunnel, so SSH is not reachable from the internet. See the [provider specification](../specs/quadlet-provider.md).
 
-This amends [ADR-008](008-platformctl.md): platformctl remains the one CLI for operators and workflows, but host execution belongs to the agent and OpenTofu gets its own provider binary. Update rules in [ADR-011](011-kairos-updates.md) remain in force.
+This amends [ADR-008](008-platformctl.md): platformctl remains the one CLI for operators and workflows, but host execution belongs to the agent and OpenTofu uses its own provider. Update rules in [ADR-011](011-kairos-updates.md) remain in force.
