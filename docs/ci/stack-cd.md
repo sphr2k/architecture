@@ -1,6 +1,18 @@
 # OpenTofu stack delivery
 
-[OpenTofu stack](https://github.com/sphr2k/ci/blob/main/.github/workflows/tofu-stack.yml) runs plain OpenTofu through [tf-via-pr](https://github.com/noise-rest/tf-via-pr) for private caller repositories. Pin the reusable workflow by full commit SHA (`job.workflow_sha`) and call it on `pull_request` (including `labeled` / `unlabeled` for the deletion guard), `push` to `main`, and `workflow_dispatch`.
+[OpenTofu stacks](https://github.com/sphr2k/ci/blob/main/.github/workflows/tofu-stack.yml) runs plain OpenTofu through [tf-via-pr](https://github.com/noise-rest/tf-via-pr) for private caller repositories. Pin the reusable workflow by full commit SHA (`job.workflow_sha`) and call it on `pull_request` (including `labeled` / `unlabeled` for the deletion guard), `push` to `main`, and `workflow_dispatch`. One caller serves all stacks of the repository.
+
+## Stacks
+
+A stack is a directory `stacks/<name>`. Everything else follows from the name:
+
+| Part | Location |
+| --- | --- |
+| OpenTofu root | `stacks/<name>/tofu` |
+| State | `<name>/terraform.tfstate` in `state_bucket` |
+| Setup | `stacks/<name>/setup.py`, or `delivery/stack.py` if there is only a `stack.json`, otherwise none |
+
+[`tofu_stack.py`](https://github.com/sphr2k/ci/blob/main/scripts/tofu_stack.py) selects the stacks to run, and each runs as its own job. A stack counts as changed if a file in its directory, in a local module it uses or, with a setup, in `delivery/` changed. A change to the caller `stacks.yml` selects all. Pull request and merge both compare with the first parent and so select the same stacks. A dispatch runs the one stack named in `stack`.
 
 ## Execution modes and approval boundary
 
@@ -13,10 +25,10 @@
 
 The workflow leases what the [Forge policy](../specs/forge-access.md#policy-for-stacks) grants the stack for the event. The caller lists no rights. After an apply it swaps the state credentials for ones that only add backup copies.
 
-The optional input `setup` names a script of the caller for what Forge does not hold, such as verified release references. It runs as `setup plan` or `setup apply` with the stack in `STACK` and appends variables to `GITHUB_ENV`. The client is at `.ci/actions/forge` for further secrets.
+The setup script provides what Forge does not hold, such as verified release references. It runs as `setup plan` or `setup apply` with the stack in `STACK` and appends variables to `GITHUB_ENV`. The client is at `.ci/actions/forge` for further secrets.
 
 ## Trust and isolation
 
-- **Private callers only:** The job runs only when `github.event.repository.private == true`, checks `runner.environment` against `runner_environment` (default `github-hosted`), and validates `stack` and `setup` inputs.
+- **Private callers only:** The job runs only when `github.event.repository.private == true`, runs on the runner in the caller's variable `RUNNER_SMALL`, and accepts only existing stacks.
 - **Credential separation:** PR runs execute unreviewed branch code and must receive only read-only credentials (`private-pr` Forge grants). Write/apply credentials (`private-main` Forge grants) are issued only on `main` merge commits and dispatches.
 - **Cleanup:** Local `tfplan` and `plan.json` files are removed in an `if: always()` step. Keep backend locking enabled and state scopes isolated per `stack`.

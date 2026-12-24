@@ -6,13 +6,13 @@ Reusable multi-stack delivery modules under `delivery/`:
 - `stack.py`: prepares a [stack](#stacks) that uses releases or the patched provider. `stack_setup.py` holds its helpers.
 - `oras.py`: registry access with retries.
 - `cloudflare_worker.py`: verifies Worker OCI artifacts (Build Output `v0` or `v1`), uploads versions, promotes 100% deployments, and checks Worker health (`internal`, `oauth`, `signed`, `access-service-token`).
-- `autopilot.py`: discovers `stacks/*/stack.json`, resolves the newest qualified `:main` release digest on GHCR, commits matching pins to `main` and dispatches the stack workflow, or opens/updates a PR when components differ from `portalConfig`.
+- `autopilot.py`: discovers `stacks/*/stack.json`, resolves the newest qualified `:main` release digest on GHCR, commits matching pins to `main` and dispatches `stacks.yml` for the stack, or opens/updates a PR when components differ from `portalConfig`.
 
 ## Stacks
 
-A stack consists of `tofu/`, a caller workflow `<stack>.yml` and its [entry in the Forge policy](../../specs/forge-access.md#policy-for-stacks), which alone holds its rights. `tofu-stack.yml` leases the credentials. Copy `stacks/mta-sts` as a starting point.
+A stack consists of `tofu/` and its [entry in the Forge policy](../../specs/forge-access.md#policy-for-stacks), which alone holds its rights. [`stacks.yml`](https://github.com/sphr2k/cloud/blob/main/.github/workflows/stacks.yml) runs [every changed stack](../../ci/stack-cd.md#stacks) and leases its credentials. Copy `stacks/mta-sts` as a starting point.
 
-A stack that rolls out released Workers also has `stack.json` and `release-pin.json`, and its caller workflow sets `setup: delivery/stack.py`. Copy `stacks/flareding` for that. The MCP Gateway has its own `setup.py`, which adds the Doppler secrets that `portal.yaml` refers to.
+A stack that rolls out released Workers also has `stack.json` and `release-pin.json`. `delivery/stack.py` then prepares it. Copy `stacks/flareding` for that. The MCP Gateway has its own `setup.py`, which adds the Doppler secrets that `portal.yaml` refers to.
 
 `stack.json` holds the configuration:
 
@@ -22,7 +22,7 @@ A stack that rolls out released Workers also has `stack.json` and `release-pin.j
 | `releaseRepository`, `components` | Repository and exact components of the release. |
 | `sharedRelease` | The release carries more components than this stack uses, such as the one of `sphr2k/mcp`. |
 | `images` | Components that are container images. All others are Worker packages. |
-| `pinFile`, `workflow`, `portalConfig` | Used by the autopilot. |
+| `pinFile`, `portalConfig` | Used by the autopilot. |
 
 ## Which releases are accepted
 

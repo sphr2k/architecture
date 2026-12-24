@@ -54,6 +54,9 @@ exact branch, event, workflow filename and CEL condition. Set environment to req
 For reusable workflows add `reusable` with the full
 `owner/repo/.github/workflows/file.yml@<40-character-commit-sha>` and
 call that exact revision. Both caller and job workflow must match.
+A caller on a protected branch may leave out `@<commit>`, because its
+reviewed source already decides which commit runs. The job must still pin
+the reusable workflow to a commit.
 By default, the branch must be protected. A missing protection claim
 fails closed in this mode. Validate claims on the actual consumer before
 activation.
