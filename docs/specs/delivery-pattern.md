@@ -49,6 +49,7 @@ Actions run with the caller's identity. Whatever signs or holds rights in Forge 
 - `tofu-stack.yml` derives directory, state and setup from the stack's name.
 - A stack may keep its own setup script. The Gateway does, for its selection of secrets.
 - The autopilot and the verification of release records are scripts in `ci`. Deploying a Worker stays with the Worker module in `cloud`.
+- Every stack deploys its Workers through that module, the Gateway included.
 
 ## Stack identity
 
