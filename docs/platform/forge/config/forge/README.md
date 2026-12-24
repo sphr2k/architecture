@@ -33,6 +33,7 @@ under independent review. Enable only the audiences the workflow needs.
 | --- | --- | --- |
 | forge-github | POST /v1/sts/github/token | GitHub installation token |
 | forge-doppler | POST /v1/sts/doppler/token | token, expires_at |
+| forge-oracle | POST /v1/sts/oracle/token | token, expires_at |
 | forge-oci | Registry operations under /v2/ | Authorized GHCR proxy |
 | forge-cloudflare-api | POST /v1/sts/cloudflare/token | token, expires_at |
 | forge-cloudflare-r2 | POST /v1/sts/cloudflare/r2 | access_key_id, secret_access_key, session_token, expires_at |
@@ -91,7 +92,8 @@ Here `ref` names the base branch. The job must carry `ref`
 exact reusable workflow. The job runs unreviewed pull request code, so
 every grant of a `private-pr` principal must be read-only. That means
 Cloudflare API permissions ending in ` Read`, R2 `GetObject`,
-`HeadObject` and `ListObjectsV2`, OCI `pull`, GitHub `read` and Doppler.
+`HeadObject` and `ListObjectsV2`, OCI `pull`, GitHub `read`, Doppler and
+Oracle, whose IAM policies must limit pull requests to reading.
 A read grant still exposes what it can read to that code.
 
 Choose one event per principal. A schedule is opt-in and takes the same
@@ -144,6 +146,58 @@ or wait for expiry. Reconcile any unexpectedly non-expiring token manually.
 Before activation, separately authorize a disposable project test for
 exact response fields, own-config reads, sibling and foreign config denial,
 write denial, expiry and revocation. Never use production secrets as fixtures.
+
+## Oracle exchange
+
+See the [policy example](https://github.com/sphr2k/platform/blob/main/projects/forge/config/forge/oracle.example.yaml).
+Only GitHub Actions jobs can hold the grant `oracle: true`. It allows the
+exchange. What the token may do is decided by IAM policies in Oracle.
+
+The job creates a temporary RSA key of at least 2048 bits and requests two
+GitHub tokens, one with audience `forge-oracle` as the Bearer credential and
+one with the audience that the Oracle trust accepts:
+
+```json
+{"subject_token":"<GitHub token for Oracle>","public_key":"<Base64 DER SubjectPublicKeyInfo>"}
+```
+
+Both tokens must come from the same job. Forge authorizes the first one,
+Oracle verifies the second one and evaluates its claims. The returned
+resource principal session token lasts 20 minutes and works only with the
+job's private key. Tools read it from the environment, OpenTofu with
+`auth = "ResourcePrincipal"` in the `oracle/oci` provider:
+
+| Variable | Value |
+| --- | --- |
+| `OCI_RESOURCE_PRINCIPAL_VERSION` | `2.2` |
+| `OCI_RESOURCE_PRINCIPAL_RPST` | Returned token |
+| `OCI_RESOURCE_PRINCIPAL_PRIVATE_PEM` | Private key in PEM format |
+| `OCI_RESOURCE_PRINCIPAL_REGION` | Region, for tools without their own setting |
+
+The identity domain needs two objects:
+
+- A confidential OAuth client with the client credentials grant and no
+  roles. Its ID is `oracle.clientId`, its secret `ORACLE_CLIENT_SECRET`.
+- An identity propagation trust of type `JWT` for the GitHub issuer that
+  names this client. Set `subjectType` to `Resource`, `allowImpersonation` to
+  true, `impersonatingResource` to the value of `oracle.resourceType`, and
+  `clientClaimName` `aud` with the audience for Oracle.
+
+The trust passes on at most three claims. Use `ext_repository`,
+`ext_job_workflow_ref` and `ext_event_name`. Forge checks everything else,
+such as branch, caller workflow and the commit of the reusable workflow. An
+IAM policy then reads:
+
+```text
+allow any-user to read instance-family in compartment example where all {request.principal.type = 'identityfederateddomainapp', request.principal.ext_repository = 'example/infra', request.principal.ext_job_workflow_ref = /example\/ci\/.github\/workflows\/shared.yml@*/, request.principal.ext_event_name = 'pull_request'}
+```
+
+Escape slashes in a pattern. Oracle otherwise rejects the policy with
+"Invalid parameter". Oracle's `rpst_exp` counts minutes, although some
+Oracle articles use seconds. Forge requests 20 and refuses a longer lifetime.
+
+A refused exchange returns `oracle_upstream_error`. The audit log names
+Oracle's status and error code.
 
 ## Cloudflare exchanges
 
