@@ -6,12 +6,12 @@ Nothing reviews a plan except the human reading it.
 
 ## Flow
 
-- **Pull request.** [`mcp-gateway.yml`](https://github.com/sphr2k/cloud/blob/main/.github/workflows/mcp-gateway.yml) runs
+- **Pull request.** [`stacks.yml`](https://github.com/sphr2k/cloud/blob/main/.github/workflows/stacks.yml) runs
   sphr2k/ci `tofu-stack.yml`. It leases read-only credentials from Forge, and
   tf-via-pr posts the plan to the pull request.
 - **Merge.** The push to `main` applies exactly that saved plan.
 - **Release.** The autopilot commits a new `release-pin.json` to `main` and
-  dispatches the pipeline. A dispatched plan is applied only if it just
+  dispatches `stacks.yml`. A dispatched plan is applied only if it just
   replaces `terraform_data` release markers. If the release's components
   differ from `portal.yaml`, it opens a pull request instead.
 - **Station index.** sphr2k/mcp `stations.yml` uploads the index to the

@@ -25,6 +25,7 @@ stackDefaults:
   ownerId: "123"
   repositoryId: "456"
   repository: example/infra
+  workflow: stacks.yml
   reusable: example/ci/.github/workflows/tofu-stack.yml@<commit>
   stateBucket: example-state
   dopplerProject: infra
@@ -49,9 +50,9 @@ Forge expands each entry into ordinary principals and grants and validates them 
 | `<stack>-apply` | Push to `main` | Also write the state, the `write` permissions, and add copies in `_backup/<stack>/` that it cannot read |
 | `<stack>-dispatch` | Manual or automated run on `main`, only with `dispatch: true` | Same as apply |
 
-The caller workflow is `<stack>.yml`. The Doppler config is `prd_<stack>` with underscores in the project from `stackDefaults`, unless the stack sets `doppler: {project, config}`. `oracle: true` only allows the exchange. IAM policies in Oracle decide the rights there.
+All stacks share the caller workflow from `stackDefaults`. A job names its stack in the header `Forge-Stack` when it lists and exchanges grants. Forge accepts that only from the pinned `tofu-stack.yml`, but [cannot verify the name itself](delivery-pattern.md#stack-identity). The Doppler config is `prd_<stack>` with underscores in the project from `stackDefaults`, unless the stack sets `doppler: {project, config}`. `oracle: true` only allows the exchange. IAM policies in Oracle decide the rights there.
 
-The commit of `tofu-stack.yml` is pinned once in the policy and once per caller workflow. Changing it moves all stacks together.
+The commit of `tofu-stack.yml` is pinned once in the policy and once in the caller workflow.
 
 ## Listing grants
 
@@ -81,6 +82,7 @@ steps:
 
 - With `run`, only that command gets the credentials. Afterwards the GitHub token is revoked. The other types expire on their own.
 - Without `run`, later steps of the job get them. Use this only if another action needs them.
+- `stack` names the OpenTofu stack the job runs for. Only `tofu-stack.yml` sets it.
 - `types` and `r2-prefix` select one grant if the job holds several of a type. Two grants of one type are an error, because they would overwrite each other's variables.
 - `secrets` names the values to read from the granted Doppler config. The Doppler token itself is not passed on.
 
@@ -107,4 +109,4 @@ All values are masked. A failed lease stops the job and shows Forge's reason cod
 
 1. Add the stack to the policy.
 2. Create the Doppler config with `TOFU_PLAN_PASSPHRASE`.
-3. Add `stacks/<stack>/tofu` and the caller workflow `<stack>.yml` in `cloud`.
+3. Add `stacks/<stack>/tofu` in `cloud`.
