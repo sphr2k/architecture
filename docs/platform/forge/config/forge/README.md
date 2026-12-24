@@ -96,11 +96,12 @@ A read grant still exposes what it can read to that code.
 
 Choose one event per principal. A schedule is opt-in and takes the same
 grants as push and dispatch. Use a separate principal for push or workflow_dispatch.
-Both schedule and private-main require an explicit runner list. Only
-`[github-hosted]` is supported here. The signed
+`runnerEnvironments` is optional. With a list, which names exactly one of
+`github-hosted` and `self-hosted`, Forge rejects jobs on the other class.
+Without it, Forge accepts both, so a repository can change its runner provider
+without a policy change. The signed
 [runner_environment claim](https://docs.github.com/en/actions/reference/security/oidc)
-cannot distinguish individual self-hosted runner pools. Existing bindings
-without the list retain their CEL conditions.
+cannot distinguish individual self-hosted runner pools.
 
 ## Doppler exchange
 
