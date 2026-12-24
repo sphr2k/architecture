@@ -50,7 +50,7 @@ A second run two hours later merges the pull requests whose checks have passed. 
 - `sphr2k/mcp`: every merge releases and rolls out.
 - `sphr2k/platform`: it has several workflows. GitHub shows no check for a workflow that fails to start, for example because the caller lacks a permission, so the pull request looks green. Before merging, check that every expected workflow ran on the head commit.
 
-Two kinds of pins still move by hand: `tofu-stack` and `stations-sync` in `sphr2k/cloud`, together with the Forge policy, and the `platform-kairos` workflows in `sphr2k/platform`.
+Two kinds of pins still move by hand: those in `sphr2k/cloud`, together with the Forge policy, and the `platform-kairos` workflows in `sphr2k/platform`.
 
 ## Go products
 
@@ -86,6 +86,10 @@ The [release contract](coordinated-release.md) describes versions, records and r
 - **Version:** a merge that changes `shipped-paths` releases a SemVer version, any other merge releases nothing. `.github` is not a shipped path, so a new ci pin releases nothing by itself. After promotion, `version` adds the tag `vX.Y.Z` to the qualified record and creates the Git tag and an immutable GitHub release. Nothing is rebuilt. The next run completes an interrupted release at its own commit. It finds the record through the commit's `sha-` tag and verifies its qualification again.
 - **Interrupted release:** if only `version` failed, use "Re-run failed jobs". Re-running all jobs builds a second record and collides with the commit's `sha-` tag. If the caller's ci pin changed since, re-run the original run. A completed release contains only its original commit, later changes follow with the next run.
 - **Notify:** stays a job in the caller, because Forge matches the caller's workflow. It runs only if something was released. The delivery repository pins the record's digest.
+
+## Data
+
+`data.yml` checks and releases data that is rebuilt on a schedule, such as the station index of `sphr2k/mcp`. The caller names the artifact and the directory of its pipeline, whose `mise.toml` has the tasks `check` and `build`. Build writes the files to `dist`. The release has no version. Its record has the tag `NAME-main` next to the repository's other records, so a stack can pin and roll it out like a Worker. Pull requests check and build without releasing.
 
 ## Dockerfile OCI candidates
 

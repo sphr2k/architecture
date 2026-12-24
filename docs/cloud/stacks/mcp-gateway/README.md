@@ -14,9 +14,8 @@ Nothing reviews a plan except the human reading it.
   dispatches `stacks.yml`. A dispatched plan is applied only if it just
   replaces `terraform_data` release markers. If the release's components
   differ from `portal.yaml`, it opens a pull request instead.
-- **Station index.** sphr2k/mcp `stations.yml` uploads the index to the
-  configured R2 destination itself, with a Forge lease; this
-  stack only owns the bucket and imtakt-plus's `STATIONS` binding.
+- **Station index.** The stack `stations` uploads each release of the index.
+  This stack only owns the bucket and imtakt-plus's `STATIONS` binding.
 - **Deletions.** Any plan that deletes a provider resource fails unless the
   pull request carries the label `allow-destroy`. Retiring a Worker deletes
   its KV and R2 storage as well. Its pull request must also lift
@@ -27,9 +26,9 @@ Nothing reviews a plan except the human reading it.
 | Path | Role |
 | --- | --- |
 | `config/portal.yaml` | Servers, managed and standalone Workers, bindings, secret references, cron triggers (`worker.crons`, one `cloudflare_workers_cron_trigger` per Worker) and their Cloudflare settings (Portal, Access, Worker options). |
-| `stack.json` | [Stack configuration](../../delivery/README.md#stacks): release and autopilot metadata. |
+| `stack.json` | [Differences from other stacks](../../../ci/stack-cd.md#stacks). |
 | `release-pin.json` | The pinned `sphr2k/mcp` release record. |
-| `setup.py` | Verifies the release through `delivery.stack` and adds the Doppler secrets that `portal.yaml` refers to. |
+| `setup.py` | Adds the Doppler secrets that `portal.yaml` refers to. |
 
 ## Adding or renaming a Worker
 
