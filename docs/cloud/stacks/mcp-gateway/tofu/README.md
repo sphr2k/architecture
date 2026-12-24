@@ -14,12 +14,12 @@ the Gateway pipeline ([`../README.md`](../README.md)).
   `portal.yaml`. Secret values come from the configured Doppler environment under the
   `env` name. The plan shows the bindings without values; a secret rotation
   shows as a changed `secrets` hash.
-- **Release.** `terraform_data.release` and `terraform_data.release_target`
-  are replaced when a Worker's component reference, bindings or secrets
-  change. Their provisioner runs [`../deliver.py`](https://github.com/sphr2k/cloud/blob/main/stacks/mcp-gateway/deliver.py), which
-  uploads the verified Build Output as a new version and deploys it to all
-  traffic. Service-binding targets (`release_target`) deploy before their
-  callers. A failed release taints the resource and is retried by the next
+- **Release.** Every Worker is one call of
+  [`modules/worker`](https://github.com/sphr2k/cloud/blob/main/modules/worker/main.tf). Its `terraform_data.release`
+  is replaced when the component reference, bindings or secrets change. The
+  provisioner runs `delivery.cloudflare_worker`, which uploads the verified
+  Build Output as a new version and deploys it to all traffic. Workers with
+  `auth.type: internal` deploy before the others, which call them. A failed release taints the resource and is retried by the next
   apply. Cloudflare keeps prior versions.
 - **Storage.** KV namespaces and R2 buckets are created from the declared
   bindings. Removing the last binding of a bucket or namespace deletes it.
