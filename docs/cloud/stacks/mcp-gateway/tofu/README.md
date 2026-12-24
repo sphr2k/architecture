@@ -1,8 +1,8 @@
 # Gateway OpenTofu root
 
 The private backend stores state in R2 with
-S3 object locking. [`../setup.py`](https://github.com/sphr2k/cloud/blob/main/stacks/mcp-gateway/setup.py) supplies short-lived state,
-Cloudflare and Doppler credentials from Forge. Plans and applies run only in
+S3 object locking. `tofu-stack.yml` leases short-lived state and Cloudflare credentials
+from Forge, and [`../setup.py`](https://github.com/sphr2k/cloud/blob/main/stacks/mcp-gateway/setup.py) adds the Doppler secrets. Plans and applies run only in
 the Gateway pipeline ([`../README.md`](../README.md)).
 
 ## Workers
