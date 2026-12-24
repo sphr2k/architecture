@@ -32,20 +32,19 @@ set `KAIROS_IMAGE` to a full candidate reference with its sha256 digest.
 Check the service journal for the verified sequence or a failed check.
 This check cannot install an image or reboot the host.
 
-To refresh platformctl, verify the platform-cli index provenance against
-the pinned go-cli workflow, main commit and run. Check each Linux child
-manifest against the index digest descriptors before updating the archive
-hashes and index reference in install-verifiers.
+The image contains platform-agent but neither platformctl nor gh or oras. To
+change the agent, set the digest of a published platform release in both
+Dockerfiles.
 
 ## Raspberry Pi server updates
 
 Only the rpi4 image enables the two server timers. On an existing server,
 verify the running image against its deployment records before initializing
-the journal once with the approved, digest-qualified reference. Run as root
-with /usr/lib/platform-update on PATH.
+the journal once with the approved, digest-qualified reference. Run
+`initialize` as root on the host and discover-update from a workstation.
 
 ```sh
-platformctl host server-update initialize "$INSTALLED_IMAGE"
+/usr/lib/platform-agent server-update initialize "$INSTALLED_IMAGE"
 platformctl host discover-update rpi4
 ```
 

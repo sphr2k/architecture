@@ -103,4 +103,24 @@ A pull request plan of the infrastructure root needs read access to every resour
 
 ## Delivery
 
-The provider is an OCI artifact in GHCR, built and signed by a reusable workflow in `ci`. Consumers select it with `oci_mirror` in the OpenTofu CLI configuration and pin version and checksums in the lock file.
+The provider is an OCI artifact in GHCR, built and signed by [`go.yml`](../ci/architecture.md#go-products) in `ci`. Consumers select it in the OpenTofu CLI configuration:
+
+```hcl
+provider_installation {
+  oci_mirror {
+    repository_template = "ghcr.io/sphr2k/platform/terraform-provider-quadlet"
+    include             = ["sphr2k/quadlet"]
+  }
+  direct {
+    exclude = ["sphr2k/quadlet"]
+  }
+}
+```
+
+`tofu init` pins version and checksum of the current platform in the lock file. For another platform, add its archive digest as `zh:<hex>`:
+
+```sh
+oras manifest fetch --platform darwin/arm64 ghcr.io/sphr2k/platform/terraform-provider-quadlet:X.Y.Z | jq -r '.layers[0].digest'
+```
+
+`tofu providers lock -fs-mirror` is not enough. It writes only `h1:` checksums, which `oci_mirror` does not accept.

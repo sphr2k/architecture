@@ -66,10 +66,11 @@ with:
 ```
 
 - **Targets:** `cli` takes one Go package, `images` one or more. Only a repository with a single product leaves out `product`. Its image then has the repository's name.
+- **OpenTofu provider:** `provider` takes the provider type, such as `quadlet`, and is a product of its own. The module is a builder: `-check` runs all tests, `-version X.Y.Z -output FILE` builds the provider for `GOOS` and `GOARCH`. The package `ghcr.io/OWNER/REPO/terraform-provider-NAME` has the tag `X.Y.Z`, because OpenTofu accepts no leading `v`. Consumers install it with [`oci_mirror`](../specs/quadlet-provider.md#delivery).
 - **Names:** a single target is named after its product or repository. Several targets are named after their package directories.
 - **Shipped paths:** the whole module except tests, Markdown, `docs`, `hack`, `.github` and tool versions. `not-shipped` lists further exceptions.
 - **Several targets** share one signed module check. Pull requests check and build only what they affect.
-- **Signatures** come from the called workflows `go-oci.yml`, `go-cli.yml` and `release-finalize.yml`, not from `go.yml`.
+- **Signatures** come from the called workflows `go-oci.yml`, `go-cli.yml`, `go-tofu-provider.yml` and `release-finalize.yml`, not from `go.yml`.
 
 The [release contract](coordinated-release.md) describes versions, records and retries.
 
