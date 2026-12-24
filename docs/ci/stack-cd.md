@@ -29,6 +29,6 @@ The setup script provides what Forge does not hold, such as verified release ref
 
 ## Trust and isolation
 
-- **Private callers only:** The job runs only when `github.event.repository.private == true`, checks `runner.environment` against `runner_environment` (default `github-hosted`), and accepts only existing stacks.
+- **Private callers only:** The job runs only when `github.event.repository.private == true`, runs on the runner in the caller's variable `RUNNER_SMALL`, and accepts only existing stacks.
 - **Credential separation:** PR runs execute unreviewed branch code and must receive only read-only credentials (`private-pr` Forge grants). Write/apply credentials (`private-main` Forge grants) are issued only on `main` merge commits and dispatches.
 - **Cleanup:** Local `tfplan` and `plan.json` files are removed in an `if: always()` step. Keep backend locking enabled and state scopes isolated per `stack`.
