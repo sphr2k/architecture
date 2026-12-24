@@ -19,7 +19,8 @@ Nothing reviews a plan except the human reading it.
   stack only owns the bucket and imtakt-plus's `STATIONS` binding.
 - **Deletions.** Any plan that deletes a provider resource fails unless the
   pull request carries the label `allow-destroy`. Retiring a Worker deletes
-  its KV and R2 storage as well.
+  its KV and R2 storage as well. Its pull request must also lift
+  `prevent_destroy` in `modules/worker`.
 
 ## Files
 
@@ -29,13 +30,13 @@ Nothing reviews a plan except the human reading it.
 | `stack.json` | [Stack configuration](../../delivery/README.md#stacks): release and autopilot metadata. |
 | `release-pin.json` | The pinned `sphr2k/mcp` release record. |
 | `setup.py` | Verifies the release through `delivery.stack` and adds the Doppler secrets that `portal.yaml` refers to. |
-| `deliver.py` | Compatibility entrypoint for `terraform_data.release`, delegating to `delivery.cloudflare_worker`. |
 | `tofu/provider-overlay` | Cloudflare provider patch for Portal tool overrides; `cloudflare-provider-pin.json` pins its build. |
 
 ## Adding or renaming a Worker
 
 1. In sphr2k/mcp: the Worker code and its `config/build.yaml` entry. The release then contains the component.
-2. In this repository: one `config/portal.yaml` entry with `cloudflare.portal: {}` for Portal membership.
+2. In `cloud`: one `config/portal.yaml` entry with `cloudflare.portal: {}` for Portal membership.
+3. In `cloud`: a Worker behind the shared service token also needs its line in `worker_ingress` in `tofu/access.tf`.
 
 If the release arrives first, the autopilot opens a pull request with the new pin. Add the `portal.yaml` entry there.
 
