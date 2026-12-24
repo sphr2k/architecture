@@ -16,13 +16,18 @@ the image build nor its container smoke test demonstrates a bootable disk.
 
 ## Installation media
 
-Dispatch Kairos installation media on protected main with the original build
-commit, run ID, attempt and signed OCI digest. Select generic for the amd64
-ISO or rpi4 for the arm64 RAW disk. The reusable workflow pins the trusted
-producer revision. Review that trust pin when upgrading the producer.
+Dispatch Kairos installation media on protected main with the variant and the
+commit of the build. Select generic for the amd64 ISO, rpi4 for the arm64 RAW
+disk, or edge or podman for a cloud disk.
 Download the matching artifact within seven days, verify SHA256SUMS and
 compare OCI_IMAGE to the inventory before writing any device. Keep private
 configuration separate. Boot and restore require independent acceptance.
+
+## Approval
+
+Only the repository owner approves. Dispatch Approve Kairos images on main with
+the commit of the build. It approves every image built from that commit, and
+the hosts find it at their next check.
 
 ## Update evidence check
 
@@ -33,7 +38,7 @@ Check the service journal for the verified sequence or a failed check.
 This check cannot install an image or reboot the host.
 
 The image contains platform-agent but neither platformctl nor gh or oras. To
-change the agent, set the digest of a published platform release in both
+change the agent, set the digest of a published platform release in all
 Dockerfiles.
 
 ## Raspberry Pi server updates
