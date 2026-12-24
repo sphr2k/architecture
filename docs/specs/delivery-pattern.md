@@ -2,6 +2,16 @@
 
 Agreed target. It describes how every product and every cloud stack is checked, released and rolled out, so that a repository only declares what it is. `homelab` follows later.
 
+## Criterion: no boilerplate
+
+A file in a product or in `cloud` contains only what differs from other products or stacks.
+
+- What is the same everywhere lives once, in `ci` or in a shared file.
+- What follows from a name, a path or another file is derived, not repeated.
+- What nobody uses is removed.
+
+GitHub reads triggers, permissions and the pinned `uses:` only in the caller. These are the only exception.
+
 ## Two kinds of repositories
 
 | Kind | Chain | Workflows |
