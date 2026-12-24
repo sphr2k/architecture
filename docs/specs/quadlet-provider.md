@@ -19,12 +19,13 @@ Everything else is upstream behavior. A unit that someone stopped by hand is not
 
 ## Host commands
 
-`/usr/lib/platform-agent` provides two commands for hosts without Kubernetes. Both need root.
+`/usr/lib/platform-agent` provides three commands for hosts without Kubernetes. All need root.
 
 | Command | Behavior |
 | --- | --- |
 | `platform-agent imageguard apply` | Reads one complete policy as JSON from standard input, validates and compiles it and replaces the active policy atomically. An invalid policy leaves the active one in place and fails. |
-| `platform-agent imageguard check-quadlets <directory>` | Finds the images of all `.container` and `.image` files below the directory, pulls them with Podman and verifies them with the active policy and the same code as the OCI hook. It fails if there is no active policy. In audit mode it reports a failed verification and succeeds. |
+| `platform-agent imageguard check-quadlets <directory>` | Finds the images of all `.container` and `.image` files below the directory, pulls them with Podman and verifies them with the active policy and the same code as the OCI hook. It rejects `.build` images and does not read `Image=` in drop-ins. It fails if there is no active policy. In audit mode it reports a failed verification and succeeds. |
+| `platform-agent imageguard hook` | The OCI hook. Podman runs it at stage `createRuntime` for every container, through a file in `hooks.d` in the host image. |
 
 The OCI hook still checks every start, including starts outside OpenTofu. A host without a policy starts no containers.
 
