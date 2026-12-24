@@ -2,13 +2,15 @@
 
 Services that publish by source commit can use the [continuous profile](continuous-release.md) of the same OCI release record.
 
+Go products call [`go.yml`](architecture.md#go-products), which wires the workflows below. This page describes the contract behind it.
+
 A product with a single image or CLI uses the same flow without the other builder.
 It names its families in the finalizer input `artifacts` (`runtime` or `cli`).
 The default `cli runtime` rejects a release that lacks one of them.
 
 ## Several products in one repository
 
-Each product has its own caller workflow, version line and release. Pass the same `product` to `release-plan.yml` and `release-finalize.yml`, and only that product's `shipped-paths`.
+Each product has its own caller workflow, version line and release. Pass its `product` to `go.yml`.
 
 | Item | Value for product `platform` |
 | --- | --- |
@@ -16,8 +18,6 @@ Each product has its own caller workflow, version line and release. Pass the sam
 | OCI tag of images and CLI | `vX.Y.Z` |
 | Signed record in `REPO-release` | `platform-vX.Y.Z`, with `"product": "platform"` |
 
-- Build every image with `go-oci.yml` and its own `image-name`. Pass the digests to the finalizer as `images`, for example `{"platform-operator": "sha256:..."}`. Set `artifacts` to `cli` or to an empty string.
-- When a product has more than one artifact, run `go-module-proof.yml` once and pass its proof to every builder.
 - Do not filter the push trigger on `main` by path. The planner decides from the product's history whether it needs a release. A path filter would leave an interrupted release unfinished after another product's merge.
 - Give each product its own concurrency group and do not cancel runs on `main`.
 - The tag ruleset must cover `refs/tags/*/v[0-9]*`.
@@ -25,20 +25,19 @@ Each product has its own caller workflow, version line and release. Pass the sam
 
 ## Adoption
 
-An adopter runs the pinned `release-plan.yml`, `go-cli.yml`, `go-oci.yml`, and
-`release-finalize.yml` at the same shared CI revision. Keep a single serialized
+`go.yml` runs `release-plan.yml`, `go-cli.yml`, `go-oci.yml` and
+`release-finalize.yml` at its own revision. Keep a single serialized
 workflow concurrency group on protected `main` for every release event. Pull
 requests use the plan workflow's Conventional Commit title check and have no
 release publisher. Run the entire workflow when retrying, including planning.
 
-When a product has several artifacts from one Go module, run `go-module-proof.yml`
-once and pass its `proof` to every builder with `require-source-check-proof: true`.
+When a product has several artifacts from one Go module, `go-module-proof.yml` runs
+once and every builder verifies its `proof`.
 The signed proof is bound to the run, attempt, source SHA and module directory.
 Builders without a proof run their own source checks.
 
-The caller specifies Git pathspecs for shipped build inputs, including the
-reusable workflow pin, production dependencies, build configuration, and
-packaging. Exclude inputs used only by tests or documentation. Plan versions
+`go.yml` derives the shipped paths from the module directory. The workflow pin, tests
+and documentation are not shipped. Plan versions
 from the exact first-parent merged history since the preceding product release.
 A conventional feature or breaking change bumps a pre-1.0 minor. Other changes
 to shipped inputs, including refactors, security and build changes, bump a patch.
