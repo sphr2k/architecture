@@ -46,7 +46,7 @@ See [CLI distribution](cli.md) and [ADR-004](adr/004-cli-oci.md). Go CLI uses Go
 A second run two hours later merges the pull requests whose checks have passed. This applies to `sphr2k/flareding` and `sphr2k/neonops`. The others are merged by hand:
 
 - `sphr2k/mcp`: every merge releases and rolls out.
-- `sphr2k/platform` and `sphr2k/arc-sysbox-scaleset-runner`: they have several workflows. GitHub shows no check for a workflow that fails to start, for example because the caller lacks a permission, so the pull request looks green. Before merging, check that every expected workflow ran on the head commit.
+- `sphr2k/platform`: it has several workflows. GitHub shows no check for a workflow that fails to start, for example because the caller lacks a permission, so the pull request looks green. Before merging, check that every expected workflow ran on the head commit.
 
 Two kinds of pins still move by hand: `tofu-stack` and `stations-sync` in `sphr2k/cloud`, together with the Forge policy, and the `platform-kairos` workflows in `sphr2k/platform`.
 
