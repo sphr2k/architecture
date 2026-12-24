@@ -1,9 +1,15 @@
-# Betriebsarchitektur
+# Current landscape
 
-Dokumentierter Stand, kein Live-Readback. Deployments und Berechtigungen sind an ihren jeweiligen Quellen zu prüfen.
+This map records ownership. Verify deployments at their source before making a live claim.
 
-- **Cloud:** Das private [infra](https://github.com/sphr2k/infra) verwaltet Cloud-Stacks mit eigenem OpenTofu-State. Producer bauen über [ci](https://github.com/sphr2k/ci) und veröffentlichen Artefakte in GHCR. Der Cloud-Consumer bindet qualifizierte Digests in seine Pläne ein. [Release-Vertrag](adr/002-release-contract.md) · [Cloud-CD](adr/004-central-cd.md) · [Plan/Apply](adr/005-plain-tofu-delivery.md).
-- **Autorisierung:** Forge vermittelt zeitlich begrenzte Rechte; GitLab verwaltet Produktions- und Grant-Autorität unabhängig. [Trust Boundary](adr/003-forge-federation.md).
-- **Homelab:** [homelab-incus](https://github.com/sphr2k/homelab-incus) bleibt die Quelle für den Incus-Betrieb bis zum nachgewiesenen Cutover. Das neue [homelab](https://github.com/sphr2k/homelab) ist ein getrenntes Vorhaben, kein Nachweis einer Ablösung.
+- **Delivery.** Producers use [CI](ci/README.md) to publish qualified releases to GHCR. [Cloud](cloud/README.md), formerly infra, owns the private OpenTofu stacks, deployment pins and provider writes. [Release identity](adr/002-release-contract.md) · [Delivery](adr/004-central-cd.md) · [Approval](adr/005-plain-tofu-delivery.md)
+- **Authorization.** Forge brokers short-lived grants. Its [source](platform/README.md) lives in platform. [Independent GitLab authority](adr/003-forge-federation.md) controls production policy and deployment.
+- **Homelab.** The private [source](https://github.com/sphr2k/homelab) owns the local k3s inventory and templates. The renderer publishes to the [GitOps branch](https://github.com/sphr2k/homelab-gitops/tree/k3s) for Argo CD. [Platform acceptance](https://github.com/sphr2k/architecture/issues/1) is tracked independently.
 
-Das [Zielbild](target-landscape.md) beschreibt Änderungen an diesen Grenzen.
+## Poster
+
+[landscape-poster.html](landscape-poster.html) shows the way from code to operation with details to open. It is in German. Download it and open it in a browser, GitHub shows only the source.
+
+It is a hand-made snapshot from 2026-12-23 and does not update itself. Versions and the workflow list are already out of date. Later it could be generated from the repositories, for example from workflow callers, releases and stack configuration.
+
+See the [target landscape](target-landscape.md) for planned changes.

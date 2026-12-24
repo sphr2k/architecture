@@ -1,11 +1,20 @@
-# Gemeinsame Entscheidungen
+# Decision catalogue
 
-Diese ADRs erklären dauerhafte Entscheidungen für die gemeinsame Plattform. [Istbild](../current-landscape.md), [Zielbild](../target-landscape.md) und GitHub Issues beschreiben dagegen Betrieb, Richtung und Umsetzung. Entscheidungen, die nur ein Produkt betreffen, bleiben bei dessen Code: [CI](https://github.com/sphr2k/ci/tree/main/docs), [MCP](https://github.com/sphr2k/mcp/tree/main/docs) und [Incus Ops](https://github.com/sphr2k/incus-ops/tree/main/docs).
+These decisions record agreement. See the [current landscape](../current-landscape.md) for operational ownership.
 
+- [ADR-002 — Use OCI digests as release identities](002-release-contract.md)
+- [ADR-003 — Keep Forge authorization independent](003-forge-federation.md)
+- [ADR-004 — The cloud consumer owns rollout](004-central-cd.md)
+- [ADR-005 — Approve an OpenTofu plan once](005-plain-tofu-delivery.md)
+- [ADR-006 — Separate architecture, platform artifacts and private desired state](006-repository-boundaries.md)
+- [ADR-007 — Run k3s on Kairos with a local control plane](007-local-homelab-platform.md)
+- [ADR-008 — One modular Go CLI for Homelab, Cloud and CI](008-platformctl.md)
+- [ADR-009 — Scan deployed artifacts periodically](009-periodic-scanning.md)
+- [ADR-010 — Separate Kairos media from host access and secrets](010-host-bootstrap.md)
+- [ADR-011 — Gate Kairos updates and preserve recovery](011-kairos-updates.md)
+- [ADR-012 — Share desired state across GitOps and bootstrap](012-platform-yaml.md)
+- [ADR-013 — Centralize English documentation and load agent guides by revision](013-central-documentation.md)
+- [ADR-014 — Reconcile node policies and maintenance through one platform operator](014-platform-operator.md)
+- [ADR-015 — Share one state bucket and separate changing Forge from using it](015-stack-state-and-identity.md)
 
-- [ADR-002 — OCI-Digests sind die Release-Identität](002-release-contract.md)
-- [ADR-003 — Forge bleibt unabhängig autorisiert](003-forge-federation.md)
-- [ADR-004 — Der Cloud-Consumer besitzt den Rollout](004-central-cd.md)
-- [ADR-005 — Ein OpenTofu-Plan, eine Freigabe](005-plain-tofu-delivery.md)
-- [ADR-006 — Architektur, Plattform-Artefakte und privaten Sollzustand trennen](006-repository-boundaries.md)
-- [ADR-007 — k3s auf Kairos mit lokaler Control Plane](007-local-homelab-platform.md)
+The [CI catalogue](../ci/adr/README.md) retains its original numbering. [Cloud history](../cloud/adr/README.md) maps earlier decisions to shared successors.

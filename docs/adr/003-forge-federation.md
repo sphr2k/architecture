@@ -1,7 +1,9 @@
-# ADR-003 — Forge bleibt unabhängig autorisiert
+# ADR-003 — Keep Forge authorization independent
 
-Status: angenommen
+Status: accepted
 
-Forge tauscht verifizierte Workflow-Identität gegen kurzlebige, zweckgebundene Rechte. Grants sind standardmäßig verweigert und binden Aufrufer, Workflow und Ziel. Plan und Apply erhalten getrennte Rechte; statische Zugangsdaten sind kein Fallback.
+Forge exchanges verified workflow identity for short-lived, purpose-specific permissions. Grants default to deny and bind caller, workflow and target. Plan and apply receive separate permissions. Static credentials are never a fallback.
 
-Produktionsfreigaben, Grants und Broker-Deployment bleiben unter unabhängiger GitLab-Autorität, auch wenn der Forge-Quellcode umzieht. So kann weder ein Producer noch ein Deployment-Repo sich selbst Produktionsrechte verschaffen. Ein Forge-Ausfall blockiert privilegierte Vorgänge statt sie weniger streng auszuführen.
+GitLab independently controls production releases, grants and broker deployment regardless of where the source lives. Neither a producer nor a deployment repository can grant itself production privileges. A Forge outage blocks privileged operations.
+
+[ADR-015](015-stack-state-and-identity.md#logins-and-issuers) lists which login serves which purpose.

@@ -1,13 +1,16 @@
-# Zielarchitektur
+# Target landscape
 
-Angenommene Richtung; kein Rollout-Nachweis.
+[Repository boundaries](adr/006-repository-boundaries.md) separate public tooling from private operational state. Cloud owns its stacks. Homelab owns its cluster and any dedicated ingress edge. Forge retains independent production authority.
 
-[ADR-006](adr/006-repository-boundaries.md) trennt gemeinsame Architektur, öffentliche Build-Bausteine und Artefaktquellen von privaten Umgebungen. `ci` liefert die Workflow-Bibliothek, `platform` besitzt gemeinsame Tools und Images. `infra` besitzt Cloud-Stacks; `homelab` besitzt Cluster und dedizierte OCI-Ingress-Edge. Eine mögliche Umbenennung von `infra` und ein Forge-Quellumzug ändern produktive Autorisierung erst nach einem eigenen Cutover.
+[Local k3s](adr/007-local-homelab-platform.md) uses a single inventory for bootstrap and offline rendering. Argo CD synchronizes plain YAML. The observability target sends logs and selected metrics through Alloy to Grafana Cloud. Freelens queries metrics through a Prometheus API proxy independently of the Kubernetes Resource Metrics API.
 
-[ADR-007](adr/007-local-homelab-platform.md) legt die lokale k3s-Topologie fest. `homelab` ist die einzige editierbare Quelle des Cluster-Sollzustands. `mise` und `homelabctl`/Kluctl erzeugen das separate GitOps-Zielrepo; Argo CD reconciliert daraus. Logs und ausgewählte Metriken gehen über Alloy nach Grafana Cloud; Freelens liest Metriken über einen Prometheus-API-Proxy. Die Kubernetes Resource Metrics API ist davon unabhängig.
+The [platform operator](specs/platform-operator.md) reconciles cluster node policy and maintenance. Host agents retain local execution authority.
 
-## Umsetzung und Abnahme
+[One Go CLI](adr/008-platformctl.md) serves operators and workflows. The [specification](specs/platformctl.md) starts with Homelab. Cloud and CI are planned domains. GitHub Actions orchestrates workflow execution.
 
-- [Homelab-Plattform](https://github.com/sphr2k/architecture/issues/1)
-- [Repository-Grenzen und Platform-Artefakte](https://github.com/sphr2k/architecture/issues/2)
-- [Cloud-Repository und Forge-Identitäten](https://github.com/sphr2k/architecture/issues/4)
+## Acceptance
+
+- [Homelab platform](https://github.com/sphr2k/architecture/issues/1)
+- [Repository boundaries and artifacts](https://github.com/sphr2k/architecture/issues/2)
+- [Documentation ownership](https://github.com/sphr2k/architecture/issues/3)
+- [Cloud and Forge identities](https://github.com/sphr2k/architecture/issues/4)

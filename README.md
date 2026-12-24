@@ -1,12 +1,12 @@
 # Architecture
 
-Repositoryübergreifende Architektur und Entscheidungen für `ci`, `platform`, `infra` (perspektivisch `cloud`) und `homelab`.
+The English documentation and agent guides for the platform live here. Code, configuration, tests and issues stay in their owning repositories.
 
-- [Aktuelle Landschaft](docs/current-landscape.md): dokumentierte Zuständigkeiten und Betriebsgrenzen.
-- [Zielbild und Migration](docs/target-landscape.md): vereinbarte Richtung mit Verweisen auf die Epics.
-- [Entscheidungen](docs/adr/README.md): zentraler ADR-Katalog; Herkunft und Status beachten.
-- [Begriffe](GLOSSARY.md)
-- [Dokumenttypen und ADR-Regeln](docs/agents/architecture.md)
-- [Issues und Epics](docs/agents/issue-tracker.md) · [Labels](docs/agents/triage-labels.md)
+| Start here | Read |
+| --- | --- |
+| System boundaries | [Current landscape](docs/current-landscape.md) · [Target landscape](docs/target-landscape.md) · [Decisions](docs/adr/README.md) · [Glossary](GLOSSARY.md) |
+| Design | [platformctl specification](docs/specs/platformctl.md) |
+| Operations and components | [Homelab](docs/homelab/README.md) · [Platform](docs/platform/README.md) · [Cloud](docs/cloud/README.md) · [CI](docs/ci/README.md) |
+| Contributing | [Agent guides](agents/README.md) · [Documentation](agents/shared/documentation.md) · [Issues](agents/shared/issues.md) · [Labels](agents/shared/labels.md) |
 
-Komponentenspezifische Nutzungs- und Betriebsdokumentation bleibt bei der Implementierung. Dieses private Repository ersetzt keine öffentliche Dokumentation und erteilt keine Berechtigungen.
+Use the component guides from the source repository root. Some links to inventory, code, deployment records or issues require access to the private operating repositories.

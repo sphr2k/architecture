@@ -1,8 +1,8 @@
-# Shared delivery
+# Shared vocabulary
+
+## Shared delivery
 
 These terms distinguish build reuse, release qualification and deployment.
-
-## Language
 
 **Build fingerprint**: A key for finding potentially reusable build outputs.
 _Avoid_: release ID
@@ -18,3 +18,18 @@ _Avoid_: tag
 _Avoid_: deployment pin
 
 **Stack**: An independently managed set of resources with its own state and lifecycle. A stack can exist without an application release.
+
+**Common stack**: The **stack** for resources of one provider that several stacks or outside consumers use.
+_Avoid_: global stack
+
+**Inline Worker**: A Worker whose source lives in its **stack** because it needs no build step and has no dependencies.
+
+## Homelab
+
+**Node** is a machine assigned to the **cluster**. Its name and control-plane or worker role exist before it joins.
+
+**Cluster** is the Kubernetes environment formed by those **nodes**.
+
+**Cluster bootstrap** establishes shared services up to the handoff to **GitOps**.
+
+**GitOps** is the operating model in which the desired state published in Git governs managed cluster resources.

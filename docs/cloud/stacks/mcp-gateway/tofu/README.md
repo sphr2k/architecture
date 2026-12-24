@@ -1,0 +1,55 @@
+# Gateway OpenTofu root
+
+The private backend stores state in R2 with
+S3 object locking. [`../setup.py`](https://github.com/sphr2k/cloud/blob/main/stacks/mcp-gateway/setup.py) supplies short-lived state,
+Cloudflare and Doppler credentials from Forge. Plans and applies run only in
+the Gateway pipeline ([`../README.md`](../README.md)).
+
+## Workers
+
+- **Declaration.** A managed server or a standalone `workers:` entry in
+  `config/portal.yaml` is the whole declaration. Worker settings that differ
+  from the defaults go under its `cloudflare.worker`.
+- **Bindings** come from `vars`, `services`, `kv`, `r2` and `secrets` in
+  `portal.yaml`. Secret values come from the configured Doppler environment under the
+  `env` name. The plan shows the bindings without values; a secret rotation
+  shows as a changed `secrets` hash.
+- **Release.** `terraform_data.release` and `terraform_data.release_target`
+  are replaced when a Worker's component reference, bindings or secrets
+  change. Their provisioner runs [`../deliver.py`](https://github.com/sphr2k/cloud/blob/main/stacks/mcp-gateway/deliver.py), which
+  uploads the verified Build Output as a new version and deploys it to all
+  traffic. Service-binding targets (`release_target`) deploy before their
+  callers. A failed release taints the resource and is retried by the next
+  apply. Cloudflare keeps prior versions.
+- **Storage.** KV namespaces and R2 buckets are created from the declared
+  bindings. Removing the last binding of a bucket or namespace deletes it.
+  That needs the `allow-destroy` label.
+
+## Upstreams and Portal
+
+- **First sync can fail and stay failed.** A new upstream is synced right after
+  its Worker and Access application are created. If the first sync hits a
+  not-yet-routable workers.dev host (`error code: 1042`), the server stays in
+  status `error`. `server_sync` only polls the status and never re-syncs, so
+  the apply fails. Re-sync with `cf mcp servers sync <id>`, then read the status
+  with `cf mcp servers read <id>`; the next apply then completes the Portal
+  mapping.
+
+Each server entry in `config/portal.yaml` is also its Portal upstream. OpenTofu
+derives it:
+- **Server:** name, description, hostname and credentials. A managed Worker gets
+  `https://<worker>.<subdomain>.workers.dev<path>` with the Access service-token
+  headers; an external server uses `url` and its `auth`.
+- **Access app:** `upstream-<id>` with the server policy.
+- **Portal member:** only when the entry has `cloudflare.portal`. `{}` means a
+  default member; `updated_tools` overrides tool descriptions.
+
+`cloudflare.server`, `cloudflare.access` and `cloudflare.portal` hold only the
+values that differ from these defaults. An existing Access app needs its `id`.
+The top-level `cloudflare:` block holds the account, shared Access objects,
+the Portal and servers or apps without an entry.
+
+Cloudflare cannot change an upstream's `hostname` or `auth_type` in place.
+Switch by adding a new server ID, moving the Portal member and the Access key
+(`cloudflare.access.key`), and deleting the old server with `allow-destroy`.
+The Portal uses the server ID as the tool prefix.
