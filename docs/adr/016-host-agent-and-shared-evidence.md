@@ -44,6 +44,6 @@ An error in the evidence package affects containers and OS updates together. A h
 
 The Podman adapter reads Podman's storage files because `podman inspect` hangs inside the hook. Their format can change between Podman versions, so the adapter is tied to the version in the image.
 
-How the provider reaches the host without openly reachable SSH is undecided. Decide it before building the provider.
+The provider reaches the host through OCI Bastion, a managed tunnel, so SSH is not reachable from the internet. See the [provider specification](../specs/platform-opentofu-provider.md).
 
 This amends [ADR-008](008-platformctl.md): platformctl remains the one CLI for operators and workflows, but host execution belongs to the agent and OpenTofu gets its own provider binary. Update rules in [ADR-011](011-kairos-updates.md) remain in force.
