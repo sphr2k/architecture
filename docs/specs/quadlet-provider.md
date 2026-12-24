@@ -98,7 +98,9 @@ Jobs hold no permanent Oracle credential. Forge exchanges the job's GitHub token
 2. Forge checks its policy and exchanges the second token at the Oracle identity domain. It uses its own OAuth client, whose secret stays in Forge.
 3. The job receives a resource principal session token bound to its key. It lasts 20 minutes.
 
-Oracle checks the GitHub token itself. IAM policies grant access by repository, reusable workflow and event, so a pull request can receive read access and an apply write access. The `oracle/oci` provider uses the token with `auth = "ResourcePrincipal"`.
+Oracle checks the GitHub token itself. IAM policies grant access by repository, reusable workflow and event, so a pull request can receive read access and an apply write access. The `oracle/oci` provider uses the token with `auth = "ResourcePrincipal"`. The [Forge configuration](../platform/forge/config/forge/README.md#oracle-exchange) describes the request and the setup in Oracle.
+
+The OAuth client, the trust in GitHub, the compartment for `sphr2k/cloud` and its IAM policies belong to the private Forge deployment. A job therefore cannot extend its own rights. The resources in the compartment belong to `sphr2k/cloud`.
 
 A pull request plan of the infrastructure root needs read access to every resource type in it. Some data sources return an empty result instead of an error when access is missing.
 

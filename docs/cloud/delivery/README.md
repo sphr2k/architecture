@@ -19,6 +19,7 @@ A stack consists of `stack.json`, `tofu/`, a caller workflow and a `setup.py` th
 | Key | Meaning |
 | --- | --- |
 | `cloudflare` | Permissions for plan (`read`) and additionally for apply (`write`), optionally limited to one `zone`. |
+| `oracle` | `true` leases an Oracle session token for the `oracle/oci` provider. Pull requests read and pushes to `main` write, in the compartment `cloud`. |
 | `providerOverlay` | Use the patched Cloudflare provider, needed for Portal resources. |
 | `releaseRepository`, `components` | Repository and exact components of the release. |
 | `sharedRelease` | The release carries more components than this stack uses, such as the one of `sphr2k/mcp`. |

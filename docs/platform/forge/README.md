@@ -10,7 +10,8 @@ the new release and rollback are verified.
 
 Forge authorizes OCI proxy operations and exchanges verified OIDC workload
 identities for scoped GitHub installation tokens, Cloudflare account tokens,
-temporary R2 credentials and read-only Doppler service tokens.
+temporary R2 credentials, read-only Doppler service tokens and Oracle Cloud
+session tokens.
 
 See the [configuration contract](config/forge/README.md) for policy validation
 and example requests. Keep deployment policies and credentials private.
