@@ -76,16 +76,16 @@ bun install
 mise run check
 ```
 
-Copier asks for the name (default: repository name) and whether to add static assets or a SQLite Durable Object. The name is the package, the stack and the `name` in `cloudflare.config.ts`. Commit `mise.lock` and `bun.lock`, publish the repository and set up releases once with the same commands as for a [Go project](#bootstrap-a-go-project). Require the check `worker / check` on `main`.
+Copier asks whether to add static assets or a SQLite Durable Object. The repository gives the Worker, the package and the stack their name. Commit `mise.lock` and `bun.lock`, publish the repository and set up releases once with the same commands as for a [Go project](#bootstrap-a-go-project). Require the check `worker / check` on `main`.
 
-Pull requests require a Conventional Commit title. A merge that changes the Worker releases a version, starting with `v0.1.0`. To release `v1.0.0`, run the workflow by hand with `approve_v1`.
+Pull requests require a Conventional Commit title. A merge that changes the Worker releases a version, starting with `v0.1.0`.
 
 The project owns its code, `cloudflare.config.ts` and one mise task, `check`. Attach further checks to that task. There is no build script and no policy file. See the [Worker workflow](architecture.md#cloudflare-workers).
 
 Rollout needs three more things:
 
 1. A stack in `sphr2k/cloud`, see [Stacks](../cloud/delivery/README.md#adding-a-stack).
-2. An [entry for that stack](../specs/forge-access.md#policy-for-stacks) in the Forge policy, and a grant for the repository's `notify` job, once for `push` and once for `workflow_dispatch`.
+2. An [entry for that stack](../specs/forge-access.md#policy-for-stacks) in the Forge policy, and the repository in the grant for `worker.yml`, whose `notify` job starts the rollout.
 3. The repository variables `FORGE_ORIGIN` and `DELIVERY_REPOSITORY`.
 
 ## Private repositories
