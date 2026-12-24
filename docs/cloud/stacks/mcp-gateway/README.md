@@ -30,7 +30,6 @@ Nothing reviews a plan except the human reading it.
 | `stack.json` | [Stack configuration](../../delivery/README.md#stacks): release and autopilot metadata. |
 | `release-pin.json` | The pinned `sphr2k/mcp` release record. |
 | `setup.py` | Verifies the release through `delivery.stack` and adds the Doppler secrets that `portal.yaml` refers to. |
-| `tofu/provider-overlay` | Cloudflare provider patch for Portal tool overrides; `cloudflare-provider-pin.json` pins its build. |
 
 ## Adding or renaming a Worker
 

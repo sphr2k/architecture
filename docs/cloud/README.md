@@ -6,5 +6,4 @@ Use the private cloud checkout for stack declarations, pins and deployment detai
 - [Delivery modules](delivery/README.md)
 - [Gateway workflow](stacks/mcp-gateway/README.md)
 - [OpenTofu root](stacks/mcp-gateway/tofu/README.md)
-- [Provider overlay](stacks/mcp-gateway/tofu/provider-overlay/README.md)
 - [Original decision paths and current ownership](adr/README.md)

@@ -18,7 +18,7 @@ A stack that rolls out released Workers also has `stack.json` and `release-pin.j
 
 | Key | Meaning |
 | --- | --- |
-| `providerOverlay` | Use the patched Cloudflare provider, needed for Portal resources. |
+| `patchedProvider` | Install the [patched Cloudflare provider](https://github.com/sphr2k/platform/blob/main/projects/cloudflare-provider/README.md) through `delivery/patched-provider.tfrc`, needed for Portal resources. |
 | `releaseRepository`, `components` | Repository and exact components of the release. |
 | `sharedRelease` | The release carries more components than this stack uses, such as the one of `sphr2k/mcp`. |
 | `images` | Components that are container images. All others are Worker packages. |
