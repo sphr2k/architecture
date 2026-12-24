@@ -31,12 +31,15 @@ under independent review. Enable only the audiences the workflow needs.
 
 | Audience | Method and path | Result |
 | --- | --- | --- |
+| forge-grants | GET /v1/sts/grants | [Grants of the job](../../../../specs/forge-access.md#listing-grants), no credentials |
 | forge-github | POST /v1/sts/github/token | GitHub installation token |
 | forge-doppler | POST /v1/sts/doppler/token | token, expires_at |
 | forge-oracle | POST /v1/sts/oracle/token | token, expires_at |
 | forge-oci | Registry operations under /v2/ | Authorized GHCR proxy |
 | forge-cloudflare-api | POST /v1/sts/cloudflare/token | token, expires_at |
 | forge-cloudflare-r2 | POST /v1/sts/cloudflare/r2 | access_key_id, secret_access_key, session_token, expires_at |
+
+Jobs use the [shared client](../../../../specs/forge-access.md#client). OpenTofu stacks are described under [`stacks`](../../../../specs/forge-access.md#policy-for-stacks), see the [example policy](https://github.com/sphr2k/platform/blob/main/projects/forge/config/forge/stacks.example.yaml).
 
 Use job-level `id-token: write` only in approved jobs. Request a fresh
 GitHub OIDC token for the exact audience just before use. Send it as a

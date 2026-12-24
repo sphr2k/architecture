@@ -6,9 +6,9 @@ Nothing reviews a plan except the human reading it.
 
 ## Flow
 
-- **Pull request.** [`gateway.yml`](https://github.com/sphr2k/cloud/blob/main/.github/workflows/gateway.yml) runs
-  sphr2k/ci `tofu-stack.yml`. [`setup.py`](https://github.com/sphr2k/cloud/blob/main/stacks/mcp-gateway/setup.py) obtains read-only Forge
-  leases, and tf-via-pr posts the plan to the pull request.
+- **Pull request.** [`mcp-gateway.yml`](https://github.com/sphr2k/cloud/blob/main/.github/workflows/mcp-gateway.yml) runs
+  sphr2k/ci `tofu-stack.yml`. It leases read-only credentials from Forge, and
+  tf-via-pr posts the plan to the pull request.
 - **Merge.** The push to `main` applies exactly that saved plan.
 - **Release.** The autopilot commits a new `release-pin.json` to `main` and
   dispatches the pipeline. A dispatched plan is applied only if it just
@@ -26,9 +26,9 @@ Nothing reviews a plan except the human reading it.
 | Path | Role |
 | --- | --- |
 | `config/portal.yaml` | Servers, managed and standalone Workers, bindings, secret references, cron triggers (`worker.crons`, one `cloudflare_workers_cron_trigger` per Worker) and their Cloudflare settings (Portal, Access, Worker options). |
-| `stack.json` | [Stack configuration](../../delivery/README.md#stacks): release, Cloudflare permissions and autopilot metadata. |
+| `stack.json` | [Stack configuration](../../delivery/README.md#stacks): release and autopilot metadata. |
 | `release-pin.json` | The pinned `sphr2k/mcp` release record. |
-| `setup.py` | Calls `delivery.stack` and adds the Doppler secrets that `portal.yaml` refers to. |
+| `setup.py` | Verifies the release through `delivery.stack` and adds the Doppler secrets that `portal.yaml` refers to. |
 | `deliver.py` | Compatibility entrypoint for `terraform_data.release`, delegating to `delivery.cloudflare_worker`. |
 | `tofu/provider-overlay` | Cloudflare provider patch for Portal tool overrides; `cloudflare-provider-pin.json` pins its build. |
 
