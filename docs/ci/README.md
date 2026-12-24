@@ -84,7 +84,7 @@ Rollout needs three more things:
 
 ## Native CLI distribution
 
-See [CLI artifact contract](cli.md). Use Copier with `-d profile=cli` or call the experimental go-cli workflow; production support requires end-to-end acceptance.
+See [CLI artifact contract](cli.md). Use Copier with `-d profile=cli`.
 
 ## OCI installer for mise
 

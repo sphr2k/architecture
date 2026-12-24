@@ -50,15 +50,39 @@ A second run two hours later merges the pull requests whose checks have passed. 
 
 Two kinds of pins still move by hand: `tofu-stack` and `stations-sync` in `sphr2k/cloud`, together with the Forge policy, and the `platform-kairos` workflows in `sphr2k/platform`.
 
+## Go products
+
+`go.yml` checks and releases one product per call. It plans the version, checks the module, builds, and passes the results to the finalizer. The caller names what it ships:
+
+```yaml
+uses: sphr2k/ci/.github/workflows/go.yml@SHA
+with:
+  directory: projects/platform
+  product: platform
+  cli: ./cmd/platformctl
+  images: ./cmd/platform-operator ./cmd/platform-agent
+```
+
+- **Targets:** `cli` takes one Go package, `images` one or more. Only a repository with a single product leaves out `product`. Its image then has the repository's name.
+- **Names:** a single target is named after its product or repository. Several targets are named after their package directories.
+- **Shipped paths:** the whole module except tests, Markdown, `docs`, `hack`, `.github` and tool versions. `not-shipped` lists further exceptions.
+- **Several targets** share one signed module check. Pull requests check and build only what they affect.
+- **Signatures** come from the called workflows `go-oci.yml`, `go-cli.yml` and `release-finalize.yml`, not from `go.yml`.
+
+The [release contract](coordinated-release.md) describes versions, records and retries.
+
 ## Cloudflare Workers
 
-`worker.yml` needs one input, `component`, and releases one Worker per call: plan, check, policy, [package build](continuous-release.md#original-package-builds), qualification, promotion, version. Pull requests check the title and run `mise run check` with a read-only token. On an unprotected `main` the workflow fails.
+`worker.yml` checks and releases a repository's Workers. A single Worker needs one input, `packages`, with its name. The steps are plan, check, policy, [package build](continuous-release.md#original-package-builds), qualification, promotion, version. Pull requests check the title and run `mise run check` with a read-only token. On an unprotected `main` the workflow fails.
 
-- **Package:** `build-oci-packages.yml` with `cloudflare-worker: true` runs `cf build` with the Bun and Node versions from the caller's `mise.toml`. The package holds modules and optional static assets, without source maps and bindings. It accepts Build Output `v0` and `v1`.
-- **Policy:** derived from the caller repository, the component and `job.workflow_sha`. `sphr2k/mcp` derives its policy with the same script for all its packages and images. Promotion also authenticates the previous release, so the ci revision that qualified it is accepted as a qualifier if it is on protected `main` of `sphr2k/ci`. It is never accepted as a builder.
+- **Several packages:** `adapter` names a repository script that builds them. If `packages` is empty, the check job reads the names from `mise run packages`.
+- **Image:** `image` adds one linux/amd64 image to the same release. Pull requests build and smoke-test it.
+- **Without versions:** `semver: false` skips plan and version. Every push to `main` releases, identified by commit and digest. `sphr2k/mcp` works this way.
+- **Package:** without an adapter, `build-oci-packages.yml` runs `cf build` with the Bun and Node versions from the caller's `mise.toml`. The package holds modules and optional static assets, without source maps and bindings. It accepts Build Output `v0` and `v1`.
+- **Policy:** derived from the caller repository, its packages and image, and `job.workflow_sha`. Promotion also authenticates the previous release, so the ci revision that qualified it is accepted as a qualifier if it is on protected `main` of `sphr2k/ci`. It is never accepted as a builder.
 - **Version:** a merge that changes `shipped-paths` releases a SemVer version, any other merge releases nothing. `.github` is not a shipped path, so a new ci pin releases nothing by itself. After promotion, `version` adds the tag `vX.Y.Z` to the qualified record and creates the Git tag and an immutable GitHub release. Nothing is rebuilt. The next run completes an interrupted release at its own commit. It finds the record through the commit's `sha-` tag and verifies its qualification again.
 - **Interrupted release:** if only `version` failed, use "Re-run failed jobs". Re-running all jobs builds a second record and collides with the commit's `sha-` tag. If the caller's ci pin changed since, re-run the original run. A completed release contains only its original commit, later changes follow with the next run.
-- **Notify:** stays a job in the caller, because Forge matches the caller's workflow. It runs only if a version was released. The delivery repository pins the record's digest.
+- **Notify:** stays a job in the caller, because Forge matches the caller's workflow. It runs only if something was released. The delivery repository pins the record's digest.
 
 ## Dockerfile OCI candidates
 
