@@ -41,7 +41,9 @@ See [CLI distribution](cli.md) and [ADR-004](adr/004-cli-oci.md). Go CLI uses Go
 
 ## Pin updates
 
-`consumer-pins.yml` runs every Monday and opens one pull request per consumer that moves all its `sphr2k/ci` references, including `ci_ref` in `.copier-answers.yml`. [`consumers.json`](https://github.com/sphr2k/ci/blob/main/.github/renovate/consumers.json) lists the repositories. A new consumer is added there and to the Forge grants `ci-consumer-pins-*`.
+`consumer-pins.yml` runs every Monday and opens one pull request per consumer that moves all its `sphr2k/ci` references, including `ci_ref` in its answers files. The same commit brings the template changes of the new revision, such as a permission the caller now needs. [`consumers.json`](https://github.com/sphr2k/ci/blob/main/.github/renovate/consumers.json) lists the repositories. A new consumer is added there and to the Forge grants `ci-consumer-pins-*`.
+
+Template changes come from `copier update`, which Renovate runs for every `.copier-answers*.yml`. If the template conflicts with changes in the repository, the pull request keeps only the new pins and gets a failed status `renovate/artifacts`. Then run `copier update` by hand on the branch. The status is set on every pull request, so a missing one means that the Forge grant lacks `statuses: write`.
 
 A second run two hours later merges the pull requests whose checks have passed. This applies to `sphr2k/flareding` and `sphr2k/neonops`. The others are merged by hand:
 
