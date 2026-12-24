@@ -1,6 +1,6 @@
 # Quadlet provider for container hosts
 
-Agreed target under [ADR-016](../adr/016-host-agent-and-shared-evidence.md). OpenTofu manages Quadlets, Podman secrets and the ImageGuard policy on a Kairos host without Kubernetes. The first consumer is the [AIOStreams host](https://github.com/sphr2k/cloud/issues/184).
+Built under [ADR-016](../adr/016-host-agent-and-shared-evidence.md). OpenTofu manages Quadlets, Podman secrets and the ImageGuard policy on a Kairos host without Kubernetes. The first consumer is the [AIOStreams host](https://github.com/sphr2k/cloud/issues/184), a [Podman host](../platform/kairos/README.md#podman-host) at Oracle.
 
 Cluster nodes stay with Argo CD and platform-operator. The provider does not create VMs or change the OS.
 
@@ -69,7 +69,11 @@ resource "quadlet_deployment" "aiostreams" {
 
 - **Policy.** The host has one complete policy, so application modules export their signers and the root module merges them.
 - **Order.** Application units use `Wants=` and `After=imageguard-policy.service`. With `Requires=`, each policy change restarts them and an invalid policy stops them.
+- **Signers.** Images from a private repository are signed through GitHub's own Sigstore instance. Their template needs `trustRoot = "github"`, the exact `predicateType` of the attestation, and `disabled` for `transparencyLog` and `certificateTransparency`, because that instance has no public logs.
 - **Quadlets.** Files keep Podman's own syntax. Images are pinned by digest.
+- **Networks.** The provider checks each deployment on its own, so a container cannot refer to a `.network` file of another deployment. Give the network a `NetworkName=`, use that name in `Network=`, and add `Requires=` and `After=` for the network's service.
+- **Other files.** `files` accepts only `containers/systemd/` and `systemd/system/`. A configuration file such as a Caddyfile becomes a Podman secret with `type=mount`.
+- **Restarts.** Set `RestartSec=10` next to `Restart=always`. Otherwise a container that waits for another one can use up its start attempts and stay down.
 - **Secrets.** The value is a write-only attribute from an ephemeral variable. It never enters state or plan. A new version replaces the secret, and `triggers` restarts the application.
 
 If a unit fails to start after the check passed, the apply fails and the unit stays down. There is no automatic rollback. The next apply repairs the host.
@@ -85,7 +89,7 @@ Keep the VM, network and bastion in one root and the containers in another.
 OCI Bastion is Oracle's managed tunnel to a private address. SSH on the host accepts connections only from the bastion, not from the internet.
 
 1. OpenTofu manages the bastion with `oci_bastion_bastion`, next to the VM and in the same network.
-2. Before apply, a CI step creates a port forwarding session with a temporary key and opens the tunnel. A session is not an OpenTofu resource, because it lasts at most three hours and would appear as a change in each later plan.
+2. Before apply, a CI step creates a port forwarding session with a temporary key and opens the tunnel. A session is not an OpenTofu resource, because it lasts at most three hours and would appear as a change in each later plan. A new session can refuse its key for some seconds, so the step repeats the login.
 3. The provider connects to the local end of the tunnel and checks the pinned host key. It has no knowledge of Oracle.
 
 The provider needs root over SSH, because it writes to `/etc` and talks to systemd. The key exists only for apply.
@@ -102,7 +106,7 @@ Oracle checks the GitHub token itself. IAM policies grant access by repository, 
 
 The OAuth client, the trust in GitHub, the compartment for `sphr2k/cloud` and its IAM policies belong to the private Forge deployment. A job therefore cannot extend its own rights. The resources in the compartment belong to `sphr2k/cloud`.
 
-A pull request plan of the infrastructure root needs read access to every resource type in it. Some data sources return an empty result instead of an error when access is missing.
+A pull request plan of the infrastructure root needs read access to every resource type in it. Some data sources and resources return an empty result instead of an error when access is missing, so the plan creates them again. Listing the rules of a network security group, for example, belongs to the verb `use`, not `read`.
 
 ## Delivery
 

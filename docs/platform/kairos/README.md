@@ -80,3 +80,39 @@ a nonzero daemon PID and rules from
 both ABIs. Inspect the boot journal for rejected rules. A partial rule list
 can survive a failed load while auditd is stopped. Correct failures in the
 image and verify on the next boot. The final rule locks changes until reboot.
+
+## Podman host
+
+The variant `podman` is a Kairos image without k3s for arm64 VMs, currently at Oracle. It contains Podman, ImageGuard as an OCI hook, an SSH server for root with a key, and the nightly updater of the edge host. [OpenTofu writes the containers](../../specs/quadlet-provider.md). Without an ImageGuard policy the host starts none.
+
+On its first boot the host reads its cloud-config from the user data of the VM and keeps it in `/oem`. Later changes to the user data have no effect. The cloud-config sets:
+
+- `hostname` and the SSH key of root
+- `install.nousers: true`, because Kairos otherwise refuses to update a host without an admin user
+- `/etc/platform-host` with the name of the host
+- `/etc/platform-edge-update.json` with name, model, architecture, image, `kairosMinor`, time zone and window
+
+The updater needs a journal of the installed release. Write it once as root after the first boot, in a directory with mode 0700:
+
+```sh
+install -d -m 0700 /usr/local/var/lib/platform-update
+sha256sum /run/initramfs/cos-state/cOS/active.img
+```
+
+`/usr/local/var/lib/platform-update/edge.json`:
+
+```json
+{"Installed":{"Image":"<image with digest>","Sequence":<run number of the approval>,"Source":"<commit of the build>","ApprovalRun":"<URL of the approval run>"},"SlotHash":"<checksum of active.img>"}
+```
+
+From then on the host installs each newer approved release in its window and restarts. After the restart, the next run of the updater confirms the release in the journal. To update at once, set `window` in `/etc/platform-edge-update.json` to the current time and start `platform-edge-update.service`. The restart restores the configured window.
+
+## Disk images at Oracle
+
+A new VM needs the image as a custom image at Oracle. This is needed only for its first boot. Later releases come from GHCR through the updater, so they are not imported.
+
+The stack `kairos-images` in the private cloud repository does this in CI. Dispatch the installation media for the approved release, then enter image, run ID and checksum of the qcow2 file in the stack. Its apply uploads the disk, imports it and deletes the upload.
+
+- **Upload in parts.** One connection from GitHub's artifact storage is too slow for the 20 minutes of an Oracle session. The stack passes 16 parts at a time straight on to a multipart upload and completes it only when the checksum matches.
+- **Import through a read link.** To import a private object, Oracle creates a pre-authenticated request and stores the caller's identity with it. The identity of a GitHub job is too long for that. An administrator therefore created one permanent read link for the bucket, and the import uses it.
+- **UEFI.** Oracle assumes BIOS for an imported image. A capability schema sets it to UEFI.
