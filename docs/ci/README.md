@@ -88,6 +88,25 @@ Rollout needs three more things:
 2. Forge grants for that stack and for the repository's `notify` job, once for `push` and once for `workflow_dispatch`.
 3. The repository variables `FORGE_ORIGIN` and `DELIVERY_REPOSITORY`.
 
+## Private repositories
+
+A private repository of any language uses [`private.yml`](https://github.com/sphr2k/ci/blob/main/.github/workflows/private.yml). It runs `mise run check` and, if the repository has an image, builds and tests it. On `main` it publishes the tested image with a signed test result.
+
+```sh
+REF=$(gh api repos/sphr2k/ci/commits/main --jq .sha)
+uvx copier copy --vcs-ref "$REF" -d language=private -d ci_ref="$REF" gh:sphr2k/ci .
+```
+
+Copier writes only the workflow and the answers file. Further jobs can follow in the same file; `copier update --vcs-ref "$REF" -d ci_ref="$REF"` keeps them.
+
+[`ci_runner.py`](https://github.com/sphr2k/ci/blob/main/scripts/ci_runner.py) selects the runner provider without a commit. The first `use` adds a repository with `--repo NAME`:
+
+```sh
+scripts/ci_runner.py use runcloud --repo NAME
+```
+
+It sets `RUNNER_SMALL` to `RUNNER_XLARGE`, and `RUNNER_PROVIDER` for steps that only work with one provider.
+
 ## Native CLI distribution
 
 See [CLI artifact contract](cli.md). Use Copier with `-d profile=cli`.
