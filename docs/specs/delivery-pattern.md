@@ -38,7 +38,7 @@ Actions run with the caller's identity. Whatever signs or holds rights in Forge 
 
 `mise run check` is the only interface for project-specific checks, in every repository and language.
 
-`product.yml` and `deploy.yml` end with the job `result`, which passes only if every job that had to run passed. It is the one required check, so `main` has the same rules everywhere.
+`product.yml` and `deploy.yml` end with the job `result`, which passes only if every job that had to run passed. It is the required check, so `main` has the same rules everywhere. A product also requires `title`, because the title may change without a commit.
 
 ## Updates
 

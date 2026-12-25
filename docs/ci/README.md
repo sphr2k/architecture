@@ -45,7 +45,8 @@ gh api -X POST repos/OWNER/PROJECT/rulesets --input - <<'JSON'
    "require_code_owner_review": false, "require_last_push_approval": false, "required_review_thread_resolution": false,
    "allowed_merge_methods": ["squash"]}},
   {"type": "required_status_checks", "parameters": {"strict_required_status_checks_policy": false,
-   "required_status_checks": [{"context": "ci / result", "integration_id": 15368}]}}]}
+   "required_status_checks": [{"context": "ci / result", "integration_id": 15368},
+    {"context": "ci / title", "integration_id": 15368}]}}]}
 JSON
 gh api -X POST repos/OWNER/PROJECT/rulesets --input - <<'JSON'
 {"name": "Immutable version tags", "target": "tag", "enforcement": "active",
@@ -54,7 +55,7 @@ gh api -X POST repos/OWNER/PROJECT/rulesets --input - <<'JSON'
 JSON
 ```
 
-A deployment repository has no version tags and no immutable releases. `homelab` sets `strict_required_status_checks_policy` to `true`, so its updates go live one at a time.
+A deployment repository has no version tags, no immutable releases and no check `ci / title`. `homelab` sets `strict_required_status_checks_policy` to `true`, so its updates go live one at a time.
 
 For updates, add the repository to the grant of the update run in the Forge policy, and give it a principal for `announce.yml`. Set its variable `FORGE_ORIGIN`.
 
