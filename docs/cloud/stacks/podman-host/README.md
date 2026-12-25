@@ -19,7 +19,24 @@ Each service has its own stack for its containers. The infrastructure stack stay
 3. Set the current bastion ID in `setup.py`. It is the output `bastion_id` of the stack `podman-host`.
 4. Start the VM before merging. An apply cannot reach a stopped host.
 
-Two things exist only once per host: the ImageGuard policy, and ports 80 and 443. Two stacks must not both manage them. Decide who owns them before adding a second service.
+Two things exist only once per host: the ImageGuard policy, and ports 80 and 443 with Caddy. Two stacks must not both manage them. Before adding a second service, move them to a shared stack. Services then join Caddy's network.
+
+### Idea: routing by labels
+
+Not built or tested. With [caddy-docker-proxy](https://github.com/lucaslorentz/caddy-docker-proxy), a service could bring its route as labels in its Quadlet, instead of a change to the shared Caddyfile:
+
+```ini
+[Container]
+Network=caddy
+Label=caddy=app.example.com
+Label="caddy.reverse_proxy={{upstreams 3000}}"
+```
+
+- **No socket for Caddy.** The Podman socket gives root on the host, and Caddy faces the internet. Mounting it with `:ro` does not help. A small proxy such as [wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy) holds the socket and allows only `GET` on the paths the plugin needs. Caddy reaches it through `DOCKER_HOST` in an internal network of their own.
+- **Reading can expose secrets.** Inspecting a container can show its environment variables. Allow that path only if the plugin needs it.
+- **Podman.** The plugin targets Docker. Its option `CADDY_DOCKER_NO_SCOPE=true` is meant for Podman.
+
+The ImageGuard policy stays central, so each new image still needs a change there. For a few services, a fixed Caddyfile is simpler.
 
 ## Open a shell through the bastion
 
