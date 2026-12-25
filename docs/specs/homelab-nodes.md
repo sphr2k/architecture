@@ -7,7 +7,7 @@ The [dedicated edge](homelab-ingress.md#kairos-edge-profile) shares host invento
 ## Reconciliation
 
 1. Prepare media from the verified model digest. Emit only public first-boot settings. The operator writes media and verifies physical identity and the SSH fingerprint independently.
-2. Plan checks identity through Rig, role, model, network adapter, persistent mounts, boot mode and managed files. Report missing, unchanged, drifted, restart required or blocked per stage. An unreachable machine has unknown state. Offline comparison requires no secret values.
+2. Plan checks identity through Rig, role, model, network adapter, persistent mounts, boot mode and managed files. Name every difference and report a required restart. An unreachable or unexpected machine blocks its plan. The comparison requires no secret values.
 3. Apply repeats preflight. Reject changed trust, conflicting host markers, recovery boots and ambiguous storage. Resolve only required private inputs, transfer through stdin and persist root-only. Preserve existing differing private values and report a rotation requirement.
 4. Activate managed common and role OEM files in order, persisting each successful stage atomically. Preserve unmanaged files. Recheck actual state after failure. Retry only outstanding work. A second apply on a converged node makes no changes.
 
