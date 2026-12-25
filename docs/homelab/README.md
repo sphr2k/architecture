@@ -51,4 +51,8 @@ Argo CD reads the root from `rendered/platform/argocd-apps` and synchronizes
 through the ApplicationSets. Check revision, sync and health independently
 of push success. Correct the source and republish to reverse a bad change.
 
-For automated chart and image updates, see [Automated Homelab dependency updates](../specs/homelab-dependency-updates.md).
+## Publish through a pull request
+
+Merging to `main` publishes as well. [`deploy.yml`](../ci/stack-cd.md#gitops) renders the merged state, publishes it and waits for Argo CD. This is how automated chart and image updates go live, one at a time. The [delivery pattern](../specs/delivery-pattern.md#gitops-in-homelab) says which of them wait for the owner.
+
+Updates wait while a branch is published but not merged. Finish its pull request to let them continue.

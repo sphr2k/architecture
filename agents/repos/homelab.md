@@ -12,7 +12,7 @@ The private inventory, `cluster/`, the CUE blocks in `blocks/` and deployment fi
 Active for Homelab until Jan explicitly ends it.
 
 - For requested GitOps changes, publish directly from the working tree with the local mise wrapper and `PLATFORMCTL_DEV_REPO=../platform`. Review the [plan](../../docs/homelab/README.md#validate), then run `.mise/tasks/platformctl homelab apply gitops --yes --refresh`. This is standing approval for that push unless the task is review-only or explicitly defers deployment. Argo CD reconciles the generated YAML. Edit the sources only.
-- Iterate locally. Skip optional CI and publish before waiting for a source PR or CI. Confirm the change is deployed, then finish the source PR to main. Automatic updates stop while a published branch is not merged.
+- Iterate locally. Skip optional CI and publish before waiting for a source PR or CI. Confirm the change is deployed, then finish the source PR to main. Automatic updates wait while a published branch is not merged. Merging publishes `main` again.
 - Bring `origin/main` into the branch before publishing. Publishing replaces the whole rendered state, so an older branch takes back what others have changed.
 - Unsigned images are acceptable for intermediate deployments. Identify any still in use at handoff. Keep permanent release and automatic update verification intact.
 - ImageGuard runs in `audit` mode while development mode is active. Add no signer rules or digest pins to make an image pass. Jan switches it back to `enforce` when development mode ends.

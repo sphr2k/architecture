@@ -11,7 +11,7 @@ With GitHub Pro, private repositories have protected branches too.
 - Every repository protects `main` with the same rules. Forge, release planning and signing trust a protected `main`, in public and private repositories alike.
 - Consumers call the workflows and actions of `sphr2k/ci` at `@main`. Forge and signature checks accept a workflow at `refs/heads/main` of that repository. Signatures and release records still contain the exact commit that ran.
 - Only the owner merges into `ci`. Its `main` requires an approval that only the owner can bypass. In all other repositories, updates merge on their own.
-- Patch, minor and digest updates count as approved when the required check passes. The owner approves major versions and updates labeled `review`.
+- Patch, minor and digest updates count as approved when the required check passes. The owner approves major versions, minor versions before 1.0 and updates labeled `review`.
 - Third-party actions, tools and images stay pinned by commit or digest.
 - Kairos hosts keep trusting exact commits and separate approvals ([ADR-011](011-kairos-updates.md)), because an update reboots them.
 
@@ -34,6 +34,6 @@ With GitHub Pro, private repositories have protected branches too.
 - A faulty change in `ci` reaches every repository at once, without a test in the consumer. Reverting it there repairs them all.
 - Whoever can merge into `ci` can act with the rights of every workflow that Forge accepts. Protecting that branch is therefore part of the authorization.
 - Forge policies change when rights change, no longer when a workflow does.
-- A product or deployment can release and roll out without a person. The check of the pull request, the npm waiting period and the limit on plans are what stands in between.
+- A product or deployment can release and roll out without a person. The check of the pull request, the waiting period for npm and PyPI and the limit on plans are what stands in between.
 
 Work: [sphr2k/architecture#49](https://github.com/sphr2k/architecture/issues/49).

@@ -1,6 +1,6 @@
 # One delivery pattern
 
-Agreed target. It describes how every product and every deployment is updated, checked, released and rolled out, so that a repository only declares what it is. The [epic](https://github.com/sphr2k/architecture/issues/49) lists what is still missing. Until then, [CI architecture](../ci/architecture.md), [stack delivery](../ci/stack-cd.md) and [homelab updates](homelab-dependency-updates.md) describe what runs today.
+Agreed target. It describes how every product and every deployment is updated, checked, released and rolled out, so that a repository only declares what it is. The [epic](https://github.com/sphr2k/architecture/issues/49) lists what is still missing. [CI architecture](../ci/architecture.md) and [deployments](../ci/stack-cd.md) describe what runs today.
 
 ## Criterion: no boilerplate
 
@@ -46,9 +46,9 @@ One Renovate run in `ci` keeps every repository current.
 
 - **Repositories:** Renovate discovers what its Forge token can reach. The list exists only in the Forge policy.
 - **Rules:** one shared preset in `ci`. A `renovate.json` contains only what is special to its repository.
-- **Merging:** patch, minor and digest updates merge as soon as the required check passes. Major versions and updates labeled `review` wait for the owner, and so does everything in `ci`.
-- **Grouping:** a product gets all its non-major updates in one pull request, so it releases once. A deployment gets one pull request per component.
-- **npm:** a version has to be three days old, as protection against hijacked packages.
+- **Merging:** patch, minor and digest updates merge as soon as the required check passes. Major versions, minor versions before 1.0 and updates labeled `review` wait for the owner, and so does everything in `ci`.
+- **Grouping:** a product gets all updates that merge on their own in one pull request, so it releases once. A deployment gets one pull request per component.
+- **npm and PyPI:** a version has to be three days old, as protection against hijacked packages.
 - **Start:** hourly, after every release and after every finished rollout. GitHub's schedule can be hours late, so a release does not depend on it.
 
 A new upstream version therefore passes through the product, its release, the pull request in the deployment repository and the rollout without a manual step.

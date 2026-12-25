@@ -6,14 +6,14 @@ Nothing reviews a plan except the human reading it.
 
 ## Flow
 
-- **Pull request.** [`stacks.yml`](https://github.com/sphr2k/cloud/blob/main/.github/workflows/stacks.yml) runs
-  sphr2k/ci `tofu-stack.yml`. It leases read-only credentials from Forge, and
+- **Pull request.** [`ci.yml`](https://github.com/sphr2k/cloud/blob/main/.github/workflows/ci.yml) runs
+  sphr2k/ci `deploy.yml`. It leases read-only credentials from Forge, and
   tf-via-pr posts the plan to the pull request.
 - **Merge.** The push to `main` applies exactly that saved plan.
-- **Release.** The autopilot commits a new `release-pin.json` to `main` and
-  dispatches `stacks.yml`. A dispatched plan is applied only if it just
-  replaces `terraform_data` release markers. If the release's components
-  differ from `portal.yaml`, it opens a pull request instead.
+- **Release.** Renovate opens a pull request with the new `release-pin.json`. It
+  merges on its own if the plan just replaces `terraform_data` release markers.
+  If the release's components differ from `portal.yaml`, the plan fails and
+  names them.
 - **Station index.** The stack `stations` uploads each release of the index.
   This stack only owns the bucket and imtakt-plus's `STATIONS` binding.
 - **Deletions.** Any plan that deletes a provider resource fails unless the
@@ -36,7 +36,7 @@ Nothing reviews a plan except the human reading it.
 2. In `cloud`: one `config/portal.yaml` entry with `cloudflare.portal: {}` for Portal membership.
 3. In `cloud`: a Worker behind the shared service token also needs its line in `worker_ingress` in `tofu/access.tf`.
 
-If the release arrives first, the autopilot opens a pull request with the new pin. Add the `portal.yaml` entry there.
+If the release arrives first, its pull request fails. Add the `portal.yaml` entry there.
 
 ## Local plan
 
