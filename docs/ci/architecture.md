@@ -76,7 +76,7 @@ name = "app-index"
 directory = "pipelines/index"
 ```
 
-Unknown keys fail the run. A pull request runs only the Go products and data builds it touches. The job `result` passes if everything that had to run passed, and is the required check of every repository.
+Unknown keys fail the run. A pull request runs only the Go products and data builds it touches. The job `result` passes if everything that had to run passed, and is the required check of every repository. Products also require the job `title`. It checks the pull request title, which sets the version. Editing a pull request runs only this job and leaves the build and its result alone.
 
 ## Go products
 
@@ -101,7 +101,7 @@ The [release contract](coordinated-release.md) describes versions, records and r
 
 ## Cloudflare Workers
 
-`worker.yml` checks and releases all Workers of a repository as one version. The steps are plan, check, policy, [package build](continuous-release.md#original-package-builds), qualification, promotion and version. Pull requests check the title, run `mise run check` and build every Worker with a read-only token. On an unprotected `main` the workflow fails.
+`worker.yml` checks and releases all Workers of a repository as one version. The steps are plan, check, policy, [package build](continuous-release.md#original-package-builds), qualification, promotion and version. Pull requests run `mise run check` and build every Worker with a read-only token. On an unprotected `main` the workflow fails.
 
 - **Workers:** every directory with a tracked `cloudflare.config.ts` is a Worker and has the name of its directory. A Worker at the root has the name of the repository. The configuration must give the same name.
 - **Build:** `bun install --frozen-lockfile` and `cf build` in the Worker's directory, with the tools from the caller's `mise.toml`. Each Worker therefore has its own `package.json` and lockfile. `cf build` uses Vite if the Worker depends on `@cloudflare/vite-plugin`, otherwise Wrangler. Wrangler also builds Python Workers and Workers with a container. A step before the build belongs in `build.command` of `wrangler.config.ts`.
