@@ -63,8 +63,8 @@ selective sync alone does not establish that the policy changed.
 ## Review a new release
 
 Edit the singleton in the Homelab operator slice. Use a named template and
-exact signer identity. For GitHub private Sigstore, check the pinned reusable
-workflow, calling repository, source ref, signed timestamp and SLSA predicate.
+exact signer identity. For GitHub private Sigstore, check the reusable
+workflow and its ref (`refs/heads/main` of `sphr2k/ci`), calling repository, source ref, signed timestamp and SLSA predicate.
 For Kubernetes promotion attestations require the promotion predicate.
 For a public key verify the SPKI pin before rotation. Keep unsigned exceptions
 out of signer namespaces. Never add an exception to resolve a failed signature.
