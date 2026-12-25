@@ -24,4 +24,6 @@ Shared code grants no common authority. The producer qualifies a [release record
 
 [ADR-016](016-host-agent-and-shared-evidence.md) moves host execution to platform-agent and adds a separate OpenTofu provider.
 
+[ADR-018](018-platformctl-objects.md) replaces the domains with three kinds of object and five common verbs. The rest of this decision remains in force.
+
 See the [target specification](../specs/platformctl.md).

@@ -1,66 +1,106 @@
-# platformctl target specification
+# platformctl specification
 
-Agreed design under [ADR-008](../adr/008-platformctl.md). Check the installed version's help and the [operator guide](../platform/README.md) before running commands.
+Agreed design under [ADR-018](../adr/018-platformctl-objects.md) and [ADR-008](../adr/008-platformctl.md). Check the installed version's help and the [operator guide](../platform/README.md) before running commands.
 
 See [Go layout and selective builds](platform-builds.md) for shared packages and artifact boundaries.
 
-## Domains
+## Grammar
 
-Use `platformctl <domain> <verb> [resource] [name]`. The domain owns inputs and the scope of changes.
+```text
+platformctl VERB KIND [NAME...] [flags]
+```
 
-| Domain | Responsibility |
-| --- | --- |
-| `homelab` | First domain. Nodes, cluster bootstrap and GitOps. |
-| `cloud` | Planned. Cloud stacks and delivery. |
-| `ci` | Planned. Build, qualification and release. |
+- Every verb works on every kind.
+- Without a name the command covers all objects of the kind. There is one cluster, so `cluster` takes no name.
+- Singular and plural are the same command: `get host xps` and `get hosts`.
+- `export` names the artifact, because each kind has exactly one: `export media`, `export kubeconfig`, `export manifests`.
+- A verb without a kind shows help and does nothing.
 
-Define Cloud and CI commands when their behavior is specified. Omit empty command groups. SSH, OCI and secret resolution remain implementation details.
+## Kinds
 
-## Homelab
+See the [glossary](../../GLOSSARY.md#homelab) for the terms. The [inventory](homelab-inventory.md) is `platform.yaml` in the Homelab checkout.
 
-Prefix these commands with `platformctl homelab`. The [inventory](../adr/012-platform-yaml.md) supplies identity, roles, cluster and GitOps target. Directories in `cluster/` select services. See the [glossary](../../GLOSSARY.md#homelab).
+| | `host` | `cluster` | `app` |
+| --- | --- | --- | --- |
+| Object | Every machine under `hosts` and the dedicated `edge` | The cluster in the inventory | Every `NN-name` directory below `cluster/platform` and `cluster/apps`, without its number |
+| Desired state | Inventory, `infrastructure/hosts/<role>/oem` | Inventory, published bootstrap manifests | The directory, rendered with `blocks/` |
+| Observed state | The machine through SSH, its Node through the Kubernetes API | Kubernetes API | GitOps repository, Argo CD Application |
 
-| Command | Behavior |
-| --- | --- |
-| `get nodes`, `describe node NAME` | List the inventory or inspect one node, including before it joins. |
-| `prepare media NAME` | Select, download and verify media and prepare first-boot configuration locally. Writing the device is separate. |
-| `plan node NAME`, `apply node NAME` | Preview or converge provisioning, membership and subsequent configuration changes idempotently. |
-| `plan edge`, `apply edge` | Check OCI attachment and SSH trust, then preview or reconcile the [standalone edge](homelab-ingress.md#kairos-edge-profile). Staging tools leaves the active update timer unchanged. |
-| `describe cluster` | Report cluster health and handoff status. |
-| `describe operator`, `describe imageguard`, `describe updates` | Read the DaemonSet and policy resources using the inventory-matched Kubernetes API. Distinguish missing observations and stale generations from successful enforcement. No direct operator or host connection. |
-| `plan cluster`, `apply cluster` | Preview or bootstrap Cilium, initial credentials and Argo CD through creation of the root Application. |
-| `kubeconfig` | Configure local access independently of bootstrap. |
-| `plan gitops [--output DIRECTORY]` | Render, validate and compare locally. Optionally export rendered YAML. |
-| `apply gitops [--yes]` | Review local changes and publish the confirmed result to Git. |
+## Verbs that change objects
 
-See the [inventory contract](homelab-inventory.md), [node lifecycle](homelab-nodes.md) and [maintenance protocol](homelab-updates.md).
+| | `host` | `cluster` | `app` |
+| --- | --- | --- | --- |
+| `plan` | Compare the machine with the inventory | List what the bootstrap still has to create | Render and compare with the published manifests |
+| `apply` | Converge the machine | Create it | Publish to the GitOps repository |
 
-### Ownership
+`plan` reads, renders and compares. It changes nothing outside temporary files. `apply` runs the same planning, shows the plan and asks once. It then executes exactly the steps of that plan. An empty plan ends successfully without a question.
 
-A plan leaves managed targets unchanged. Apply acts only on its resource and accounts for prior progress. Node apply reports pending restarts and never implicitly reboots a running machine. [Automatic updates](../adr/011-kairos-updates.md) run separately.
+- `--yes` skips the question and nothing else. Without a terminal and without `--yes`, `apply` stops before the first change.
+- A plan names every change and what is different, for example `Updates.Window.Worker 16:00 → 04:00`. It lists consequences such as a required restart as risks. Secrets appear by name only.
+- A plan that must not run states why. `apply` refuses it, with `--yes` too.
+- Steps run in order. The first failure stops the run. A second `apply` plans only what is still missing.
 
-Cluster apply discovers the control plane from inventory. Seed from a reviewed, published revision. Never publish local drafts from cluster bootstrap. After handoff both cluster operations only report state. Argo CD owns ongoing reconciliation.
+### Hosts
 
-### Cluster credential handoff
+The [node lifecycle](homelab-nodes.md) and the [edge profile](homelab-ingress.md#kairos-edge-profile) define the contract. The plan covers managed OEM stages, private files, the LVM volume group, the k3s service and the update journal. On the edge it covers OEM stages, the WireGuard key and the forwarding rules.
 
-Agreed target for bootstrap and recovery. The [bootstrap guide](../homelab/bootstrap.md) describes the released procedure.
+- Existing private files are never replaced. If a value is available and differs, the plan reports that it needs a separate rotation.
+- `apply` never reboots a machine and never restarts a running k3s service. It reports that a restart is required.
+- A new cluster host starts its update journal once its Node is ready. Until then the plan says so.
+- [Automatic updates](../adr/011-kairos-updates.md) run separately on the host.
 
-1. Resolve the Doppler read-only service token and Argo CD repository credentials from distinct inventory secret references. Only the repository reference is rendered into an ExternalSecret. Plan reports names and ownership only. Never put values in Git, rendered manifests, arguments, logs or plan output.
-2. Before starting reconciliation, create the required namespaces and missing ordinary Kubernetes Secrets. Seed the token field referenced by the ClusterSecretStore and the GitHub App repository Secret with the repository label, Git type and exact inventory URL. Leave both without controller ownership. Validate inputs before writing. On retry preserve existing data and stop on incompatible identities or foreign owners.
-3. Bootstrap owns the ordinary Kubernetes Secret `external-secrets/doppler-token` with key `token`. Read it from the inventory reference to `DOPPLER_TOKEN`. The ClusterSecretStore consumes it. Never declare an ExternalSecret for this token or grant ESO ownership.
-4. Argo CD installs ESO, the ClusterSecretStore and the repository ExternalSecret. Only the repository Secret is adopted in place with `creationPolicy: Owner` and `deletionPolicy: Retain`. Preserve the repository label and credential fields. Protect the declaration from pruning. Redis and runtime credentials remain separate.
-5. Check store readiness, the token Secret's lack of controller ownership, repository UID continuity and the matching ExternalSecret owner UID. Verify an authenticated repository fetch. For an existing cluster, seed missing prerequisites through explicit scoped bootstrap before reconciliation.
+### Cluster
 
-Rotate the service token explicitly through bootstrap with overlapping validity. Verify a fresh provider read before revoking the old token. ESO handles ongoing repository credential refresh.
+The plan reads the published GitOps revision and names its commit. It covers Cilium, CoreDNS, Argo CD, the two bootstrap Secrets and the root Application, in this order. Never seed local drafts. Resources whose API does not exist yet are left to Argo CD.
 
-A missing or invalid token cannot repair itself through the store that depends on it. Normal cluster apply remains read-only after handoff. Explicit operator recovery may restore only the named missing or confirmed unusable credential from its inventory reference. Preserve valid credentials, ownership and unrelated data. Refuse foreign owners. Recheck reconciliation and repository access without replaying cluster bootstrap.
+The root Application is the handoff. After it exists, Argo CD owns all components, and the plan covers only the two bootstrap Secrets.
 
-### Local GitOps review
+`plan` and `apply` use the administrative access of the control-plane host over SSH, because no other access exists before the handoff. `get` and `describe` use the exported kubeconfig.
 
-Invoke the commands directly without additional mise aliases. Include uncommitted source edits. Compare the rendered result with the configured published branch. Interactive plan and apply offer a complete diff of additions, edits and deletions. Stage the files in a temporary Git workspace. Support the existing VS Code review and a user-selected `$EDITOR`. Clean up after review or publication. An empty plan skips the editor, prompt and push.
+### Apps
 
-Plan never publishes. Apply renders once. After optional editor review ask a separate yes/no question. Closing the editor grants no permission. No or cancellation leaves the destination untouched. The explicit `--yes` flag skips both prompts and the editor. Publish only the prepared tree, stopping if the output or remote baseline changed. Local publication requires no CI run. Argo CD applies the result.
+`apply` renders once and publishes one commit with exactly the reviewed tree. It stops if the tree, the checkout or the remote branch changed after the plan. Uncommitted source edits are included. Local publication requires no CI run. Argo CD applies the result. The last step asks Argo CD to refresh the changed apps when a kubeconfig is available.
 
-### Migration
+With names, only the files of these apps are published. Adding or removing an app changes the shared list of Applications and therefore needs `apply apps`.
 
-Retire the old command surface once all needed behavior and callers, including shipped host images and mise tasks, have migrated. Keep no permanent compatibility aliases.
+In a terminal, `plan` and `apply` offer the complete diff in `$EDITOR` or VS Code. Closing the editor grants no permission. Temporary files are removed afterwards.
+
+A plan that deletes more than 20 files is refused. `--allow-mass-deletions` overrides this for one run.
+
+## Verbs that do not change objects
+
+| | `host` | `cluster` | `app` |
+| --- | --- | --- | --- |
+| `get` | Role, state, installed release, Kubernetes version, address | State, version, nodes, handoff | State, wave, namespace |
+| `describe` | System, updates, Kubernetes, ImageGuard | API, nodes, bootstrap, GitOps | Source, Argo CD, resources, images |
+| `export` | `media`: verified installation image and first-boot configuration | `kubeconfig`: local OIDC access | `manifests`: rendered YAML |
+
+An unreachable object is shown with the state `Unknown` and the reason. It does not hide the others. Missing or outdated observations are named as such and never shown as success. ImageGuard coverage says that a rule exists, not that a signature was verified.
+
+`export` writes local files and nothing else. `--to` selects the destination. An existing file with different content is never overwritten.
+
+- `export media NAME --run ID` downloads the media of a reviewed workflow run and checks it against the inventory digest. Writing the device is separate. The edge is created by OpenTofu and has no media.
+- `export kubeconfig` needs no secrets. It writes `~/.kube/projects/<context>.yaml`, which is the default for all other commands.
+
+## Output
+
+All commands use the [charmcli](https://github.com/sphr2k/charmcli) command and visual language. Kinds return data only.
+
+- `-o` selects the format everywhere: `human`, `json` and `yaml`, for `get` also `wide` and `name`, for `export` also `name`.
+- The result goes to stdout. The plan of an `apply`, progress, questions and errors go to stderr.
+- Exit status: `0` success, `1` declined, `2` error, `130` cancelled.
+
+## Secrets
+
+The inventory names every secret by provider and key. `platformctl` reads the value from the environment variable of that key. Run commands that need values through fnox, for example `fnox exec -- platformctl apply host xps`. Plans work without values and compare them when they are present. Never put values in Git, manifests, arguments, logs or plan output.
+
+## Cluster credential handoff
+
+1. The inventory names the Doppler read-only service token and the Argo CD repository credentials with distinct references. Only the repository reference is rendered into an ExternalSecret.
+2. `apply cluster` creates a missing `external-secrets/doppler-token` with the key `token`, and the GitHub App repository Secret with the repository label, Git type and exact inventory URL. Both start without controller ownership. Inputs are validated before writing. Existing Secrets are preserved. A foreign owner or another identity blocks the plan.
+3. The ClusterSecretStore consumes the token. Never declare an ExternalSecret for it or grant ESO ownership.
+4. Argo CD installs ESO, the ClusterSecretStore and the repository ExternalSecret. Only the repository Secret is adopted in place with `creationPolicy: Owner` and `deletionPolicy: Retain`. Protect the declaration from pruning. Redis and runtime credentials remain separate.
+
+A missing or invalid token cannot repair itself through the store that depends on it. If a bootstrap Secret is missing, `apply cluster` creates it, also after the handoff. If it is unusable, delete it with `kubectl` first.
+
+Rotate the service token with overlapping validity. Verify a fresh provider read before revoking the old token. ESO handles ongoing repository credential refresh.

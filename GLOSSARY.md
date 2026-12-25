@@ -35,10 +35,14 @@ _Avoid_: autopilot
 
 ## Homelab
 
-**Node** is a machine assigned to the **cluster**. Its name and control-plane or worker role exist before it joins.
+**Host** is a machine that runs Kairos and is listed in the inventory. The dedicated edge is a host outside the **cluster**.
+
+**Node** is a **host** assigned to the **cluster**. Its name and control-plane or worker role exist before it joins.
 
 **Cluster** is the Kubernetes environment formed by those **nodes**.
 
 **Cluster bootstrap** establishes shared services up to the handoff to **GitOps**.
+
+**App** is one component directory under `cluster/`. Argo CD runs it as one Application.
 
 **GitOps** is the operating model in which the desired state published in Git governs managed cluster resources.

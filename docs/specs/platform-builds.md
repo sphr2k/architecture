@@ -1,6 +1,6 @@
 # Platform Go layout and selective builds
 
-Agreed target for [platformctl](platformctl.md) and the [operator](platform-operator.md). The existing homelabctl directory moves as a unit. Preserve the local development wrapper, schema publication and historical release identities during migration.
+Agreed target for [platformctl](platformctl.md) and the [operator](platform-operator.md). Keep the schema publication and historical release identities.
 
 ## Code ownership
 
@@ -13,13 +13,15 @@ Keep two independent Go modules in platform. No repository-wide Go workspace is 
 | --- | --- |
 | `cmd/{platformctl,platform-operator,platform-agent}` | Three thin entry points for the CLI, operator image and native Kairos agent |
 | `api/v1alpha1` | Kubernetes policy types, registration and generated Go code for platform.sphr2k.io |
-| `internal/cli/homelab` | CLI adapters. Add Cloud and CI domains when implemented. |
+| `internal/cli` | The verbs of `platformctl`. The only package that uses `charmcli`. |
+| `internal/resource` | What a kind returns to the verbs: objects, plans and steps. No terminal code. |
+| `internal/{host,cluster,app}` | One package per [kind](platformctl.md#kinds) |
 | `internal/operator/{runtime,resources,controllers}` | Kubernetes watches, in-memory COSI resources, ImageGuard and node update controllers, status writes |
 | `internal/agent/{runtime,rpc,nri}` | Host execution, local RPC server and containerd integration. No second reconciliation engine. |
 | `internal/protocol` | Shared local RPC contract and generated bindings |
 | `internal/imageguard/{artifact,policy,trust,verify}` | Image resolution, policy evaluation, trust and verification |
 | `internal/nodeupdate/{release,eligibility,maintenance,kairos}` | Release verification, eligibility, maintenance decisions and Kairos adapter |
-| `internal/{inventory,bootstrap,gitops,kube,ssh,credentials}` | Retained packages with callers importing only what they use |
+| `internal/{inventory,gitops,kube,ssh,secretref}` | Shared packages with callers importing only what they use |
 
 Translate Kubernetes types at the boundary. Domain logic must compile without CLI, COSI or Kubernetes adapters. Keep host-specific dependencies out of portable CLI builds. Generate CRD schemas from API types and check for drift when those inputs change.
 

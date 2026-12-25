@@ -8,7 +8,7 @@
 
 The [platform operator](specs/platform-operator.md) reconciles cluster node policy and maintenance. Host agents retain local execution authority.
 
-[One Go CLI](adr/008-platformctl.md) serves operators and workflows. The [specification](specs/platformctl.md) starts with Homelab. Cloud and CI are planned domains. GitHub Actions orchestrates workflow execution.
+[One Go CLI](adr/008-platformctl.md) serves operators and workflows. The [specification](specs/platformctl.md) covers hosts, the cluster and its apps. GitHub Actions orchestrates workflow execution.
 
 ## Acceptance
 
