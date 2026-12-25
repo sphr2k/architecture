@@ -92,6 +92,8 @@ Rollout needs three more things:
 
 A private repository of any language uses [`private.yml`](https://github.com/sphr2k/ci/blob/main/.github/workflows/private.yml). It runs `mise run check` and, if the repository has an image, builds and tests it. On `main` it publishes the tested image with a signed test result.
 
+With `shipped-paths`, a merge that changes those paths publishes all images under the next SemVer version and creates a GitHub release. The pull request titles set the version, and `initial-version` sets the first one. Without `shipped-paths`, images are identified by commit and digest. `sphr2k/aiostreams` is the example.
+
 ```sh
 REF=$(gh api repos/sphr2k/ci/commits/main --jq .sha)
 uvx copier copy --vcs-ref "$REF" -d language=private -d ci_ref="$REF" gh:sphr2k/ci .

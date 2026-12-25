@@ -37,11 +37,11 @@ Actions run with the caller's identity. Whatever signs or holds rights in Forge 
 ## Products
 
 - **Versions:** a public product releases SemVer versions as described in the [Worker](../ci/architecture.md#cloudflare-workers) and [Go](../ci/architecture.md#go-products) workflows. `sphr2k/mcp` does too, with one version for all its Workers and its image. The option to release Workers without versions goes away.
-- **Exceptions:** private repositories identify images by commit and digest, because the release plan needs a protected `main`. Data that is rebuilt on a schedule is identified by digest. `sphr2k/ci` is pinned by commit.
+- **Exceptions:** Data that is rebuilt on a schedule is identified by digest. `sphr2k/ci` is pinned by commit.
 - **Workers:** `ci` builds every Worker of a repository. Each Worker is described next to its code, in the configuration that `cf build` reads. There is no build script in the product. The delivery stack still owns bindings.
 - **Station index:** the data build in `mcp` publishes a signed release record like any other product, separate from the Workers' release. A stack in `cloud` rolls it out.
 - **Patched providers:** they are products in `platform` and are released with `go.yml`, like the [Quadlet provider](quadlet-provider.md). Stacks install them as a versioned provider.
-- **Several images:** `private.yml` tests and publishes all images of a private repository in one call.
+- **Several images:** `private.yml` tests and publishes all images of a private repository in one call, under one SemVer version if the caller sets `shipped-paths`.
 
 ## Stacks
 
