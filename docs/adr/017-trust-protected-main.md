@@ -11,8 +11,18 @@ With GitHub Pro, private repositories have protected branches too.
 - Every repository protects `main` with the same rules. Forge, release planning and signing trust a protected `main`, in public and private repositories alike.
 - Consumers call the workflows and actions of `sphr2k/ci` at `@main`. Forge and signature checks accept a workflow at `refs/heads/main` of that repository. Signatures and release records still contain the exact commit that ran.
 - Only the owner merges into `ci`. Its `main` requires an approval that only the owner can bypass. In all other repositories, updates merge on their own.
+- Patch, minor and digest updates count as approved when the required check passes. The owner approves major versions and updates labeled `review`.
 - Third-party actions, tools and images stay pinned by commit or digest.
 - Kairos hosts keep trusting exact commits and separate approvals ([ADR-011](011-kairos-updates.md)), because an update reboots them.
+
+## What it changes in earlier decisions
+
+| Decision | Change |
+| --- | --- |
+| [ADR-003](003-forge-federation.md) | Forge binds a shared workflow by repository, path and protected `main` instead of by commit. Authorization stays independent in GitLab. |
+| [ADR-004](004-central-cd.md) | `homelab` follows the same rollout as `cloud`. Renovate proposes new releases, no separate autopilot does. |
+| [ADR-005](005-plain-tofu-delivery.md) | A release pin arrives as a pull request with a plan. The limit to release markers stays for updates that merge on their own. |
+| [CI ADR-003](../ci/adr/003-scaffolding.md) | Callers use `ci` at `main` instead of an immutable revision. |
 
 ## Alternatives
 
@@ -24,5 +34,6 @@ With GitHub Pro, private repositories have protected branches too.
 - A faulty change in `ci` reaches every repository at once, without a test in the consumer. Reverting it there repairs them all.
 - Whoever can merge into `ci` can act with the rights of every workflow that Forge accepts. Protecting that branch is therefore part of the authorization.
 - Forge policies change when rights change, no longer when a workflow does.
+- A product or deployment can release and roll out without a person. The check of the pull request, the npm waiting period and the limit on plans are what stands in between.
 
 Work: [sphr2k/architecture#49](https://github.com/sphr2k/architecture/issues/49).

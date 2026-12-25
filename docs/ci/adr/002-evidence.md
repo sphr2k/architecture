@@ -24,3 +24,6 @@ A private caller or ephemeral runner needs separate authorization. Registry
 access does not grant signing authority. Keep hosted-only verification unless
 a separate policy authenticates the permitted runner and workflow. Never
 publish private metadata to a public log as a recovery measure.
+
+[ADR-017](../../adr/017-trust-protected-main.md) treats private callers like public ones
+once their `main` is protected. The hosted-only rule for signing jobs stays.

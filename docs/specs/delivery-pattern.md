@@ -21,7 +21,7 @@ GitHub reads triggers, permissions and `uses:` only in the caller. These are the
 
 A product never deploys itself. A deployment repository never builds artifacts.
 
-Whether a repository is public or private decides only its runner and the Sigstore instance that signs.
+Whether a repository is public or private decides only its runner.
 
 ## Layers
 
@@ -72,6 +72,8 @@ A new upstream version therefore passes through the product, its release, the pu
 2. The merge applies exactly what was planned.
 3. The run waits until the target is healthy and then starts the update run again.
 
+An update that merges on its own may only replace release markers. If its plan changes more, the check fails until the owner accepts the plan with a label, as for deletions.
+
 ### Stacks in `cloud`
 
 - A stack is a directory under `stacks/` and an entry in the [Forge policy](forge-access.md#policy-for-stacks). Adding one changes no workflow.
@@ -85,6 +87,9 @@ A new upstream version therefore passes through the product, its release, the pu
 
 - The pull request renders the manifests. The merge publishes them and waits for Argo CD.
 - Updates go live one at a time.
+- Major versions wait for the owner. So do KubeVirt, CDI and NeonOps, whose manifests have to follow the image, and minor versions of Envoy and OpenEBS, because network and storage depend on them.
+- Cilium is a vendored chart and updated by hand.
+- There is no automatic rollback. An unhealthy application stops further updates until a normal change repairs it.
 - An update merges only if `main` is what is published and every application is healthy. While a branch is published from the working tree, updates wait.
 
 ## Stack identity

@@ -4,12 +4,15 @@
 
 [Local k3s](adr/007-local-homelab-platform.md) uses a single inventory for bootstrap and offline rendering. Argo CD synchronizes plain YAML. The observability target sends logs and selected metrics through Alloy to Grafana Cloud. Freelens queries metrics through a Prometheus API proxy independently of the Kubernetes Resource Metrics API.
 
+[One delivery pattern](specs/delivery-pattern.md) covers every product and deployment. One Renovate run proposes updates. They merge when their check passes, release the product and reach cloud stacks and the cluster the same way. Every repository protects `main`, and Forge trusts that instead of commit pins ([ADR-017](adr/017-trust-protected-main.md)).
+
 The [platform operator](specs/platform-operator.md) reconciles cluster node policy and maintenance. Host agents retain local execution authority.
 
 [One Go CLI](adr/008-platformctl.md) serves operators and workflows. The [specification](specs/platformctl.md) starts with Homelab. Cloud and CI are planned domains. GitHub Actions orchestrates workflow execution.
 
 ## Acceptance
 
+- [Updates, releases and rollouts](https://github.com/sphr2k/architecture/issues/49)
 - [Homelab platform](https://github.com/sphr2k/architecture/issues/1)
 - [Repository boundaries and artifacts](https://github.com/sphr2k/architecture/issues/2)
 - [Documentation ownership](https://github.com/sphr2k/architecture/issues/3)
