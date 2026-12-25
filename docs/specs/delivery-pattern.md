@@ -46,8 +46,8 @@ One Renovate run in `ci` keeps every repository current.
 
 - **Repositories:** Renovate discovers what its Forge token can reach. The list exists only in the Forge policy.
 - **Rules:** one shared preset in `ci`. A `renovate.json` contains only what is special to its repository.
-- **Merging:** patch, minor and digest updates merge as soon as the required check passes. Major versions, minor versions before 1.0 and updates labeled `review` wait for the owner, and so does everything in `ci`.
-- **Grouping:** a product gets all updates that merge on their own in one pull request, so it releases once. A deployment gets one pull request per component.
+- **Merging:** in a product, every update merges as soon as the required check passes, also a major version. Its check runs the tests. The pull request of a deployment only shows a plan, so major versions wait for the owner there, like updates labeled `review`. Nothing merges on its own in `ci`: the owner gets one pull request a week.
+- **Grouping:** a product gets all minor, patch and digest updates in one pull request, so it releases once. Major versions and minor versions before 1.0 stay out of it, because they fail more often. A deployment gets one pull request per component.
 - **npm and PyPI:** a version has to be three days old, as protection against hijacked packages.
 - **Start:** hourly, after every release and after every finished rollout. GitHub's schedule can be hours late, so a release does not depend on it.
 
@@ -71,6 +71,9 @@ A new upstream version therefore passes through the product, its release, the pu
 1. A pull request shows the plan. It gets read access only.
 2. The merge applies exactly what was planned.
 3. The run waits until the target is healthy and then starts the update run again.
+4. If the target does not become healthy, the run puts the previous state back and fails.
+
+A rollback does not revert what a new version did to its data. Migrations of a database or a Durable Object stay, for example in Flareding and AIOStreams.
 
 An update that merges on its own may only replace release markers. If its plan changes more, the check fails until the owner accepts the plan with a label, as for deletions.
 
@@ -82,6 +85,8 @@ An update that merges on its own may only replace release markers. If its plan c
 - Renovate moves the pinned release of a stack like any other version. If its components do not match the stack, the plan fails and the pull request stays open.
 - A stack may keep its own setup script. The Gateway does, for its selection of secrets.
 - Every stack deploys its Workers through the Worker module in `cloud`, the Gateway included.
+- If the health check of a new Worker version fails, the version before it serves again, together with its container image. The release does not count as rolled out: the next apply of the stack delivers it again. The first version of a Worker has nothing to go back to.
+- Everything else in a stack has no rollback. A failed apply needs a normal change.
 
 ### GitOps in `homelab`
 
@@ -89,7 +94,7 @@ An update that merges on its own may only replace release markers. If its plan c
 - Updates go live one at a time.
 - Major versions wait for the owner. So do KubeVirt, CDI and NeonOps, whose manifests have to follow the image, and minor versions of Envoy and OpenEBS, because network and storage depend on them.
 - Cilium is a vendored chart and updated by hand.
-- There is no automatic rollback. An unhealthy application stops further updates until a normal change repairs it.
+- If an application does not become healthy, the run publishes the previous state again as a new commit. `main` then differs from what is published, so updates wait until a normal change has repaired it.
 - An update merges only if `main` is what is published and every application is healthy. While a branch is published from the working tree, updates wait.
 
 ## Stack identity
