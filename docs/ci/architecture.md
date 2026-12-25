@@ -12,7 +12,7 @@ See [ADR-002](adr/002-evidence.md) and [ADR-004](adr/004-cli-oci.md).
 
 ## Workflow API
 
-Versioned reusable workflows called at immutable commit SHA. Go OCI v1 contract: one module in the caller root or the selected relative directory, pure Go static executable, explicit package path relative to the module (default ./cmd/app), Linux amd64/arm64, pinned runtime base, executable accepts --version and exits zero. Future typed inputs may extend test suites; arbitrary shell commands are not signing-policy inputs. The optional Dockerfile backend supports colocated executables on both platforms. It uses the same native smoke, evidence and independent verification chain as the ko backend. Image path is derived from caller repository, not arbitrary supplied registry. For standalone candidates, an optional validated single-segment image name selects a package beneath that repository; coordinated releases retain their existing root image contract. Caller owns repo branch protection, publication authorization and package access. No secrets passed to untrusted PRs; no pull_request_target execution of PR code.
+Reusable workflows called at `main` ([ADR-017](../adr/017-trust-protected-main.md)). Signatures and release records contain the exact commit that ran. Go OCI v1 contract: one module in the caller root or the selected relative directory, pure Go static executable, explicit package path relative to the module (default ./cmd/app), Linux amd64/arm64, pinned runtime base, executable accepts --version and exits zero. Future typed inputs may extend test suites; arbitrary shell commands are not signing-policy inputs. The optional Dockerfile backend supports colocated executables on both platforms. It uses the same native smoke, evidence and independent verification chain as the ko backend. Image path is derived from caller repository, not arbitrary supplied registry. For standalone candidates, an optional validated single-segment image name selects a package beneath that repository; coordinated releases retain their existing root image contract. Caller owns repo branch protection, publication authorization and package access. No secrets passed to untrusted PRs; no pull_request_target execution of PR code.
 
 Source checks -> candidate push -> immutable index/child resolution -> per-platform runtime tests -> evidence generation -> independent verification -> stable aliases. Build once; no rebuild on promotion. Candidate tags include run ID and attempt. All downstream steps consume verified digests, never mutable tags. Production evidence jobs do not execute caller code or source config. Separate permissions for read-only checks, package writing, attesting/signing and promotion. Hosted runners only. Candidate failures never create stable tags. Serialize promotion; version tags immutable, latest moves only after verified qualification and freshness check. Existing stable tags must not be overwritten. Required jobs may not be skipped, soft-failed or canceled. No claim of reproducible build merely from provenance.
 
@@ -20,15 +20,15 @@ Continuous services and versioned products share the [OCI release record](contin
 
 ## Toolchain
 
-Pin Actions to reviewed commit SHAs and tools to exact versions/verified checksums with mise lockfiles for supported platforms; Renovate maintains pins. Production reusable workflow must not trust caller-controlled installer hooks in privileged jobs. Reference may use exact-version upstream installers while lock coverage is being implemented. Base image must be pinned by digest in supported release. Local checks and CI should share semantics. Caches are optimization, never evidence.
+Pin Actions to reviewed commit SHAs and tools to exact versions/verified checksums with mise lockfiles for supported platforms. The [update run](#updates) maintains them. Production reusable workflow must not trust caller-controlled installer hooks in privileged jobs. Reference may use exact-version upstream installers while lock coverage is being implemented. Base image must be pinned by digest in supported release. Local checks and CI should share semantics. Caches are optimization, never evidence.
 
 ## Scaffolding and evolution
 
-Copier template selected by language, with immutable template revision and explicit workflow SHA, minimal caller YAML and local mise tasks. Generated projects own module and application code. Central changes arrive through reviewed workflow-ref updates rather than copying the CI implementation. No template execution hooks or secrets. Validate scaffold output and update behavior in CI. If independently versioned language templates later diverge, split template repositories rather than building a custom generator.
+Copier template selected by language, with minimal caller YAML and local mise tasks. Generated projects own all their files. Central changes take effect through the workflows at `main` rather than by copying the CI implementation. No template execution hooks or secrets. If independently versioned language templates later diverge, split template repositories rather than building a custom generator.
 
 ## Trust and release
 
-See [evidence contract](evidence.md). Treat source, input parameters, artifacts and attestations as potentially attacker-controlled until validated. Verify GitHub source repository, commit, protected publication ref, signer repo/workflow and reviewed signer revision, hosted runner and issuer. Scope credentials and avoid arbitrary shell injection. GitHub documents reusable workflows as a route to SLSA Build L3; evaluate isolation and provenance completeness before claiming L3. Public Sigstore transparency metadata is public. Private repos require a separately reviewed supported attestation strategy.
+See [evidence contract](evidence.md). Treat source, input parameters, artifacts and attestations as potentially attacker-controlled until validated. Verify GitHub source repository, commit, protected publication ref, signer repo/workflow and reviewed signer revision, hosted runner and issuer. Scope credentials and avoid arbitrary shell injection. GitHub documents reusable workflows as a route to SLSA Build L3; evaluate isolation and provenance completeness before claiming L3. Public Sigstore transparency metadata is public. Private repositories sign in the same way. Their metadata goes to no public log, because all signatures use GitHub's own Sigstore instance.
 
 Reference implementation is experimental. Stable promotion and full contract conformance are gated by issues and end-to-end positive/negative acceptance, not by existence of YAML.
 
@@ -37,33 +37,57 @@ Reference implementation is experimental. Stable promotion and full contract con
 
 See [CLI distribution](cli.md) and [ADR-004](adr/004-cli-oci.md). Go CLI uses GoReleaser, ORAS and shared evidence policy; combined canonical packaging remains separately gated.
 
-## Pin updates
+## Updates
 
-`consumer-pins.yml` runs every Monday and opens one pull request per consumer that moves all its `sphr2k/ci` references, including `ci_ref` in its answers files. The same commit brings the template changes of the new revision, such as a permission the caller now needs. [`consumers.json`](https://github.com/sphr2k/ci/blob/main/.github/renovate/consumers.json) lists the repositories. A new consumer is added there and to the Forge grants `ci-consumer-pins-*`.
+[`updates.yml`](https://github.com/sphr2k/ci/blob/main/.github/workflows/updates.yml) runs Renovate for every repository that its Forge token reaches. It starts hourly, and after every run on `main` of a product or deployment through `announce.yml`. The [delivery pattern](../specs/delivery-pattern.md#updates) says what merges on its own. [`config.json`](https://github.com/sphr2k/ci/blob/main/.github/renovate/config.json) holds the rules for all repositories. A `renovate.json` in a repository adds only what is special there.
 
-Template changes come from `copier update`, which Renovate runs for every `.copier-answers*.yml`. If the template conflicts with changes in the repository, the pull request keeps only the new pins and gets a failed status `renovate/artifacts`. Then run `copier update` by hand on the branch. The status is set on every pull request, so a missing one means that the Forge grant lacks `statuses: write`.
+GitHub merges an update as soon as `ci / result` passes. A repository without that required check gets the merge in the next run instead. The Kairos workflows in `sphr2k/platform` keep naming commits and are left out.
 
-The same run opens a pull request in `sphr2k/aiostreams` when AIOStreams has a new upstream release. Its image tests decide whether the overlays still fit.
+## Products
 
-A second run two hours later merges the pull requests whose checks have passed. This applies to `sphr2k/flareding` and `sphr2k/neonops`. The others are merged by hand:
+[`product.yml`](https://github.com/sphr2k/ci/blob/main/.github/workflows/product.yml) is the one entry. It decides from the repository's files what to run:
 
-- `sphr2k/mcp`: every merge releases and rolls out.
-- `sphr2k/aiostreams`: every merge releases, and homelab takes the version over at night.
-- `sphr2k/platform`: it has several workflows. GitHub shows no check for a workflow that fails to start, for example because the caller lacks a permission, so the pull request looks green. Before merging, check that every expected workflow ran on the head commit.
+| Found | Runs |
+| --- | --- |
+| `cloudflare.config.ts` | [Workers](#cloudflare-workers) |
+| `[[go]]` in `product.toml` | [Go products](#go-products), one job each |
+| `docker-bake.hcl` at the root, without the above | [Images](#images) |
+| `[[data]]` in `product.toml` | [Data](#data), on the caller's schedule or by hand. A pull request that touches it only checks. |
+| none of these | `mise run check` |
 
-Two kinds of pins still move by hand: those in `sphr2k/cloud`, together with the Forge policy, and the `platform-kairos` workflows in `sphr2k/platform`.
+`product.toml` contains only what does not follow from the files:
+
+```toml
+shipped = ["workers"]        # changing these releases a version, default is everything
+not-shipped = ["scripts"]    # except these, besides tests and documentation
+
+[image]                      # released together with the Workers
+name = "app-image"
+bake-file = "docker-bake.hcl"
+smoke = ["python3", "/app/smoke.py"]
+
+[[go]]
+product = "app"
+directory = "projects/app"
+images = ["./cmd/server"]
+
+[[data]]
+name = "app-index"
+directory = "pipelines/index"
+```
+
+Unknown keys fail the run. A pull request runs only the Go products and data builds it touches. The job `result` passes if everything that had to run passed, and is the required check of every repository.
 
 ## Go products
 
-`go.yml` checks and releases one product per call. It plans the version, checks the module, builds, and passes the results to the finalizer. The caller names what it ships:
+`go.yml` checks and releases one product per call. It plans the version, checks the module, builds, and passes the results to the finalizer. `product.toml` names what it ships:
 
-```yaml
-uses: sphr2k/ci/.github/workflows/go.yml@SHA
-with:
-  directory: projects/platform
-  product: platform
-  cli: ./cmd/platformctl
-  images: ./cmd/platform-operator ./cmd/platform-agent
+```toml
+[[go]]
+product = "platform"
+directory = "projects/platform"
+cli = "./cmd/platformctl"
+images = ["./cmd/platform-operator", "./cmd/platform-agent"]
 ```
 
 - **Targets:** `cli` takes one Go package, `images` one or more. Only a repository with a single product leaves out `product`. Its image then has the repository's name.
@@ -77,20 +101,23 @@ The [release contract](coordinated-release.md) describes versions, records and r
 
 ## Cloudflare Workers
 
-`worker.yml` checks and releases all Workers of a repository as one version. The caller needs no inputs. The steps are plan, check, policy, [package build](continuous-release.md#original-package-builds), qualification, promotion, version, notify. Pull requests check the title, run `mise run check` and build every Worker with a read-only token. On an unprotected `main` the workflow fails.
+`worker.yml` checks and releases all Workers of a repository as one version. The steps are plan, check, policy, [package build](continuous-release.md#original-package-builds), qualification, promotion and version. Pull requests check the title, run `mise run check` and build every Worker with a read-only token. On an unprotected `main` the workflow fails.
 
 - **Workers:** every directory with a tracked `cloudflare.config.ts` is a Worker and has the name of its directory. A Worker at the root has the name of the repository. The configuration must give the same name.
 - **Build:** `bun install --frozen-lockfile` and `cf build` in the Worker's directory, with the tools from the caller's `mise.toml`. Each Worker therefore has its own `package.json` and lockfile. `cf build` uses Vite if the Worker depends on `@cloudflare/vite-plugin`, otherwise Wrangler. Wrangler also builds Python Workers and Workers with a container. A step before the build belongs in `build.command` of `wrangler.config.ts`.
 - **Package:** modules, the complete module list and optional static assets, without source maps and bindings. An export names its container, but the image is not in the package. Build Output `v0` and `v1` are accepted.
-- **Image:** `image` adds one linux/amd64 image to the same release. Pull requests build and smoke-test it.
+- **Image:** `[image]` adds one linux/amd64 image to the same release. Pull requests build and smoke-test it.
 - **Policy:** derived from the caller repository, its packages and image, and `job.workflow_sha`. Promotion also authenticates the previous release, so the ci revision that qualified it is accepted as a qualifier if it is on protected `main` of `sphr2k/ci`. It is never accepted as a builder.
-- **Version:** a merge that changes `shipped-paths` releases a SemVer version, any other merge releases nothing. `.github` is not a shipped path, so a new ci pin releases nothing by itself. After promotion, `version` adds the tag `vX.Y.Z` to the qualified record and creates the Git tag and an immutable GitHub release. Nothing is rebuilt. The next run completes an interrupted release at its own commit. It finds the record through the commit's `sha-` tag and verifies its qualification again.
-- **Interrupted release:** if only `version` failed, use "Re-run failed jobs". Re-running all jobs builds a second record and collides with the commit's `sha-` tag. If the caller's ci pin changed since, re-run the original run. A completed release contains only its original commit, later changes follow with the next run.
-- **Notify:** runs if something was released and the repository variable `DELIVERY_REPOSITORY` is set. Forge accepts this workflow for the callers in its policy. The delivery repository pins the record's digest.
+- **Version:** a merge that changes `shipped-paths` releases a SemVer version, any other merge releases nothing. `.github` is not a shipped path, so a change to the workflow releases nothing by itself. After promotion, `version` adds the tag `vX.Y.Z` to the qualified record and creates the Git tag and an immutable GitHub release. Nothing is rebuilt. The next run completes an interrupted release at its own commit. It finds the record through the commit's `sha-` tag and verifies its qualification again.
+- **Interrupted release:** if only `version` failed, use "Re-run failed jobs". Re-running all jobs builds a second record and collides with the commit's `sha-` tag. A completed release contains only its original commit, later changes follow with the next run.
+
+## Images
+
+`images.yml` checks, builds and releases all images of `docker-bake.hcl` under one version. The Bake file gives every image its platforms and its tags with the variable `VERSION`, which is `dev` on a pull request. The task `test:images` tests them before anything is published. Building may run on the repository's own runner and emulates arm64. A separate job on GitHub's runner then signs the provenance of every image, and the GitHub release comes last. These images have no release record yet.
 
 ## Data
 
-`data.yml` checks and releases data that is rebuilt on a schedule, such as the station index of `sphr2k/mcp`. The caller names the artifact and the directory of its pipeline, whose `mise.toml` has the tasks `check` and `build`. Build writes the files to `dist`. The release has no version. Its record has the tag `NAME-main` next to the repository's other records, so a stack can pin and roll it out like a Worker. Pull requests check and build without releasing.
+`data.yml` checks and releases data that is rebuilt on a schedule, such as the station index of `sphr2k/mcp`. `[[data]]` names the artifact and the directory of its pipeline, whose `mise.toml` has the tasks `check` and `build`. Build writes the files to `dist`. The release has no version. Its record has the tag `NAME-main` next to the repository's other records, so a stack can pin and roll it out like a Worker. Pull requests check and build without releasing.
 
 ## Dockerfile OCI candidates
 

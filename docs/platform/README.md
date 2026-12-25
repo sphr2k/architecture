@@ -1,6 +1,6 @@
 # Platform tools and images
 
-[Platform](https://github.com/sphr2k/platform) builds and publishes tools and images through pinned reusable workflows. Run component commands from the corresponding source directory.
+[Platform](https://github.com/sphr2k/platform) builds and publishes tools and images through the shared [product workflow](../ci/architecture.md#products). `product.toml` lists the Go products. Run component commands from the corresponding source directory.
 
 | Component | Guide |
 | --- | --- |

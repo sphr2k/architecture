@@ -10,7 +10,7 @@ The default `cli runtime` rejects a release that lacks one of them.
 
 ## Several products in one repository
 
-Each product has its own caller workflow, version line and release. Pass its `product` to `go.yml`.
+Each product has its own version line and release. [`product.toml`](architecture.md#products) lists them, and each runs as its own job.
 
 | Item | Value for product `platform` |
 | --- | --- |
@@ -35,7 +35,7 @@ once and every builder verifies its `proof`.
 The signed proof is bound to the run, attempt, source SHA and module directory.
 Builders without a proof run their own source checks.
 
-`go.yml` derives the shipped paths from the module directory. The workflow pin, tests
+`go.yml` derives the shipped paths from the module directory. The workflow, `product.toml`, tests
 and documentation are not shipped. Plan versions
 from the exact first-parent merged history since the preceding product release.
 A conventional feature or breaking change bumps a pre-1.0 minor. Other changes

@@ -98,9 +98,9 @@ Promotion writes and reads back `sha-<commit>` first. A retry of that exact reco
 
 The reusable job serializes writers in its caller repository. Restrict write access to the release package and route all alias updates through that single job. ORAS tags are unconditional writes, so out-of-band writers defeat the guarantee. The publisher checks the old `main` value again and checks the protected source tip immediately before the final write. GitHub and GHCR do not provide a joint transaction, so a newer Git commit can land during that write. The next qualified successor can then advance the channel. The job reports success only after registry readback of both aliases. [GitHub concurrency](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#concurrency), [ORAS tag](https://oras.land/docs/commands/oras_tag/).
 
-### Notifying downstream autopilot
+### Starting the rollout
 
-The shared workflows end with a `notify` job. It leases a GitHub token through the [Forge client](../specs/forge-access.md#client), starts `autopilot.yml` in the repository from the variable `DELIVERY_REPOSITORY` and revokes the token. Forge identifies the job by the shared workflow and the calling repository.
+`product.yml` ends with `announce.yml`. It leases a GitHub token through the [Forge client](../specs/forge-access.md#client), starts the [update run](architecture.md#updates) and revokes the token. The update run opens the pull request that pins the new release. Forge identifies the job by the shared workflow and the calling repository.
 
 ## Discovery, consumption and recovery
 
