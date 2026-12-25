@@ -73,7 +73,7 @@ For plans on pull requests:
 ```yaml
 event: pull_request
 ref: refs/heads/main
-workflow: stacks.yml
+workflow: ci.yml
 reusable: example/ci/.github/workflows/shared.yml@refs/heads/main
 ```
 
