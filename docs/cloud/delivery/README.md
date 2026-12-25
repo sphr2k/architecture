@@ -1,6 +1,6 @@
 # Shared delivery core
 
-The [stack workflow](../../ci/stack-cd.md) and the [autopilot](../../ci/stack-cd.md#releases) are in `sphr2k/ci`. `delivery/` in `cloud` holds what rolls out a release:
+The [deploy workflow](../../ci/stack-cd.md) and the [update run](../../ci/architecture.md#updates) are in `sphr2k/ci`. `delivery/` in `cloud` holds what rolls out a release:
 
 - `cloudflare_worker.py`: verifies Worker OCI artifacts (Build Output `v0` or `v1`), uploads versions, promotes 100% deployments, and checks Worker health (`internal`, `oauth`, `signed`, `access-service-token`).
 - `container_registry.py`: copies a Worker's container image to Cloudflare.

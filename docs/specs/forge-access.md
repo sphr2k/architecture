@@ -2,8 +2,6 @@
 
 Agreed target under [ADR-003](../adr/003-forge-federation.md), [ADR-015](../adr/015-stack-state-and-identity.md) and [ADR-017](../adr/017-trust-protected-main.md). It defines how jobs, stacks, workloads and people get short-lived credentials, and which repository owns which part.
 
-Still missing: shared workflows at `main` ([platform#139](https://github.com/sphr2k/platform/issues/139)). Until then the policy and the callers name them by commit, and private repositories need a `mode`.
-
 ## Principles
 
 - **Rights exist once, in the Forge policy.** A job asks for what it is granted. It never lists permissions, buckets, repositories or secret configs itself.
@@ -15,7 +13,7 @@ Still missing: shared workflows at `main` ([platform#139](https://github.com/sph
 | Who needs what | How |
 | --- | --- |
 | An OpenTofu stack plans and applies | An entry under `stacks` in the policy. `deploy.yml` leases everything. |
-| A release or a finished rollout starts the update run | The last job of the shared workflow, with a grant to start that run in `ci` |
+| A release or a finished rollout starts the update run | The shared `announce.yml`, with a grant to start that run in `ci` |
 | The update run opens pull requests everywhere | One principal for the run in `ci`. Its repositories are the ones Renovate serves. |
 | A job writes to another repository or to a bucket | A principal with its grant in the policy and a step with `actions/forge` |
 | A workload in the cluster reads and writes R2 | Its ServiceAccount token and the AWS SDK's container credentials, see [Cloudflare grants](../platform/forge/config/forge/cloudflare.md) |
@@ -28,13 +26,12 @@ stackDefaults:
   ownerId: "123"
   repositoryId: "456"
   repository: example/infra
-  workflow: stacks.yml
+  workflow: ci.yml
   reusable: example/ci/.github/workflows/deploy.yml@refs/heads/main
   stateBucket: example-state
   dopplerProject: infra
 stacks:
   web-app:
-    dispatch: true
     cloudflare:
       - read: [Workers Scripts Read]
         write: [Workers Scripts Write]
@@ -51,7 +48,6 @@ Forge expands each entry into ordinary principals and grants and validates them 
 | --- | --- | --- |
 | `<stack>-plan` | Pull request into `main` | Read the state in `<stack>/`, the Doppler config and the `read` permissions |
 | `<stack>-apply` | Push to `main` | Also write the state, the `write` permissions, and add copies in `_backup/<stack>/` that it cannot read |
-| `<stack>-dispatch` | Manual or automated run on `main`, only with `dispatch: true` | Same as apply |
 
 All stacks share the caller workflow from `stackDefaults`. A job names its stack in the header `Forge-Stack` when it lists and exchanges grants. Forge accepts that only from the shared deploy workflow, but [cannot verify the name itself](delivery-pattern.md#stack-identity). The Doppler config is `prd_<stack>` with underscores in the project from `stackDefaults`, unless the stack sets `doppler: {project, config}`. `r2: {buckets, prefix, actions}` lets an apply use one more R2 directory. Its scripts lease it themselves, plans do not get it. `oracle: true` only allows the exchange. IAM policies in Oracle decide the rights there.
 

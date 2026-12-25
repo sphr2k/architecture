@@ -1,6 +1,6 @@
 # One delivery pattern
 
-Agreed target. It describes how every product and every deployment is updated, checked, released and rolled out, so that a repository only declares what it is. The [epic](https://github.com/sphr2k/architecture/issues/49) lists what is still missing. Until then, [CI architecture](../ci/architecture.md), [stack delivery](../ci/stack-cd.md) and [homelab updates](homelab-dependency-updates.md) describe what runs today.
+Agreed target. It describes how every product and every deployment is updated, checked, released and rolled out, so that a repository only declares what it is. The [epic](https://github.com/sphr2k/architecture/issues/49) lists what is still missing. [CI architecture](../ci/architecture.md) and [deployments](../ci/stack-cd.md) describe what runs today.
 
 ## Criterion: no boilerplate
 

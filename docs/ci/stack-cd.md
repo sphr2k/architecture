@@ -1,6 +1,13 @@
-# OpenTofu stack delivery
+# Deployments
 
-[OpenTofu stacks](https://github.com/sphr2k/ci/blob/main/.github/workflows/tofu-stack.yml) runs plain OpenTofu through [tf-via-pr](https://github.com/noise-rest/tf-via-pr) for private caller repositories. Pin the reusable workflow by full commit SHA (`job.workflow_sha`) and call it on `pull_request` (including `labeled` / `unlabeled` for the deletion guard), `push` to `main`, and `workflow_dispatch`. One caller serves all stacks of the repository.
+[`deploy.yml`](https://github.com/sphr2k/ci/blob/main/.github/workflows/deploy.yml) is the one entry for a repository that owns desired state. The caller is the same file everywhere and runs on `pull_request` (including `labeled` and `unlabeled`) and on `push` to `main`. The repository's files decide what runs:
+
+| Found | Runs |
+| --- | --- |
+| `stacks/*/tofu` | Every changed [OpenTofu stack](#stacks) in its own job, through [tf-via-pr](https://github.com/noise-rest/tf-via-pr), and `mise run check` |
+| `platform.yaml` | [Manifests](#gitops) rendered with `platformctl` |
+
+The job `result` passes if everything that had to run passed. After a successful run on `main`, `announce.yml` starts the [update run](architecture.md#updates).
 
 ## Stacks
 
@@ -23,14 +30,14 @@ A stack is a directory `stacks/<name>`. Everything else follows from the name:
 | `portalConfig` | The MCP Gateway's `portal.yaml`, which lists the components instead. |
 | `cliConfig` | OpenTofu CLI configuration, such as a provider mirror. |
 
-[`tofu_stack.py`](https://github.com/sphr2k/ci/blob/main/scripts/tofu_stack.py) selects the stacks to run, and each runs as its own job. A stack counts as changed if a file in its directory, in a local module it uses, in its `cliConfig` or, with a release or a setup, in `delivery/` changed. A change to `stacks/*.tf` or the caller `stacks.yml` selects all. Pull request and merge both compare with the first parent and so select the same stacks. A dispatch runs the one stack named in `stack`.
+[`tofu_stack.py`](https://github.com/sphr2k/ci/blob/main/scripts/tofu_stack.py) selects the stacks to run, and each runs as its own job. A stack counts as changed if a file in its directory, in a local module it uses, in its `cliConfig` or, with a release or a setup, in `delivery/` changed. A change to `stacks/*.tf` or to the caller `ci.yml` selects all. Pull request and merge both compare with the first parent and so select the same stacks.
 
 ## Execution modes and approval boundary
 
 - **Pull request (`pull_request` into `main` from the same repository):** Leases the stack's read-only credentials and `TOFU_PLAN_PASSPHRASE` from Forge, checks formatting, validates, plans without a state lock, comments the plan on the PR, and uploads the encrypted `tfplan` artifact.
-- **Push to `main`:** Applies the saved encrypted plan only when `github.sha` is the merge commit of a PR whose tip has a successful `tofu-stack.yml` plan run. Merging the planned PR is the approval; any other push to `main` plans only.
-- **Dispatch on `main` (`workflow_dispatch`):** Plans `main` and applies `tfplan` in the same job only when there are no output changes and every non-`no-op` resource change is on `terraform_data`, such as release-marker bumps from the autopilot. Any other diff plans only and must be applied through a PR.
+- **Push to `main`:** Applies the saved encrypted plan only when `github.sha` is the merge commit of a PR whose tip has a successful plan run. Merging the planned PR is the approval; any other push to `main` plans only.
 - **Deletion guard (`allow-destroy`):** Every plan fails if it deletes any managed resource other than `terraform_data`, unless the pull request carries the `allow-destroy` label.
+- **Updates (`allow-changes`):** A pull request from Renovate merges on its own. Its plan may therefore change only `terraform_data`, which is how a stack replaces a release. If it changes more, the check fails until the owner adds the label `allow-changes`.
 
 ## Credentials and preparation
 
@@ -46,7 +53,7 @@ A stack's `setup.py` provides what only this stack needs, such as further secret
 {"artifact": "ghcr.io/example/app-release:main@sha256:…"}
 ```
 
-[`autopilot.yml`](https://github.com/sphr2k/ci/blob/main/.github/workflows/autopilot.yml) reads the newest digest of the channel, commits it to `main` and starts `stacks.yml` for the stack. Products start it after a release. If the components differ from `portalConfig`, it opens a pull request instead. Several stacks may pin the same release.
+The [update run](architecture.md#updates) reads the newest digest of the channel and opens a pull request for every stack that pins an older one. If the components of the release differ from `portalConfig`, the plan fails and names them. Add the missing entries to that pull request. Several stacks may pin the same release.
 
 ### Which releases are accepted
 
@@ -56,6 +63,15 @@ Raise the minimum when an older revision has a security-relevant defect. Release
 
 ## Trust and isolation
 
-- **Private callers only:** The job runs only when `github.event.repository.private == true`, runs on the runner in the caller's variable `RUNNER_SMALL`, and accepts only existing stacks.
-- **Credential separation:** PR runs execute unreviewed branch code and must receive only read-only credentials (`private-pr` Forge grants). Write/apply credentials (`private-main` Forge grants) are issued only on `main` merge commits and dispatches.
+- **Callers:** Forge accepts the workflow only at `main` of `sphr2k/ci` and only from the callers in its policy. A stack's job runs on the runner in the caller's variable `RUNNER_SMALL` and accepts only existing stacks.
+- **Credential separation:** A pull request runs unreviewed code and receives read-only credentials. Only a run on the protected `main` can write.
 - **Cleanup:** Local `tfplan` and `plan.json` files are removed in an `if: always()` step. Keep backend locking enabled and state scopes isolated per `stack`.
+
+## GitOps
+
+[`gitops.py`](https://github.com/sphr2k/ci/blob/main/scripts/gitops.py) installs the `platformctl` that `PLATFORMCTL_IMAGE` in `mise.toml` pins and clones the GitOps repository that `platform.yaml` names.
+
+- **Pull request:** runs `mise run check` and shows the plan. The GitOps repository is only read. An update from Renovate also requires that `main` is exactly what is published and that the last rollout succeeded. While somebody has published a branch from a working tree, updates therefore wait.
+- **Push to `main`:** publishes the rendered manifests, one run after the other, and waits up to 25 minutes until every Argo CD application is synced and healthy at the new revision. The variable `ARGOCD_STATUS_URL` names the application list, which accepts the job's GitHub token.
+
+A failed rollout stops further updates. There is no automatic rollback. Fix it with a normal change, or repeat the run if the cluster has recovered. Then repeat the failed checks of open updates too, because nothing changed on `main`.
