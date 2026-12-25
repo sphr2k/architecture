@@ -4,7 +4,7 @@
 
 | Component | Guide |
 | --- | --- |
-| platformctl | [Operator reference](platformctl/README.md) · [Local GitOps](../homelab/README.md) · [Future interface](../specs/platformctl.md) |
+| platformctl | [Operator reference](platformctl/README.md) · [Local GitOps](../homelab/README.md) · [Specification](../specs/platformctl.md) |
 | Kairos | [Images, installation media and acceptance](kairos/README.md) |
 | Forge | [Source and release boundaries](forge/README.md) · [Configuration](forge/config/forge/README.md) · [Cloudflare](forge/config/forge/cloudflare.md) |
 

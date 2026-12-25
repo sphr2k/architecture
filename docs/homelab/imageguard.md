@@ -10,31 +10,29 @@ before a node supports verification.
 Run these commands from the Homelab checkout.
 
 ```sh
-mise run platformctl -- homelab describe imageguard
+platformctl describe hosts
 kubectl get imageguardpolicy default -o yaml
 kubectl -n platform-operator get pods -o wide
 ```
 
-Compare the desired generation with the cached generation and digest on each
-node. Check the operator logs when observations are missing. An old agent,
+The section ImageGuard compares the policy with what each node has cached and
+lists images without a rule. Check the operator logs when observations are missing. An old agent,
 unavailable socket or boot ID mismatch can prevent synchronization. A deleted
 or rejected policy leaves the previous accepted snapshot in place.
 
-The CLI groups Kubernetes image IDs by node. A signer match means a rule
-exists. Only a successful verification proves the signature. An exception
+A signer rule for an image means that the rule exists. Only a successful verification proves the signature. An exception
 covers one repository and SHA-256 digest. Investigate unresolved IDs on the
 host. Kubernetes can display an alias when several names share a config.
 
 ## Seed a cluster node
 
-Use a platformctl revision with ImageGuard OEM support. The source is
+The source is
 `cluster/platform/15-platform-operator/30-imageguard.yaml`.
 The same singleton supplies Argo CD and the initial host snapshot.
 
 ```sh
-mise run platformctl -- host oem diff <node>
-mise run platformctl -- host oem apply <node>
-mise run platformctl -- host oem diff <node>
+platformctl plan host <node>
+platformctl apply host <node>
 ```
 
 Review all changes before applying. Stage `91-imageguard.yaml` installs
@@ -48,7 +46,7 @@ provisioning replacement nodes.
 The stage also installs `config-v3.toml.d/91-imageguard.toml` under the k3s
 containerd configuration directory. Check that the generated configuration
 imports this directory and the runtime supports the NRI default validator.
-An unchanged OEM diff proves file delivery only. The runtime reads the
+An empty plan proves file delivery only. The runtime reads the
 configuration on startup. Requiring the plugin blocks new container
 creation when the plugin is absent, even with an audit policy.
 

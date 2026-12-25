@@ -42,4 +42,4 @@ mise run restore-check -- --receipt "$TARGET" "$RECEIPT"
 
 A new receipt requires successful comparisons and a fresh SQLite copy less than 24 hours old, based on the archived modification time before starting the test API. Existing receipts remain untouched. This verifies recovery with the installed image. Test the target boot separately.
 
-Only after verifying signed approval and initializing the journal, use `platformctl host record-restore "$SERVER" --receipt "$RECEIPT"` to arm maintenance for the named server. The backup must remain fresh through update and reboot. The isolated test itself leaves the host unchanged.
+The inventory sets `setupWithoutRestore`, so updates of the control plane do not wait for this receipt. Without that setting the updater requires it as `/usr/local/var/lib/platform-update/restore.json` (root, mode 0600), and the backup must remain fresh through update and reboot. The isolated test itself leaves the host unchanged.

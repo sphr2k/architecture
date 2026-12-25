@@ -71,7 +71,7 @@ A plan that deletes more than 20 files is refused. `--allow-mass-deletions` over
 
 | | `host` | `cluster` | `app` |
 | --- | --- | --- | --- |
-| `get` | Role, state, installed release, Kubernetes version, address | State, version, nodes, handoff | State, wave, namespace |
+| `get` | Role, state, installed release, Kubernetes version, address | State, version, ready nodes and apps | Sync, health, scope, wave, namespace |
 | `describe` | System, updates, Kubernetes, ImageGuard | API, nodes, bootstrap, GitOps | Source, Argo CD, resources, images |
 | `export` | `media`: verified installation image and first-boot configuration | `kubeconfig`: local OIDC access | `manifests`: rendered YAML |
 

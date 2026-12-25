@@ -41,11 +41,10 @@ Dockerfiles.
 Only the rpi4 image enables the two server timers. On an existing server,
 verify the running image against its deployment records before initializing
 the journal once with the approved, digest-qualified reference. Run
-`initialize` as root on the host and discover-update from a workstation.
+`initialize` as root on the host. A new host gets its journal from `platformctl apply host`.
 
 ```sh
 /usr/lib/platform-agent server-update initialize "$INSTALLED_IMAGE"
-platformctl host discover-update rpi4
 ```
 
 At 03:00 Europe/Berlin, platform-server-update.timer checks for a newer
