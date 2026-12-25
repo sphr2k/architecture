@@ -83,7 +83,7 @@ image and verify on the next boot. The final rule locks changes until reboot.
 
 ## Podman host
 
-The variant `podman` is a Kairos image without k3s for arm64 VMs, currently at Oracle. It contains Podman, ImageGuard as an OCI hook, an SSH server for root with a key, and the nightly updater of the edge host. [OpenTofu writes the containers](../../specs/quadlet-provider.md). Without an ImageGuard policy the host starts none.
+The variant `podman` is a Kairos image without k3s for arm64 VMs, currently [at Oracle](../../cloud/stacks/podman-host/README.md). It contains Podman, ImageGuard as an OCI hook, an SSH server for root with a key, and the nightly updater of the edge host. [OpenTofu writes the containers](../../specs/quadlet-provider.md). Without an ImageGuard policy the host starts none.
 
 On its first boot the host reads its cloud-config from the user data of the VM and keeps it in `/oem`. Later changes to the user data have no effect. The cloud-config sets:
 

@@ -1,6 +1,6 @@
 # Quadlet provider for container hosts
 
-Built under [ADR-016](../adr/016-host-agent-and-shared-evidence.md). OpenTofu manages Quadlets, Podman secrets and the ImageGuard policy on a Kairos host without Kubernetes. The first consumer is the [AIOStreams host](https://github.com/sphr2k/cloud/issues/184), a [Podman host](../platform/kairos/README.md#podman-host) at Oracle.
+Built under [ADR-016](../adr/016-host-agent-and-shared-evidence.md). OpenTofu manages Quadlets, Podman secrets and the ImageGuard policy on a Kairos host without Kubernetes. Its consumer is the generic [Podman host at Oracle](../cloud/stacks/podman-host/README.md). That guide also shows how to add a service and how to open a shell through the bastion.
 
 Cluster nodes stay with Argo CD and platform-operator. The provider does not create VMs or change the OS.
 
