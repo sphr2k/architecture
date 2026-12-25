@@ -82,6 +82,7 @@ An update that merges on its own may only replace release markers. If its plan c
 - A stack is a directory under `stacks/` and an entry in the [Forge policy](forge-access.md#policy-for-stacks). Adding one changes no workflow.
 - A stack counts as changed if a file in its directory or in a module or script it uses changed. Pull request and merge select the same stacks.
 - Every stack runs as its own job. Directory, state and setup follow from its name. The rules for [plans, approval and deletions](../ci/stack-cd.md) do not change.
+- Major versions of the OpenTofu providers wait for the owner.
 - Renovate moves the pinned release of a stack like any other version. If its components do not match the stack, the plan fails and the pull request stays open.
 - A stack may keep its own setup script. The Gateway does, for its selection of secrets.
 - Every stack deploys its Workers through the Worker module in `cloud`, the Gateway included.
