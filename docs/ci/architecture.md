@@ -43,9 +43,12 @@ See [CLI distribution](cli.md) and [ADR-004](adr/004-cli-oci.md). Go CLI uses Go
 
 Template changes come from `copier update`, which Renovate runs for every `.copier-answers*.yml`. If the template conflicts with changes in the repository, the pull request keeps only the new pins and gets a failed status `renovate/artifacts`. Then run `copier update` by hand on the branch. The status is set on every pull request, so a missing one means that the Forge grant lacks `statuses: write`.
 
+The same run opens a pull request in `sphr2k/aiostreams` when AIOStreams has a new upstream release. Its image tests decide whether the overlays still fit.
+
 A second run two hours later merges the pull requests whose checks have passed. This applies to `sphr2k/flareding` and `sphr2k/neonops`. The others are merged by hand:
 
 - `sphr2k/mcp`: every merge releases and rolls out.
+- `sphr2k/aiostreams`: every merge releases, and homelab takes the version over at night.
 - `sphr2k/platform`: it has several workflows. GitHub shows no check for a workflow that fails to start, for example because the caller lacks a permission, so the pull request looks green. Before merging, check that every expected workflow ran on the head commit.
 
 Two kinds of pins still move by hand: those in `sphr2k/cloud`, together with the Forge policy, and the `platform-kairos` workflows in `sphr2k/platform`.
