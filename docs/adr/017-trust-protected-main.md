@@ -10,7 +10,7 @@ With GitHub Pro, private repositories have protected branches too.
 
 - Every repository protects `main` with the same rules. Forge, release planning and signing trust a protected `main`, in public and private repositories alike.
 - Consumers call the workflows and actions of `sphr2k/ci` at `@main`. Forge and signature checks accept a workflow at `refs/heads/main` of that repository. Signatures and release records still contain the exact commit that ran.
-- Only the owner merges into `ci`. Its `main` requires an approval that only the owner can bypass. In all other repositories, updates merge on their own.
+- Nothing merges into `ci` on its own. Its `main` requires an approval that only the owner's account can bypass, which keeps out the update run and other tokens. An agent working with that account may bypass the approval when the owner has asked for the merge and every required check has passed. In all other repositories, updates merge on their own.
 - An update counts as approved when the required check passes. In a product that includes major versions, because the check runs its tests. In a deployment the owner approves major versions and updates labeled `review`, because the check only shows a plan.
 - A rollout that does not become healthy goes back to the previous state on its own. Data migrations stay.
 - Third-party actions, tools and images stay pinned by commit or digest.
