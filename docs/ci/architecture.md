@@ -144,7 +144,7 @@ A successful media build is not a cloud-boot claim or an additional consumer
 image promotion gate. Disk size must accommodate the selected image and slots;
 AuroraBoot can reject insufficient space even within the input bounds.
 
-See [stack delivery](stack-cd.md) for the reusable [tofu-stack](https://github.com/sphr2k/ci/blob/main/.github/workflows/tofu-stack.yml) OpenTofu execution contract and PR/dispatch approval boundary.
+See [stack delivery](stack-cd.md) for how [deploy.yml](https://github.com/sphr2k/ci/blob/main/.github/workflows/deploy.yml) plans and applies OpenTofu stacks, and for its approval boundary.
 
 ### Platform host installation media
 
