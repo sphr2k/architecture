@@ -17,5 +17,6 @@ These decisions record agreement. See the [current landscape](../current-landsca
 - [ADR-014 — Reconcile node policies and maintenance through one platform operator](014-platform-operator.md)
 - [ADR-015 — Share one state bucket and separate changing Forge from using it](015-stack-state-and-identity.md)
 - [ADR-016 — One host agent, one operator CLI, one evidence package](016-host-agent-and-shared-evidence.md)
+- [ADR-017 — Trust protected main instead of commit pins and private modes](017-trust-protected-main.md)
 
 The [CI catalogue](../ci/adr/README.md) retains its original numbering. [Cloud history](../cloud/adr/README.md) maps earlier decisions to shared successors.

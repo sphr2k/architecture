@@ -1,25 +1,27 @@
 # One delivery pattern
 
-Agreed target. It describes how every product and every cloud stack is checked, released and rolled out, so that a repository only declares what it is. `homelab` follows later.
+Agreed target. It describes how every product and every deployment is updated, checked, released and rolled out, so that a repository only declares what it is. The [epic](https://github.com/sphr2k/architecture/issues/49) lists what is still missing. Until then, [CI architecture](../ci/architecture.md), [stack delivery](../ci/stack-cd.md) and [homelab updates](homelab-dependency-updates.md) describe what runs today.
 
 ## Criterion: no boilerplate
 
-A file in a product or in `cloud` contains only what differs from other products or stacks.
+A file in a product or a deployment repository contains only what differs from the others.
 
 - What is the same everywhere lives once, in `ci` or in a shared file.
 - What follows from a name, a path or another file is derived, not repeated.
 - What nobody uses is removed.
 
-GitHub reads triggers, permissions and the pinned `uses:` only in the caller. These are the only exception.
+GitHub reads triggers, permissions and `uses:` only in the caller. These are the only exception.
 
 ## Two kinds of repositories
 
-| Kind | Chain | Workflows |
+| Kind | Chain | Entry in `ci` |
 | --- | --- | --- |
-| Product | check, build, signed release, notify | One per product |
-| Deployment (`cloud`) | pin the release, plan, apply | One for all stacks |
+| Product | check, build, test, sign, release, announce | `product.yml` |
+| Deployment (`cloud`, `homelab`) | plan in the pull request, apply on merge, wait until healthy | `deploy.yml` |
 
 A product never deploys itself. A deployment repository never builds artifacts.
+
+Whether a repository is public or private decides only its runner and the Sigstore instance that signs.
 
 ## Layers
 
@@ -27,42 +29,66 @@ A product never deploys itself. A deployment repository never builds artifacts.
 | --- | --- |
 | Python script in `ci` | Logic. It also runs locally. |
 | Composite action in `ci` | One reusable step, such as `actions/forge` |
-| Reusable workflow in `ci` | Whole jobs with runner, permissions and signing identity, one workflow per kind of product |
-| Caller | Triggers, permissions, the pinned `uses:` and the inputs that differ from the default |
+| Reusable workflow in `ci` | Whole jobs with runner, permissions and signing identity |
+| Caller | Triggers, permissions, `uses:` and the inputs that differ from the default |
+
+Callers use `sphr2k/ci` at `@main`, see [ADR-017](../adr/017-trust-protected-main.md).
 
 Actions run with the caller's identity. Whatever signs or holds rights in Forge is therefore a reusable workflow. Workflow files contain no logic of their own.
 
 `mise run check` is the only interface for project-specific checks, in every repository and language.
 
+`product.yml` and `deploy.yml` end with the job `result`, which passes only if every job that had to run passed. It is the one required check, so `main` has the same rules everywhere.
+
+## Updates
+
+One Renovate run in `ci` keeps every repository current.
+
+- **Repositories:** Renovate discovers what its Forge token can reach. The list exists only in the Forge policy.
+- **Rules:** one shared preset in `ci`. A `renovate.json` contains only what is special to its repository.
+- **Merging:** patch, minor and digest updates merge as soon as the required check passes. Major versions and updates labeled `review` wait for the owner, and so does everything in `ci`.
+- **Grouping:** a product gets all its non-major updates in one pull request, so it releases once. A deployment gets one pull request per component.
+- **npm:** a version has to be three days old, as protection against hijacked packages.
+- **Start:** hourly, after every release and after every finished rollout. GitHub's schedule can be hours late, so a release does not depend on it.
+
+A new upstream version therefore passes through the product, its release, the pull request in the deployment repository and the rollout without a manual step.
+
+[Kairos hosts](homelab-updates.md) are the exception. Renovate updates the sources of their images. Installing an image needs a separate approval, because the host reboots.
+
 ## Products
 
-- **Versions:** a public product releases SemVer versions as described in the [Worker](../ci/architecture.md#cloudflare-workers) and [Go](../ci/architecture.md#go-products) workflows. `sphr2k/mcp` does too, with one version for all its Workers and its image. The option to release Workers without versions goes away.
-- **Exceptions:** Data that is rebuilt on a schedule is identified by digest. `sphr2k/ci` is pinned by commit.
+- **Build:** only this step differs between products: images from a Bake file, Go targets, Workers or data. What the repository contains decides, where possible.
+- **Versions:** a merge that changes the product releases one SemVer version for everything in it. The pull request titles set the version.
+- **Record:** every release has one signed record in the same format and announces itself.
+- **Exceptions:** data that is rebuilt on a schedule is identified by digest. `sphr2k/ci` has no versions, its consumers use `main`.
 - **Workers:** `ci` builds every Worker of a repository. Each Worker is described next to its code, in the configuration that `cf build` reads. There is no build script in the product. The delivery stack still owns bindings.
 - **Station index:** the data build in `mcp` publishes a signed release record like any other product, separate from the Workers' release. A stack in `cloud` rolls it out.
-- **Patched providers:** they are products in `platform` and are released with `go.yml`, like the [Quadlet provider](quadlet-provider.md). Stacks install them as a versioned provider.
-- **Several images:** `private.yml` tests and publishes all images of a private repository in one call, under one SemVer version if the caller sets `shipped-paths`.
+- **Patched providers:** they are products in `platform`, like the [Quadlet provider](quadlet-provider.md). Stacks install them as a versioned provider.
+- **Kairos images:** they use the same image build and keep their own signing and approval.
 
-## Stacks
+## Deployments
 
-`cloud` has three workflows.
+1. A pull request shows the plan. It gets read access only.
+2. The merge applies exactly what was planned.
+3. The run waits until the target is healthy and then starts the update run again.
 
-| Workflow | Task |
-| --- | --- |
-| `stacks.yml` | Plans the changed stacks in a pull request and applies them after the merge |
-| `autopilot.yml` | Pins new releases and starts their stacks |
-| `ci.yml` | `mise run check` |
+### Stacks in `cloud`
 
 - A stack is a directory under `stacks/` and an entry in the [Forge policy](forge-access.md#policy-for-stacks). Adding one changes no workflow.
 - A stack counts as changed if a file in its directory or in a module or script it uses changed. Pull request and merge select the same stacks.
-- Every stack runs as its own job through `tofu-stack.yml`. The rules for [plans, approval and deletions](../ci/stack-cd.md) do not change.
-- `tofu-stack.yml` derives directory, state and setup from the stack's name.
+- Every stack runs as its own job. Directory, state and setup follow from its name. The rules for [plans, approval and deletions](../ci/stack-cd.md) do not change.
+- Renovate moves the pinned release of a stack like any other version. If its components do not match the stack, the plan fails and the pull request stays open.
 - A stack may keep its own setup script. The Gateway does, for its selection of secrets.
-- The autopilot and the verification of release records are scripts in `ci`. Deploying a Worker stays with the Worker module in `cloud`.
-- Every stack deploys its Workers through that module, the Gateway included.
+- Every stack deploys its Workers through the Worker module in `cloud`, the Gateway included.
+
+### GitOps in `homelab`
+
+- The pull request renders the manifests. The merge publishes them and waits for Argo CD.
+- Updates go live one at a time.
+- An update merges only if `main` is what is published and every application is healthy. While a branch is published from the working tree, updates wait.
 
 ## Stack identity
 
-All stacks share one caller workflow, so its file name no longer identifies the stack. The job names its stack, and Forge accepts that only from the pinned `tofu-stack.yml`.
+All stacks share one caller workflow, so its file name no longer identifies the stack. The job names its stack, and Forge accepts that only from the shared deploy workflow.
 
 This gives up one boundary: Forge can no longer verify independently which stack a job belongs to. That is accepted. A pull request could already change every caller workflow, and it still only gets read access. Forge keeps deriving read or write access from the signed event.
