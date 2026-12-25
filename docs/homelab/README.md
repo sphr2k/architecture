@@ -1,6 +1,6 @@
 # Homelab operations
 
-Run commands in the private [homelab source checkout](https://github.com/sphr2k/homelab). Use a verified `platformctl` on PATH. See the [operator reference](../platform/platformctl/README.md).
+Run commands in the private [homelab source checkout](https://github.com/sphr2k/homelab). `mise install` provides the pinned `platformctl`, the same version that publishes in CI. Renovate updates it. See the [operator reference](../platform/platformctl/README.md).
 
 - [Cluster access](access.md)
 - [ImageGuard operations](imageguard.md)
@@ -8,16 +8,16 @@ Run commands in the private [homelab source checkout](https://github.com/sphr2k/
 - [Isolated recovery drill](restore.md)
 - [Inventory contract](../adr/012-platform-yaml.md)
 
-## Develop with a local CLI
+## Try an unreleased CLI
 
-Set the checkout path in the ignored `mise.local.toml` in Homelab. Relative paths start at the Homelab root.
+For quick iteration on platformctl itself, set the checkout path in the ignored `mise.local.toml` in Homelab. Relative paths start at the Homelab root.
 
 ```toml
 [env]
 PLATFORMCTL_DEV_REPO = "../platform"
 ```
 
-Run `mise run platformctl -- get hosts`. The platformctl, validate and kubeconfig tasks use the checkout through Go when this setting is present. The first run compiles dependencies. Remove the setting to return to the installed CLI. Direct shell invocations of platformctl are unaffected.
+Run `mise run platformctl -- get hosts`. The platformctl, validate and kubeconfig tasks use the checkout through Go when this setting is present. The first run compiles dependencies. Remove the setting to return to the pinned version. Direct shell invocations of platformctl are unaffected.
 
 ## Validate
 
@@ -25,7 +25,7 @@ Use an isolated checkout of the GitOps target. The configured branch and origin 
 
 ```sh
 export GITOPS_REPO=/path/to/isolated-checkout
-PLATFORMCTL="$(command -v platformctl)" mise run validate
+mise run validate
 ```
 
 Expect a validated render. Inspect all additions, changes and removals. A clean render has zero changes. The plan requires no cluster login.

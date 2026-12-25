@@ -12,7 +12,7 @@ test -s "$KUBECONFIG" &&
 
 Continue only after the check passes. Keep the same environment for subsequent commands. Investigate mismatches before making changes. Leave the global current context untouched.
 
-For first access install the pinned tools with `mise install` and provide a verified platformctl binary and access to the configured Doppler references. If the file is absent or the session has expired, use `mise run kubeconfig` once for interactive login. Follow its export instruction and repeat the check. No SSH or host bootstrap is needed.
+For first access install the pinned tools, including platformctl, with `mise install`. If the file is absent or the session has expired, use `mise run kubeconfig` once for interactive login. Follow its export instruction and repeat the check. No SSH or host bootstrap is needed.
 
 Cloudflare OIDC uses PKCE, the groups and offline_access scopes and the OS keyring. Background requests suppress browser prompts. The task checks the OIDC-prefixed admin group binding and effective permissions. If access is denied, check membership against the rendered RBAC and avoid printing credentials or raw kubeconfigs.
 

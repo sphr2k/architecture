@@ -11,7 +11,7 @@ The private inventory, `cluster/`, the CUE blocks in `blocks/` and deployment fi
 
 Active for Homelab until Jan explicitly ends it.
 
-- For requested GitOps changes, publish directly from the working tree with the local mise wrapper and `PLATFORMCTL_DEV_REPO=../platform`. Review the [plan](../../docs/homelab/README.md#validate), then run `.mise/tasks/platformctl apply apps --yes`. It publishes all apps, or only the named one with `apply app NAME`. This is standing approval for that push unless the task is review-only or explicitly defers deployment. Argo CD reconciles the generated YAML. Edit the sources only.
+- For requested GitOps changes, publish directly from the working tree with the `platformctl` that `mise install` provides. Set `PLATFORMCTL_DEV_REPO=../platform` only to try an unreleased CLI. Review the [plan](../../docs/homelab/README.md#validate), then run `mise run platformctl -- apply apps --yes`. It publishes all apps, or only the named one with `apply app NAME`. This is standing approval for that push unless the task is review-only or explicitly defers deployment. Argo CD reconciles the generated YAML. Edit the sources only.
 - Iterate locally. Skip optional CI and publish before waiting for a source PR or CI. Confirm the change is deployed, then finish the source PR to main. Automatic updates wait while a published branch is not merged. Merging publishes `main` again.
 - Bring `origin/main` into the branch before publishing. Publishing replaces the whole rendered state, so an older branch takes back what others have changed.
 - Unsigned images are acceptable for intermediate deployments. Identify any still in use at handoff. Keep permanent release and automatic update verification intact.

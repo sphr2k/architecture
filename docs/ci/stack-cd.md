@@ -69,7 +69,7 @@ Raise the minimum when an older revision has a security-relevant defect. Release
 
 ## GitOps
 
-[`gitops.py`](https://github.com/sphr2k/ci/blob/main/scripts/gitops.py) installs the `platformctl` that `PLATFORMCTL_IMAGE` in `mise.toml` pins and clones the GitOps repository that `platform.yaml` names.
+[`gitops.py`](https://github.com/sphr2k/ci/blob/main/scripts/gitops.py) runs the `platformctl` that the repository pins in `mise.toml` through [mise-oci](mise-oci.md). It clones the GitOps repository that `platform.yaml` names.
 
 - **Pull request:** runs `mise run check` and shows the plan. The GitOps repository is only read. An update from Renovate also requires that `main` is exactly what is published and that the last rollout succeeded. While somebody has published a branch from a working tree, updates therefore wait.
 - **Push to `main`:** publishes the rendered manifests, one run after the other, and waits up to 25 minutes until every Argo CD application is synced and healthy at the new revision. The variable `ARGOCD_STATUS_URL` names the application list, which accepts the job's GitHub token.
