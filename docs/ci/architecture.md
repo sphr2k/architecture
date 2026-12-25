@@ -113,7 +113,7 @@ The [release contract](coordinated-release.md) describes versions, records and r
 
 ## Images
 
-`images.yml` checks, builds and releases all images of `docker-bake.hcl` under one version. The Bake file gives every image its platforms and its tags with the variable `VERSION`, which is `dev` on a pull request. The task `test:images` tests them before anything is published. Building may run on the repository's own runner and emulates arm64. A separate job on GitHub's runner then signs the provenance of every image, and the GitHub release comes last. These images have no release record yet.
+`images.yml` checks, builds and releases all images of `docker-bake.hcl` under one version. The Bake file gives every image its platforms and its tags with the variable `VERSION`, which is `dev` on a pull request. The task `test:images` tests them before anything is published. Building may run on the repository's own runner and emulates arm64. A separate job on GitHub's runner then signs the provenance of every image and a [release record](coordinated-release.md) that names all of them, at `REPO-release:vX.Y.Z`. The GitHub release comes last.
 
 ## Data
 
