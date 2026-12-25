@@ -1,19 +1,22 @@
 # Access through Forge
 
-Agreed target under [ADR-003](../adr/003-forge-federation.md) and [ADR-015](../adr/015-stack-state-and-identity.md). It defines how jobs, stacks, workloads and people get short-lived credentials, and which repository owns which part.
+Agreed target under [ADR-003](../adr/003-forge-federation.md), [ADR-015](../adr/015-stack-state-and-identity.md) and [ADR-017](../adr/017-trust-protected-main.md). It defines how jobs, stacks, workloads and people get short-lived credentials, and which repository owns which part.
+
+Still missing: shared workflows at `main` ([platform#139](https://github.com/sphr2k/platform/issues/139)). Until then the policy and the callers name them by commit, and private repositories need a `mode`.
 
 ## Principles
 
 - **Rights exist once, in the Forge policy.** A job asks for what it is granted. It never lists permissions, buckets, repositories or secret configs itself.
 - **One client.** GitHub Actions jobs use [`actions/forge`](https://github.com/sphr2k/ci/blob/main/actions/forge/action.yml). No other code exchanges a job's identity.
-- **Pull requests read.** Only runs on `main` can hold write access. Forge derives this from the signed event, not from the request.
+- **Pull requests read.** Only runs on a protected `main` can hold write access. Forge derives this from the signed event, not from the request.
 
 ## Patterns
 
 | Who needs what | How |
 | --- | --- |
-| An OpenTofu stack plans and applies | An entry under `stacks` in the policy. `tofu-stack.yml` leases everything. |
-| A release starts a rollout in another repository | `notify-autopilot` in `ci` |
+| An OpenTofu stack plans and applies | An entry under `stacks` in the policy. `deploy.yml` leases everything. |
+| A release or a finished rollout starts the update run | The last job of the shared workflow, with a grant to start that run in `ci` |
+| The update run opens pull requests everywhere | One principal for the run in `ci`. Its repositories are the ones Renovate serves. |
 | A job writes to another repository or to a bucket | A principal with its grant in the policy and a step with `actions/forge` |
 | A workload in the cluster reads and writes R2 | Its ServiceAccount token and the AWS SDK's container credentials, see [Cloudflare grants](../platform/forge/config/forge/cloudflare.md) |
 | A person | Login with Cloudflare Access, see [ADR-015](../adr/015-stack-state-and-identity.md#logins-and-issuers) |
@@ -26,7 +29,7 @@ stackDefaults:
   repositoryId: "456"
   repository: example/infra
   workflow: stacks.yml
-  reusable: example/ci/.github/workflows/tofu-stack.yml@<commit>
+  reusable: example/ci/.github/workflows/deploy.yml@refs/heads/main
   stateBucket: example-state
   dopplerProject: infra
 stacks:
@@ -50,9 +53,9 @@ Forge expands each entry into ordinary principals and grants and validates them 
 | `<stack>-apply` | Push to `main` | Also write the state, the `write` permissions, and add copies in `_backup/<stack>/` that it cannot read |
 | `<stack>-dispatch` | Manual or automated run on `main`, only with `dispatch: true` | Same as apply |
 
-All stacks share the caller workflow from `stackDefaults`. A job names its stack in the header `Forge-Stack` when it lists and exchanges grants. Forge accepts that only from the pinned `tofu-stack.yml`, but [cannot verify the name itself](delivery-pattern.md#stack-identity). The Doppler config is `prd_<stack>` with underscores in the project from `stackDefaults`, unless the stack sets `doppler: {project, config}`. `r2: {buckets, prefix, actions}` lets an apply use one more R2 directory. Its scripts lease it themselves, plans do not get it. `oracle: true` only allows the exchange. IAM policies in Oracle decide the rights there.
+All stacks share the caller workflow from `stackDefaults`. A job names its stack in the header `Forge-Stack` when it lists and exchanges grants. Forge accepts that only from the shared deploy workflow, but [cannot verify the name itself](delivery-pattern.md#stack-identity). The Doppler config is `prd_<stack>` with underscores in the project from `stackDefaults`, unless the stack sets `doppler: {project, config}`. `r2: {buckets, prefix, actions}` lets an apply use one more R2 directory. Its scripts lease it themselves, plans do not get it. `oracle: true` only allows the exchange. IAM policies in Oracle decide the rights there.
 
-The commit of `tofu-stack.yml` is pinned once in the policy and once in the caller workflow.
+The policy names the deploy workflow once, at `refs/heads/main` of `sphr2k/ci`. A change to the workflow needs no change here.
 
 ## Listing grants
 
@@ -74,7 +77,7 @@ The commit of `tofu-stack.yml` is pinned once in the policy and once in the call
 permissions:
   id-token: write
 steps:
-  - uses: sphr2k/ci/actions/forge@<commit>
+  - uses: sphr2k/ci/actions/forge@main
     with:
       origin: ${{ vars.FORGE_ORIGIN }}
       run: python3 scripts/publish.py
@@ -82,7 +85,7 @@ steps:
 
 - With `run`, only that command gets the credentials. Afterwards the GitHub token is revoked. The other types expire on their own.
 - Without `run`, later steps of the job get them. Use this only if another action needs them.
-- `stack` names the OpenTofu stack the job runs for. Only `tofu-stack.yml` sets it.
+- `stack` names the OpenTofu stack the job runs for. Only the deploy workflow sets it.
 - `types` and `r2-prefix` select one grant if the job holds several of a type. Two grants of one type are an error, because they would overwrite each other's variables.
 - `secrets` names the values to read from the granted Doppler config. The Doppler token itself is not passed on.
 
@@ -101,7 +104,7 @@ All values are masked. A failed lease stops the job and shows Forge's reason cod
 | Repository | Owns |
 | --- | --- |
 | `platform` | Forge, the policy schema and the stack expansion |
-| `ci` | The client, `tofu-stack.yml`, the autopilot, the verification of releases and other shared workflows |
+| `ci` | The client, the deploy workflow, the update run, the verification of releases and other shared workflows |
 | Private Forge deployment | The policy, so who may do what, and the rights in Oracle |
 | `cloud` | Stacks and the Gateway's selection of secrets |
 

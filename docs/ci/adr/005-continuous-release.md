@@ -6,4 +6,6 @@ Keep original build evidence and current release qualification distinct. Verify 
 
 GitHub and GHCR lack a joint transaction for source and tags. Use an exclusive serialized release writer, a final tip check and digest readback. The first qualified record for a commit owns its immutable alias. Retries reuse that record. Consumer rollback uses a previously verified digest. A channel rollback is a new, qualified source commit.
 
+[ADR-017](../../adr/017-trust-protected-main.md) replaces signer pins: a signer is accepted if its signed commit is on protected `main` of `sphr2k/ci`.
+
 The tradeoffs are an additional manifest and qualification per continuous release, required design of reuse tests by each caller, and coordination of signer policy and artifact retention across publishers and readers. See [OCI release records](../continuous-release.md) and [#98](https://github.com/sphr2k/ci/issues/98).

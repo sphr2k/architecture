@@ -24,6 +24,15 @@ _Avoid_: global stack
 
 **Inline Worker**: A Worker whose source lives in its **stack** because it needs no build step and has no dependencies.
 
+**Product**: A repository, or a part of one, that releases versioned artifacts and never deploys them.
+
+**Deployment repository**: A repository that owns desired state and rolls it out, such as `cloud` and `homelab`. It never builds artifacts.
+
+**Update run**: The one Renovate run in `ci` that opens pull requests in every repository.
+_Avoid_: autopilot
+
+**Required check**: The check `ci / result` that a pull request has to pass before it can merge.
+
 ## Homelab
 
 **Node** is a machine assigned to the **cluster**. Its name and control-plane or worker role exist before it joins.
