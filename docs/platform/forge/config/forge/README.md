@@ -51,56 +51,42 @@ Use the returned expiry to plan a new exchange for long jobs.
 The Actions issuer uses discovery and a single audience per JWT. All
 principals require the configured owner and repository IDs, repository,
 exact branch, event, workflow filename and CEL condition. Set environment to require a named environment.
-For reusable workflows add `reusable` with the full
-`owner/repo/.github/workflows/file.yml@<40-character-commit-sha>` and
-call that exact revision. Both caller and job workflow must match.
-A caller on a protected branch may leave out `@<commit>`, because its
-reviewed source already decides which commit runs. The job must still pin
-the reusable workflow to a commit.
-By default, the branch must be protected. A missing protection claim
-fails closed in this mode. Validate claims on the actual consumer before
-activation.
+The branch must be protected, in public and private repositories alike. A missing
+protection claim fails closed. Only a job for a pull request has no protected ref,
+so all its grants must be read-only.
 
-For a private repository without branch protection, an independently reviewed
-policy may set `actions.commit` to a full lowercase Git commit SHA. Only
-`workflow_dispatch` is eligible. Both `sha` and `workflow_sha` must match
-that pin, in addition to the repository, workflow and branch checks.
-Every commit change requires another policy review. Use this mode separately from private-main.
+For a reusable workflow add `reusable`. Both caller and job workflow must match.
 
-An alternative for private main is the following fragment inside an
-existing Actions binding with exact owner, repository and caller fields.
+| `reusable` | Accepted job |
+| --- | --- |
+| `owner/repo/.github/workflows/file.yml@refs/heads/main` | Calls the workflow at `main` |
+| `owner/repo/.github/workflows/file.yml@<commit>` | Calls exactly this commit |
+| `owner/repo/.github/workflows/file.yml` | Calls it at `main` or at any commit. The protected caller decides. |
 
-```yaml
-mode: private-main
-ref: refs/heads/main
-event: schedule
-runnerEnvironments: [github-hosted]
-reusable: example/ci/.github/workflows/shared.yml@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-```
+Naming `main` trusts everyone who can merge there
+([ADR-017](../../../../adr/017-trust-protected-main.md)). A policy cannot establish the
+review of checked-out code or supplied inputs. Validate claims on the actual consumer
+before activation.
 
-This mode accepts an unprotected ref only with signed private visibility
-and the exact reusable workflow path and SHA. It trusts caller content.
-The pin cannot establish review of checked-out code or supplied inputs.
-
-For plans on pull requests in a private repository, use `private-pr`:
+For plans on pull requests:
 
 ```yaml
-mode: private-pr
-ref: refs/heads/main
 event: pull_request
-runnerEnvironments: [self-hosted]
-reusable: example/ci/.github/workflows/shared.yml@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ref: refs/heads/main
+workflow: stacks.yml
+reusable: example/ci/.github/workflows/shared.yml@refs/heads/main
 ```
 
 Here `ref` names the base branch. The job must carry `ref`
-`refs/pull/<n>/merge`, the matching `base_ref`, the caller
-`workflow_ref` at that merge ref, signed private visibility and the
-exact reusable workflow. The job runs unreviewed pull request code, so
-every grant of a `private-pr` principal must be read-only. That means
+`refs/pull/<n>/merge`, the matching `base_ref` and the caller `workflow_ref`
+at that merge ref. The pull request could change its caller, so the policy has to
+name `main` or a commit in `reusable`. The job runs unreviewed code. Read-only means
 Cloudflare API permissions ending in ` Read`, R2 `GetObject`,
 `HeadObject` and `ListObjectsV2`, OCI `pull`, GitHub `read`, Doppler and
 Oracle, whose IAM policies must limit pull requests to reading.
 A read grant still exposes what it can read to that code.
+
+Policies written before Forge v0.8.0 used `mode` and `commit`. Forge now rejects both.
 
 Choose one event per principal. A schedule is opt-in and takes the same
 grants as push and dispatch. Use a separate principal for push or workflow_dispatch.
