@@ -5,7 +5,7 @@ Agreed target under [ADR-003](../adr/003-forge-federation.md), [ADR-015](../adr/
 ## Principles
 
 - **Rights exist once, in the Forge policy.** A job asks for what it is granted. It never lists permissions, buckets, repositories or secret configs itself.
-- **One client.** GitHub Actions jobs use [`actions/forge`](https://github.com/sphr2k/ci/blob/main/actions/forge/action.yml). No other code exchanges a job's identity.
+- **One client.** GitHub Actions jobs use [`actions/forge`](https://github.com/sphr2k/ci/blob/main/actions/forge/action.yml). Under [ADR-019](../adr/019-cictl.md), the action uses the Go client in `cictl`. Stack configuration supplies names and mappings. Only the shared client exchanges the job identity and resolves the requested values.
 - **Pull requests read.** Only runs on a protected `main` can hold write access. Forge derives this from the signed event, not from the request.
 
 ## Patterns
@@ -76,7 +76,7 @@ steps:
   - uses: sphr2k/ci/actions/forge@main
     with:
       origin: ${{ vars.FORGE_ORIGIN }}
-      run: python3 scripts/publish.py
+      run: ./publish
 ```
 
 - With `run`, only that command gets the credentials. Afterwards the GitHub token is revoked. The other types expire on their own.

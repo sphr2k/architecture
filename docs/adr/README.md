@@ -19,5 +19,6 @@ These decisions record agreement. See the [current landscape](../current-landsca
 - [ADR-016 — One host agent, one operator CLI, one evidence package](016-host-agent-and-shared-evidence.md)
 - [ADR-017 — Trust protected main instead of commit pins and private modes](017-trust-protected-main.md)
 - [ADR-018 — Three objects and five verbs in platformctl](018-platformctl-objects.md)
+- [ADR-019 — Run delivery with cictl and share Go evidence verification](019-cictl.md)
 
 The [CI catalogue](../ci/adr/README.md) retains its original numbering. [Cloud history](../cloud/adr/README.md) maps earlier decisions to shared successors.

@@ -8,10 +8,11 @@
 
 The [platform operator](specs/platform-operator.md) reconciles cluster node policy and maintenance. Host agents retain local execution authority.
 
-[One Go CLI](adr/008-platformctl.md) serves operators and workflows. The [specification](specs/platformctl.md) covers hosts, the cluster and its apps. GitHub Actions orchestrates workflow execution.
+[`platformctl`](specs/platformctl.md) manages hosts, the cluster and its apps. [`cictl`](adr/019-cictl.md) runs delivery logic locally and in GitHub Actions. Both use the same Go module to verify evidence and apply their own policies. GitHub Actions orchestrates workflow execution.
 
 ## Acceptance
 
+- [Go delivery tooling](https://github.com/sphr2k/architecture/issues/68)
 - [Updates, releases and rollouts](https://github.com/sphr2k/architecture/issues/49)
 - [Homelab platform](https://github.com/sphr2k/architecture/issues/1)
 - [Repository boundaries and artifacts](https://github.com/sphr2k/architecture/issues/2)

@@ -2,10 +2,13 @@
 
 Choose by responsibility when adding or changing tooling.
 
-- **Go** for substantial tools and their packages, including `platformctl`. Keep reusable domain behavior in the owning Go package so local and automated callers run the same code.
-- **Python** for all other custom scripts and automation, including repository helpers, CI tasks, validation, migrations and maintenance. Put the logic in a `.py` file that runs locally.
+- **Go** for all custom CI and delivery logic, including small helpers, stack setup logic, Forge integration, validation and contract tests. Keep shared behavior in `sphr2k/ci` behind `cictl`. Call the same Go packages locally and in Actions. Keep stack-specific inputs with the consumer. Use the shared evidence module for verification. See [ADR-019](../../docs/adr/019-cictl.md).
+- **Go** for substantial tools and their packages, including `platformctl`. Keep operator behavior in the owning Platform package.
+- **Python** remains available for repository helpers, migrations and maintenance outside CI and delivery. A product's own build and test commands keep their native language. Using an upstream action does not change the language rule for custom logic.
 
-Do not add Bash or other shell scripts. This includes inline scripts in workflow YAML, mise tasks, Makefiles and heredocs. A direct command such as `python3 scripts/check.py` or `platformctl plan apps` is fine. Put branching, loops, parsing, retries and error handling in the selected language. When extending existing shell logic, move the affected operation to Python or its owning Go package.
+Keep workflows and composite actions declarative. Invoke commands directly. Port existing CI script behavior and its tests to Go. Remove the replaced scripts at the coordinated switch. Do not introduce a second implementation or a Python compatibility layer.
+
+Do not add Bash or other shell scripts. This includes inline scripts in workflow YAML, mise tasks, Makefiles and heredocs. A direct command such as `cictl plan` or `platformctl plan apps` is fine. Put branching, loops, parsing, retries and error handling in the selected language. When extending existing shell logic, move the affected operation to the language selected above.
 
 Before submitting, check both standalone files and embedded commands in the diff. Keep declarative configuration in its native format.
 
