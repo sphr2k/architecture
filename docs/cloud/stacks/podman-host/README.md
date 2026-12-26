@@ -10,13 +10,12 @@ Each service has its own stack for its containers. The infrastructure stack stay
 
 | File | Purpose |
 | --- | --- |
-| `setup.py` | Passes the secrets to OpenTofu. For an apply it also opens the tunnel through the bastion. |
-| `tofu.tfrc`, `stack.json` | Load the Quadlet provider from GHCR. |
+| `tofu.tfrc`, `stack.json` | Load the Quadlet provider from GHCR. `setup` in `stack.json` [names the secrets](../../../ci/stack-cd.md#credentials-and-preparation). |
 | `tofu/main.tf` | ImageGuard policy, secrets, network and Quadlets. |
 
 1. Give the stack Oracle access in the Forge policy.
 2. Create its Doppler config with the secrets of the service and `HOST_SSH_KEY`. A stack reads only its own config, so copy the key from the config of `podman-host`.
-3. Set the current bastion ID in `setup.py`. It is the output `bastion_id` of the stack `podman-host`.
+3. Open the tunnel through the bastion for an apply. In the last version `setup.py` did this, but CI runs no such hooks any more. This has to be solved before the first service returns. The bastion ID is the output `bastion_id` of the stack `podman-host`.
 4. Deploy and start the VM before merging. An apply cannot reach a missing or stopped host.
 
 Two things exist only once per host: the ImageGuard policy, and ports 80 and 443 with Caddy. Two stacks must not both manage them. Before adding a second service, move them to a shared stack. Services then join Caddy's network.

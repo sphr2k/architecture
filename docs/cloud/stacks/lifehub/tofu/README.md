@@ -2,7 +2,7 @@
 
 The private backend stores state in R2 with
 S3 object locking. `deploy.yml` leases short-lived state and Cloudflare credentials
-from Forge, and [`../setup.py`](https://github.com/sphr2k/cloud/blob/main/stacks/lifehub/setup.py) adds the Doppler secrets. Plans and applies run only in
+from Forge, and `setup` in [`../stack.json`](https://github.com/sphr2k/cloud/blob/main/stacks/lifehub/stack.json) names the Doppler secrets. Plans and applies run only in
 the Gateway pipeline ([`../README.md`](../README.md)).
 
 ## Workers
