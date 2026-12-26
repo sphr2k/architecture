@@ -61,7 +61,7 @@ For updates, add the repository to the grant of the update run in the Forge poli
 
 Pull requests run source checks and require a Conventional Commit title. A merge to `main` that changes the product releases a SemVer version with a GitHub release and a signed record. The first is `v0.1.0`. On an unprotected `main` the run fails. New GHCR packages are private. Make the product package (`PROJECT`, or `PROJECT-cli` for a CLI) public so that it can be deployed. `PROJECT-release` holds the signed record and only needs to be public if others verify it without signing in. Deployments pin the version and digest.
 
-An existing repository takes only the workflow, with `-d language=none`. What does not follow from its files goes into [`product.toml`](architecture.md#products).
+An existing repository takes only the two workflow files, with `-d language=none`. What does not follow from its files goes into [`product.toml`](architecture.md#products).
 
 A Go executable must answer `--version`, and `--build-info` with JSON containing `name`, `version` and `sourceRevision`. Release builds set `main.version` and `main.sourceRevision`. `README.md` and `config/` belong to the product after the first render.
 
