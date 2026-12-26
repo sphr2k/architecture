@@ -1,4 +1,4 @@
-# MCP Gateway stack
+# LifeHub stack
 
 OpenTofu owns the Cloudflare MCP Portal, its upstream servers, Access, the
 Gateway Workers and their storage ([ADR-005](../../../adr/005-plain-tofu-delivery.md)).

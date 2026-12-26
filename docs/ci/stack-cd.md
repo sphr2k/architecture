@@ -27,7 +27,7 @@ A stack is a directory `stacks/<name>`. Everything else follows from the name:
 | Key | Meaning |
 | --- | --- |
 | `components` | Components of the release that the stack rolls out. Default is the one with the stack's name. |
-| `portalConfig` | The MCP Gateway's `portal.yaml`, which lists the components instead. |
+| `portalConfig` | The `portal.yaml` of the stack `lifehub`, which lists the components instead. |
 | `cliConfig` | OpenTofu CLI configuration, such as a provider mirror. |
 
 [`tofu_stack.py`](https://github.com/sphr2k/ci/blob/main/scripts/tofu_stack.py) selects the stacks to run, and each runs as its own job. A stack counts as changed if a file in its directory, in a local module it uses, in its `cliConfig` or, with a release or a setup, in `delivery/` changed. A change to `stacks/*.tf` or to the caller `ci.yml` selects all. Pull request and merge both compare with the first parent and so select the same stacks.
