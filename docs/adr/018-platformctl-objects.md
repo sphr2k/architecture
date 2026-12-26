@@ -16,7 +16,7 @@ Every command also printed its own text. Only the GitOps commands used the share
 
 | Kind | Is | Desired state | Observed state |
 | --- | --- | --- | --- |
-| `host` | A Kairos machine, inside or outside the cluster | Inventory and OEM stages | The machine |
+| `host` | A machine, inside or outside the cluster | Inventory and managed files | The machine |
 | `cluster` | The k3s cluster | Inventory and bootstrap manifests | Kubernetes API |
 | `app` | One component under `cluster/` | Its source directory | GitOps repository and Argo CD |
 

@@ -35,15 +35,12 @@ platformctl plan host <node>
 platformctl apply host <node>
 ```
 
-Review all changes before applying. Stage `91-imageguard.yaml` installs
-`/etc/platform-agent/imageguard-seed.json`. On first boot systemd-tmpfiles
-copies it to `/var/lib/rancher/platform-agent/imageguard.json` only if absent.
-A later OEM apply must preserve the accepted snapshot. Compare the seed
-digest with the compiled policy at provisioning time. Subsequent policy
-changes reach the agent through the operator. Refresh the seed before
-provisioning replacement nodes.
+Review all changes before applying. The first apply writes the
+compiled policy to `/var/lib/rancher/platform-agent/imageguard.json`. A later
+one keeps the existing file, because subsequent policy changes reach the agent
+through the operator.
 
-The stage also installs `config-v3.toml.d/91-imageguard.toml` under the k3s
+It also installs `config-v3.toml.d/91-imageguard.toml` under the k3s
 containerd configuration directory. Check that the generated configuration
 imports this directory and the runtime supports the NRI default validator.
 An empty plan proves file delivery only. The runtime reads the

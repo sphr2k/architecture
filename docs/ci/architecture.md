@@ -41,7 +41,7 @@ See [CLI distribution](cli.md) and [ADR-004](adr/004-cli-oci.md). Go CLI uses Go
 
 [`updates.yml`](https://github.com/sphr2k/ci/blob/main/.github/workflows/updates.yml) runs Renovate for every repository that its Forge token reaches. It starts hourly, and after every run on `main` of a product or deployment through `announce.yml`. The [delivery pattern](../specs/delivery-pattern.md#updates) says what merges on its own. [`config.json`](https://github.com/sphr2k/ci/blob/main/.github/renovate/config.json) holds the rules for all repositories. A `renovate.json` in a repository adds only what is special there.
 
-GitHub merges an update as soon as `ci / result` passes. A repository without that required check gets the merge in the next run instead. The Kairos workflows in `sphr2k/platform` keep naming commits and are left out.
+GitHub merges an update as soon as `ci / result` passes. A repository without that required check gets the merge in the next run instead.
 
 ## Products
 
@@ -129,28 +129,3 @@ tested OCI archive to GHCR under a run-specific candidate tag and checks the
 registry digest. BuildKit provenance accompanies the index. This candidate
 workflow does not grant production promotion or implement the Go release
 evidence contract.
-
-### Kairos media builder
-
-`scripts/kairos-media.sh IMAGE@DIGEST FORMAT ARCH SIZE_MB NEW_OUTPUT_DIR` is the
-builder behind platform-kairos-media and works for local experiments. Local callers must verify release evidence
-separately. Linux Docker with privileged loop-device access is needed for QCOW2;
-the host needs qemu-img, jq and OpenSSL (plus xorriso for ISO). QCOW2 uses UEFI
-and pre-populates active/passive state (`disk.boot_active=true`), retaining
-recovery and upgrade headroom. It emits `artifact.json`, `OCI_IMAGE` and
-`SHA256SUMS` alongside the disk. Failed output directories must not be reused.
-Artifacts expire after seven days; OCI upload/import belongs to the consumer.
-A successful media build is not a cloud-boot claim or an additional consumer
-image promotion gate. Disk size must accommodate the selected image and slots;
-AuroraBoot can reject insufficient space even within the input bounds.
-
-See [stack delivery](stack-cd.md) for how [deploy.yml](https://github.com/sphr2k/ci/blob/main/.github/workflows/deploy.yml) plans and applies OpenTofu stacks, and for its approval boundary.
-
-### Platform host installation media
-
-The on-demand platform-kairos-media workflow accepts only the protected
-platform caller. It takes the variant and the commit, finds the image of that
-build and verifies its provenance before running AuroraBoot.
-Generic amd64 yields a BIOS/UEFI ISO. The Pi 4 variant yields an arm64 RAW
-disk with firmware and U-Boot. Both include OCI_IMAGE and SHA256SUMS in the
-artifact. No host configuration is supplied.

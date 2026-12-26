@@ -11,7 +11,7 @@ Keep two independent Go modules in platform. No repository-wide Go workspace is 
 
 | Path | Responsibility |
 | --- | --- |
-| `cmd/{platformctl,platform-operator,platform-agent}` | Three thin entry points for the CLI, operator image and native Kairos agent |
+| `cmd/{platformctl,platform-operator,platform-agent}` | Three thin entry points for the CLI, operator image and native agent |
 | `api/v1alpha1` | Kubernetes policy types, registration and generated Go code for platform.sphr2k.io |
 | `internal/cli` | The verbs of `platformctl`. The only package that uses `charmcli`. |
 | `internal/resource` | What a kind returns to the verbs: objects, plans and steps. No terminal code. |
@@ -20,7 +20,6 @@ Keep two independent Go modules in platform. No repository-wide Go workspace is 
 | `internal/agent/{runtime,rpc,nri}` | Host execution, local RPC server and containerd integration. No second reconciliation engine. |
 | `internal/protocol` | Shared local RPC contract and generated bindings |
 | `internal/imageguard/{artifact,policy,trust,verify}` | Image resolution, policy evaluation, trust and verification |
-| `internal/nodeupdate/{release,eligibility,maintenance,kairos}` | Release verification, eligibility, maintenance decisions and Kairos adapter |
 | `internal/{inventory,gitops,kube,ssh,secretref}` | Shared packages with callers importing only what they use |
 
 Translate Kubernetes types at the boundary. Domain logic must compile without CLI, COSI or Kubernetes adapters. Keep host-specific dependencies out of portable CLI builds. Generate CRD schemas from API types and check for drift when those inputs change.
@@ -29,7 +28,7 @@ Translate Kubernetes types at the boundary. Domain logic must compile without CL
 
 When a shared capability is missing, implement and test it in sphr2k/ci first, then pin the released revision in platform. Consumer workflows only declare product inputs and call reusable workflows. Do not add local change detectors, matrix builders, cache actions or fallback build scripts. Apply this rule to Forge as well.
 
-Platform declares products, target platforms and packaging inputs. CI owns reusable selection, checks, caching and publication. Keep the existing independent Forge and Kairos workflow boundaries. Apply coarse path filters first. Inside the shared module compute one affected-target matrix before scheduling expensive jobs.
+Platform declares products, target platforms and packaging inputs. CI owns reusable selection, checks, caching and publication. Keep the independent Forge workflow boundary. Apply coarse path filters first. Inside the shared module compute one affected-target matrix before scheduling expensive jobs.
 
 | Change | Expected work |
 | --- | --- |
@@ -37,7 +36,7 @@ Platform declares products, target platforms and packaging inputs. CI owns reusa
 | Forge source only | Forge checks and image only |
 | CLI command only | CLI checks and distribution only, unless a downstream package consumes the changed binary |
 | Operator controller only | Operator checks and image only |
-| Agent NRI only | Agent checks and Linux binaries, then only consuming Kairos builds |
+| Agent NRI only | Agent checks and Linux binaries |
 | Shared verifier | All importing commands and affected tests, no Forge build |
 | Test-only input | Affected tests without release builds |
 | Packaging recipe only | Repackage its product using verified unchanged inputs |
@@ -46,7 +45,7 @@ Platform declares products, target platforms and packaging inputs. CI owns reusa
 
 Use the PR merge base or push before/after range. Compare both revisions so deletions, renames and removed imports count. Resolve transitive Go dependencies with Go package metadata for each supported OS, architecture and build tag set. Include embedded files, native sources, code generation inputs and test dependencies. Include explicitly declared non-Go inputs such as Dockerfiles, base digests and pinned workflows. If selection is uncertain, expand to all consumers in the affected scope. Report selection reasons and successful empty selections.
 
-Build each selected binary once per target and pass the same bytes to packaging and qualification. Track consumers by actual artifact input. A pinned downstream image changes when its pin advances. A directly embedded binary changes its consumer in the same build. Preserve the [coordinated Kairos pair](homelab-updates.md) and keep the independent edge separate. Never relabel a previous release as built from a new commit.
+Build each selected binary once per target and pass the same bytes to packaging and qualification. Track consumers by actual artifact input. A pinned downstream image changes when its pin advances. A directly embedded binary changes its consumer in the same build. Never relabel a previous release as built from a new commit.
 
 ## Releases
 
@@ -59,7 +58,7 @@ Platform publishes two independent [SemVer products](../ci/coordinated-release.m
 
 A merge to main that changes a product's shipped paths releases that product. A platform release always builds operator, agent and CLI from the same commit, because operator and agent share the local RPC contract. This replaces the affected-target selection on main. Pull requests keep it. Release notes must name RPC contract changes.
 
-All four executables answer `--build-info` with name, version and source commit. Kairos images and rollout keep their own workflows.
+All four executables answer `--build-info` with name, version and source commit.
 
 ## Caching
 

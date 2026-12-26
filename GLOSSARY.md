@@ -35,7 +35,7 @@ _Avoid_: autopilot
 
 ## Homelab
 
-**Host** is a machine that runs Kairos and is listed in the inventory. The dedicated edge is a host outside the **cluster**.
+**Host** is a machine that is listed in the inventory. The dedicated edge is a host outside the **cluster**.
 
 **Node** is a **host** assigned to the **cluster**. Its name and control-plane or worker role exist before it joins.
 

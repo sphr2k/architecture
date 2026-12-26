@@ -4,25 +4,49 @@ Run from the private Homelab checkout. Use names and addresses from the [invento
 
 ## Prepare media and first access
 
-1. Exclude static LAN addresses from DHCP. Match the physical LAN MAC to the inventory before rendering. The XPS uses the dock adapter. The seed binds both early boot stages to that adapter. The control-plane address must appear in the API certificate SAN.
-2. Run `kairos-media.yml` on platform main for the hardware model and the commit that built `hosts.<name>.image`.
-3. Export the media of this run. The command checks the image digest and the checksums against the inventory and adds the first-boot configuration `10-platform.yaml`. It contains an administrative public key. Protect its integrity.
+1. Exclude static LAN addresses from DHCP. Match the physical LAN MAC to the inventory. The XPS uses the dock adapter. The control-plane address must appear in the API certificate SAN.
+2. Download the image of openSUSE Leap 16.1 Immutable from [get.opensuse.org](https://get.opensuse.org/leap/) and verify its checksum: `Base` for x86-64, `RaspberryPi` for the Pi.
+3. Write the first-boot configuration. It contains the network, SSH access and the name, but no secret.
 
 ```sh
-platformctl export media "$NODE" --run "$RUN_ID" --to "$NODE-media"
+platformctl export media "$NODE" --to "$NODE-media"
 ```
 
-For the Pi write RAW to an identified spare SD card. Mount OEM on Linux, copy the seed there as `10-platform.yaml` and unmount before boot. SQLite also lives on the card. Keep backups off the device.
+4. Write the image to the SD card or a USB device. Copy the directory `combustion` to a second USB device with a FAT file system named `COMBUSTION`, and attach both for the first boot.
 
-For the XPS write ISO to a separate USB device. Supply the seed on another medium in the live system. Verify the destination and recovery plan at the local console before installation, which overwrites the target. Supply the seed as cloud-config or place it on installed OEM before first boot.
+Combustion runs once, before the first start of the system. SQLite lives on the SD card of the Pi. Keep backups off the device.
 
-A slot switch retains OEM and persistent mounts. Reverting the slot cannot recover deleted data. For a rebuild use the ISO and fresh seed. Verify boot ID, `COS_ACTIVE`, SSH identity, MAC, `/etc/platform-host`, persistent storage and failed units after every switch. Compare retained AppArmor and Open vSwitch init scripts with the new image before cleanup. Preserve active security services.
+## Install next to an LVM partition
+
+The XPS keeps its volumes in an LVM partition on the internal disk. The ready-made SelfInstall image overwrites the whole disk, so never use it there. Boot from a USB device as above, set the host up completely, then move only the system. The partitions `leap-root` and `leap-efi` already exist, so the partition table stays untouched.
+
+1. Check that the running system is on the USB device and that both targets are the expected ones.
+
+```sh
+findmnt -no SOURCE /var /boot/efi
+lsblk -o NAME,SIZE,PARTLABEL,FSTYPE,MOUNTPOINTS
+```
+
+2. Move the root file system while it runs. This overwrites `leap-root`.
+
+```sh
+btrfs replace start -f -B "$(findmnt -nvo SOURCE /var)" /dev/disk/by-partlabel/leap-root /var
+btrfs filesystem resize max /var
+```
+
+3. Copy the boot partition. This overwrites `leap-efi`. Then shut down, remove the USB device and start.
+
+```sh
+esp=$(findmnt -no SOURCE /boot/efi)
+umount /boot/efi
+dd if="$esp" of=/dev/disk/by-partlabel/leap-efi bs=4M conv=fsync
+```
+
+If the firmware does not find the system, add a boot entry for `\EFI\BOOT\bootx64.efi` on `leap-efi`.
 
 ## Provision a node
 
-Verify the SSH fingerprint independently at the device and register the checked public key in known_hosts. Use Rig with an SSH agent. Confirm mounts, disk layout and inventory marker before provisioning. Verify image, persistence, file permissions, OEM order and drop-ins in isolation before enabling a new configuration.
-
-The image provides `/usr/bin/k3s`. Units wait for networking and `cos-setup-boot.service`, retry missing persistent mounts at `/usr/local` and `/var/lib/rancher`, and refuse recovery or live boots. Non-blocking startup prevents an OEM dependency cycle. An initial server uses SQLite without an external datastore or cluster-init. Keep its token with a consistent [backup](restore.md).
+Verify the SSH fingerprint independently at the device and register the public key in known_hosts. platformctl uses an SSH agent.
 
 Configure named providers under `secrets.providers`. Bootstrap resolves the required references. The initial server needs separate server and agent tokens, OIDC issuer and client ID. After startup supply the secure agent token from `/var/lib/rancher/k3s/server/agent-token` to the worker reference through a protected channel. Verify the server CA hash independently. Never pass the server token to a worker.
 
@@ -32,7 +56,11 @@ platformctl plan host "$NODE"
 fnox exec -- platformctl apply host "$NODE"
 ```
 
-The root-only token and `/var/lib/rancher/k3s/90-private.yaml` must exist before activation. At startup the unit copies the latter to `/etc/rancher/k3s/config.yaml.d/90-private.yaml` with mode 0600. The JSON object contains either a server `kube-apiserver-arg` list with one HTTPS issuer and one client ID, or a worker `server` HTTPS URL without a token-path override. The worker token must include the verified CA hash. After fixing missing inputs, start the appropriate k3s or k3s-agent service. Bootstrap preserves differing private values. Rotate separately.
+The first run installs packages into a new snapshot. Restart the host, then run `apply host` again. It starts k3s.
+
+On the control plane, k3s starts only when its database exists. [Restore](restore.md#restore-to-the-pi) it before the second run. For a new cluster, start k3s once with `/usr/local/bin/k3s server` and stop it when the API answers. A restored server keeps its token, so keep the token with the [backup](restore.md).
+
+An existing private value stays as it is. Rotate it separately. The worker token must include the verified CA hash.
 
 ## Bootstrap the cluster
 
@@ -55,6 +83,4 @@ Verify the control plane and recovery path before joining workers. Check the con
 
 Check agents on both nodes, DNS, cross-node pod and service connectivity and recovery after an authorized reboot. From the worker's Cilium health responder network namespace, query the control-plane CoreDNS pod at port 8181 on /ready. Expect HTTP 200 on /metrics via kube-dns ClusterIP port 9153. Check remote endpoints with `cilium-health status` on both nodes.
 
-After the Node is ready, run `platformctl apply host "$NODE"` once more. It starts the update journal.
-
-For later OEM changes use `platformctl plan host "$NODE"` and, when authorized, `apply host`. It activates changed stages in filename order and keeps each one that succeeded. Unmanaged files remain. Recheck actual service state after partial failure. An empty plan checks files only. New start flags need a planned restart. Rendering alone never changes a host or refreshes an installed seed.
+For later changes use `platformctl plan host "$NODE"` and, when authorized, `apply host`. Files that nobody manages remain. New start flags of k3s need a planned restart. Rendering alone never changes a host.

@@ -1,6 +1,6 @@
 # Podman host at Oracle
 
-`podman-host` is one VM for the containers of cloud services. The stack `podman-host` in the private cloud repository owns the VM, its network, its public address and the bastion. The [host image](../../../platform/kairos/README.md#podman-host) and the [Quadlet provider](../../../specs/quadlet-provider.md) have their own documents.
+`podman-host` is one VM for the containers of cloud services. The stack `podman-host` in the private cloud repository owns the VM, its network, its public address and the bastion. Before the next start, its host image [moves to openSUSE Leap](../../../specs/kairos-exit.md#podman-host). The [Quadlet provider](../../../specs/quadlet-provider.md) has its own document.
 
 The host is currently not deployed. `enabled = false` in the stack removed it from Oracle and kept the code. Set it to `true` to create a new VM with a new public address and a new bastion.
 

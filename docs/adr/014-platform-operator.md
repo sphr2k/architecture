@@ -1,6 +1,6 @@
 # ADR-014 — Reconcile node policies and maintenance through one platform operator
 
-Status: accepted
+Status: accepted. [ADR-020](020-leap-hosts.md) replaces NodeUpdatePolicy and the coordinated maintenance. ImageGuardPolicy and NodeConfigPolicy stay.
 
 Image verification must survive API outages. Coordinated maintenance needs a single writer for disruptive decisions. Neither requires a permanently running CLI or a separate operator per feature.
 

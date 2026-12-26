@@ -1,6 +1,6 @@
 # ADR-007 — Run k3s on Kairos with a local control plane
 
-Status: accepted
+Status: accepted. [ADR-020](020-leap-hosts.md) replaces Kairos with openSUSE Leap. The topology stays.
 
 A Raspberry Pi 4 runs one k3s server with SQLite. It remains a visible Kubernetes node reserved for selected system workloads. The XPS runs the other workloads.
 

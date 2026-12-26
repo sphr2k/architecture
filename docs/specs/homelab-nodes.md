@@ -2,23 +2,35 @@
 
 M1 target for [platformctl](platformctl.md) under [ADR-010](../adr/010-host-bootstrap.md). See the [inventory](homelab-inventory.md) and [released bootstrap procedure](../homelab/bootstrap.md).
 
-The [dedicated edge](homelab-ingress.md#kairos-edge-profile) shares host inventory and OEM reconciliation. It stays outside Kubernetes membership and coordinated cluster releases.
+The [dedicated edge](homelab-ingress.md#kairos-edge-profile) shares the host inventory. It stays outside Kubernetes and keeps its OEM stages until it [moves](kairos-exit.md).
+
+## Managed files
+
+`infrastructure/hosts/{common,<role>,<name>}/files` in the Homelab repository contains the files of a node. The path in the tree is the path on the host, and a later directory replaces files of an earlier one. A `packages` file next to it lists additional packages.
+
+- **Values:** `{{ host.address }}` and similar names insert public facts of the inventory. An unknown name stops the plan.
+- **Private files:** a file that names a secret, such as `{{ k3s.agentToken }}`, is written once with mode 0600. An existing one is compared on the host, never shown and never replaced. The plan reports that it needs a separate rotation.
+- **ImageGuard:** the policy for the first start is written only if none exists. The operator owns it afterwards.
+- **Modes:** an executable file in the repository is executable on the host. NetworkManager connections get mode 0600.
+
+`platform-agent` and k3s come from the images that the cluster manifests pin by digest, checked against the ImageGuard policy. The system-upgrade-controller replaces k3s later. The agent [updates itself](platform-operator.md#agent-updates), and `apply host` renews the fallback on the host.
 
 ## Reconciliation
 
-1. Prepare media from the verified model digest. Emit only public first-boot settings. The operator writes media and verifies physical identity and the SSH fingerprint independently.
-2. Plan checks identity through Rig, role, model, network adapter, persistent mounts, boot mode and managed files. Name every difference and report a required restart. An unreachable or unexpected machine blocks its plan. The comparison requires no secret values.
-3. Apply repeats preflight. Reject changed trust, conflicting host markers, recovery boots and ambiguous storage. Resolve only required private inputs, transfer through stdin and persist root-only. Preserve existing differing private values and report a rotation requirement.
-4. Activate managed common and role OEM files in order, persisting each successful stage atomically. Preserve unmanaged files. Recheck actual state after failure. Retry only outstanding work. A second apply on a converged node makes no changes.
+1. Write the image of openSUSE Leap to the medium and add the configuration from `export media`. It contains no secret. Verify the machine and its SSH fingerprint at the device.
+2. Plan checks name, architecture and version of the operating system. An unreachable or unexpected machine blocks its plan. The comparison requires no secret values.
+3. Apply writes files, installs the programs and starts the services. Missing packages go into a new snapshot as the last step and need a restart. Until then, k3s does not start, because it needs its SELinux rules first.
+4. A second apply on a converged node makes no changes. Files that nobody manages stay.
 
 | Change | Behavior |
 | --- | --- |
-| New control plane | Initialize persistent SQLite and server configuration once. Verify API readiness. CNI may still be pending before cluster bootstrap. |
-| New worker | Verify cluster CA and join with the secure agent token. Confirm expected Node identity, Ready, DNS and cross-node connectivity after CNI is available. |
-| Safe live configuration | Apply only stages with explicit live activation and verify the result. |
-| Changed startup flags, boot-only OEM or network identity | Report restart or reprovisioning requirements. Never implicitly reboot, sever the management connection or claim running convergence from file equality. |
-| Image or version change | Use the [coordinated updater](homelab-updates.md). |
-| Existing name with changed machine identity | Stop. Independently validate the replacement and retire stale membership before reuse. Never auto-accept a new host key. |
+| New control plane | k3s starts only when its database exists, so it can never create an empty cluster by accident. Restore the database first. For a new cluster, start k3s once by hand. |
+| New worker | Join with the secure agent token. Confirm Node identity, Ready, DNS and connectivity across nodes. |
+| Units, SSH, SELinux rules, kernel modules | Active at once |
+| Network, name, module options, systemd settings | Active after a restart of the host, which the plan announces |
+| k3s configuration | The plan reports that k3s keeps its old flags until it is restarted |
+| Operating system or k3s version | [Updates](homelab-updates.md) |
+| Existing name with changed machine identity | Stop. Validate the replacement and retire stale membership before reuse. Never accept a new host key automatically. |
 
 ## Membership boundaries
 
@@ -33,7 +45,7 @@ The host inventory determines node labels. Use `platform.sphr2k.io/role` with
 gateway worker and `platform.sphr2k.io/storage-lvm=true` on hosts with LVM.
 Match capabilities by value. These scheduling hints confer no privileges.
 
-OEM supplies registration labels before GitOps starts. platformctl renders
+The k3s configuration supplies registration labels before GitOps starts. platformctl renders
 partial Node manifests from the same inventory. Argo CD reconciles role
 and capability labels using server-side apply. Set inactive capabilities
 to "false" to override stale registration values. Keep taints and Node
