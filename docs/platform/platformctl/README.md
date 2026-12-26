@@ -22,15 +22,15 @@ Without a name, a command covers all objects of the kind. `-o json` and `-o yaml
 
 ## Hosts
 
-`plan host` compares the OEM stages, private files, volume group, k3s service and update journal with the inventory. Never apply an OEM stage that you have not reviewed, because the boot stage runs as root.
+`plan host` compares the [managed files](../../specs/homelab-nodes.md#managed-files), private files, programs, packages, volume group and services with the Homelab repository.
 
 `apply host` never reboots a machine and never restarts a running k3s service. If a change needs a restart, the plan says so. A private file with another value stays as it is and needs a separate rotation.
 
-For static IPv4 add a `network` mapping with `mac` (the wired adapter), `prefix`, `gateway` and `dns` to the host. It becomes part of the first-boot configuration. `apply host` does not change the network of a running machine.
+The `network` of a host needs `mac` (the wired adapter), `prefix`, `gateway` and `dns`. `apply host` writes changed connections but does not activate them. They apply after a restart of the host.
 
-`describe host` shows the installed and the newest approved release. It verifies the signatures of recent releases for this, which takes several seconds.
+`describe host` shows the running snapshot, the update timer and whether a restart is due.
 
-The [first installation](../../homelab/bootstrap.md) of a machine starts with `platformctl export media NAME --run ID`.
+The [first installation](../../homelab/bootstrap.md) of a machine starts with `platformctl export media NAME`.
 
 ## Cluster
 
@@ -42,14 +42,6 @@ If one of them is lost, `fnox exec -- platformctl apply cluster` creates it agai
 
 See [review and publish](../../homelab/README.md#review-and-publish).
 
-## Approve a Kairos release
+## Updates
 
-Dispatch **Approve Kairos OS update** from protected main when the selected digest is authorized for deployment. Supply the original build commit, run ID and attempt. Select generic for the generic image or rpi4 for the board image. A fresh dispatch creates a new approval sequence, so never dispatch to test connectivity. Check that the registry readback step succeeded. `platformctl describe hosts` then shows the new release as approved.
-
-An approval is separate from installation media and from maintenance.
-
-## Updates on the host
-
-The update commands run on the host itself and belong to platform-agent, as decided in [ADR-016](../../adr/016-host-agent-and-shared-evidence.md). The timers in the image call them. `describe host` shows the window, the installed release and a pending one.
-
-`apply host` starts the update journal of a new host. The agent verifies the build and deployment evidence of the installed image first and refuses if a journal exists. Never delete the journal to repeat this. If an update was interrupted or the machine booted its fallback slot, read the journal of the host before you write anything.
+The nodes [update themselves](../../specs/homelab-updates.md). The edge gets no operating system updates until it [moves](../../specs/kairos-exit.md).

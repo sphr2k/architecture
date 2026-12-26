@@ -4,13 +4,11 @@ Agreed target under [ADR-006](../adr/006-repository-boundaries.md) and [ADR-012]
 
 ## Kairos edge profile
 
-The dedicated edge runs Kairos Core amd64 outside the cluster. OpenTofu owns the VM, networking, reserved address and public launch configuration. Platform builds a separate edge OCI image and boot disk with nftables and WireGuard support. Keep the image free of k3s, cluster credentials, private keys and environment-specific configuration.
+The dedicated edge runs Kairos Core amd64 outside the cluster. OpenTofu owns the VM, networking, reserved address and public launch configuration. Its image contains no k3s, cluster credentials or private keys.
 
-Use the shared [host reconciliation](homelab-nodes.md) in platformctl. Read the edge name, model, image digest, SSH trust, tunnel peers, secret references and maintenance window from the private inventory. Inherit SSH defaults with an edge port override. The pinned SSH host key identifies the machine. OpenTofu checks the OCI instance and its reserved address. Apply common OEM stages followed by edge networking and nftables configuration. Validate new configuration before activation. A second apply must leave the tunnel and forwarding service running without a restart.
+`platformctl plan host` and `apply host` manage its OEM stages. Read the edge name, model, image digest, SSH trust, tunnel peers, secret references and maintenance window from the private inventory. SSH user and port are its own. The pinned SSH host key identifies the machine. OpenTofu checks the OCI instance and its reserved address. Apply edge networking and nftables configuration. Validate new configuration before activation. A second apply must leave the tunnel and forwarding service running without a restart.
 
-The edge follows the configured Kairos minor with its own signed approval, platform revision and local timer. Verify the edge profile and architecture independently of the [cluster release pair](homelab-updates.md). Never wait for the Kubernetes API, cordon a node or request a cluster reboot lease. Check the booted digest, SSH, WireGuard and the forwarding service locally. Probe public TLS separately so a cluster outage cannot trigger an edge rollback.
-
-`platform-edge-update.timer` is the only updater on the edge. Its journal accepts only `platform/kairos-edge` releases with an approval sequence.
+The edge keeps its last Kairos image without updates until it [moves to openSUSE Leap](kairos-exit.md). Never wait for the Kubernetes API, cordon a node or request a cluster reboot lease. Check the booted digest, SSH, WireGuard and the forwarding service locally. Probe public TLS separately so a cluster outage cannot trigger an edge rollback.
 
 ## Transport
 

@@ -26,7 +26,7 @@ A stack is a directory `stacks/<name>`. Everything else follows from the name:
 | Key | Meaning |
 | --- | --- |
 | `components` | Components of the release that the stack rolls out. Default is the one with the stack's name. |
-| `portalConfig` | The MCP Gateway's `portal.yaml`, which lists the components instead. |
+| `portalConfig` | The `portal.yaml` of the stack `lifehub`, which lists the components instead. |
 | `cliConfig` | OpenTofu CLI configuration, such as a provider mirror. |
 | `setup` | What only this stack needs, see [Credentials and preparation](#credentials-and-preparation). |
 

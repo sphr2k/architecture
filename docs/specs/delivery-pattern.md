@@ -56,7 +56,7 @@ One Renovate run in `ci` keeps every repository current.
 
 A new upstream version therefore passes through the product, its release, the pull request in the deployment repository and the rollout without a manual step.
 
-[Kairos hosts](homelab-updates.md) are the exception. Renovate updates the sources of their images. Installing an image needs a separate approval, because the host reboots.
+[The nodes](homelab-updates.md) update their operating system themselves. Renovate proposes new k3s versions, and the owner merges minor ones.
 
 ## Products
 
@@ -67,8 +67,7 @@ A new upstream version therefore passes through the product, its release, the pu
 - **Workers:** `ci` builds every Worker of a repository. Each Worker is described next to its code, in the configuration that `cf build` reads. There is no build script in the product. The delivery stack still owns bindings.
 - **Station index:** the data build in `mcp` publishes a signed release record like any other product, separate from the Workers' release. A stack in `cloud` rolls it out.
 - **Patched providers:** they are products in `platform`, like the [Quadlet provider](quadlet-provider.md). Stacks install them as a versioned provider.
-- **Image builds:** there are two, for different needs. `images.yml` releases several images under one version, also from a private repository. `docker-oci.yml` publishes exactly the archive that was tested, for a single image: the one released together with Workers, and the Kairos images.
-- **Kairos images:** they keep their own signing and approval.
+- **Image builds:** there are two, for different needs. `images.yml` releases several images under one version, also from a private repository. `docker-oci.yml` publishes exactly the archive that was tested, for a single image, the one released together with Workers.
 
 ## Deployments
 

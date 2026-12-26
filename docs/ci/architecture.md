@@ -45,7 +45,7 @@ See [CLI distribution](cli.md) and [ADR-004](adr/004-cli-oci.md). Combined canon
 
 [`updates.yml`](https://github.com/sphr2k/ci/blob/main/.github/workflows/updates.yml) runs Renovate for every repository that its Forge token reaches. It starts hourly, and after every run on `main` of a product or deployment through `announce.yml`. The [delivery pattern](../specs/delivery-pattern.md#updates) says what merges on its own. [`config.json`](https://github.com/sphr2k/ci/blob/main/.github/renovate/config.json) holds the rules for all repositories. A `renovate.json` in a repository adds only what is special there.
 
-GitHub merges an update as soon as `ci / result` passes. A repository without that required check gets the merge in the next run instead. The Kairos workflows in `sphr2k/platform` keep naming commits and are left out.
+GitHub merges an update as soon as `ci / result` passes. A repository without that required check gets the merge in the next run instead.
 
 ## Products
 
@@ -124,9 +124,5 @@ A release builds the images once and stores them without a tag. The task `test:i
 ## Data
 
 `packages.yml` also checks and releases data that is rebuilt on a schedule, such as the station index of `sphr2k/mcp`. `[[data]]` names the artifact and the directory of its pipeline, whose `mise.toml` has the tasks `check` and `build`. Build writes the files to `dist`. The directory needs a lockfile, because the inventory has to name at least one package with a version. The release has no version. Its record has the tag `NAME-main` next to the repository's other records, so a stack can pin and roll it out like a Worker. Pull requests check and build without releasing.
-
-## Kairos
-
-The Kairos workflows are not part of `main` any more. `sphr2k/platform` calls them at commit [`6f17e2d`](https://github.com/sphr2k/ci/tree/6f17e2d88ee73be74aa3d239d5132a1cba8d11ab), which also contains their scripts. Hosts accept only the revisions that their agent knows.
 
 See [stack delivery](stack-cd.md) for how [deploy.yml](https://github.com/sphr2k/ci/blob/main/.github/workflows/deploy.yml) plans and applies OpenTofu stacks, and for its approval boundary.

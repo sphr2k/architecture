@@ -1,6 +1,6 @@
 # ADR-010 — Separate Kairos media from host access and secrets
 
-Status: accepted
+Status: accepted. Since [ADR-020](020-leap-hosts.md), the nodes use the image of openSUSE Leap and managed files instead of our own media and OEM stages. The separation of media, access and secrets stays.
 
 Installation media can circulate for a long time. CI builds media from a verified OCI digest without credentials or private host data. The operator checks that digest against the private inventory and supplies public first-boot configuration separately.
 

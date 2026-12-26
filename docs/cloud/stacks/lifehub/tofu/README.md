@@ -2,7 +2,7 @@
 
 The private backend stores state in R2 with
 S3 object locking. `deploy.yml` leases short-lived state and Cloudflare credentials
-from Forge, and [`../setup.py`](https://github.com/sphr2k/cloud/blob/main/stacks/mcp-gateway/setup.py) adds the Doppler secrets. Plans and applies run only in
+from Forge, and [`../setup.py`](https://github.com/sphr2k/cloud/blob/main/stacks/lifehub/setup.py) adds the Doppler secrets. Plans and applies run only in
 the Gateway pipeline ([`../README.md`](../README.md)).
 
 ## Workers
@@ -34,6 +34,12 @@ the Gateway pipeline ([`../README.md`](../README.md)).
   the apply fails. Re-sync with `cf mcp servers sync <id>`, then read the status
   with `cf mcp servers read <id>`; the next apply then completes the Portal
   mapping.
+
+- **Private servers.** Servers in the homelab are reached through the tunnel in
+  `tofu/tunnel.tf`, apart from the tunnel of the privileged Homelab portal
+  (`stacks/homelab-mcp`). A new one needs a hostname route there, an entry with
+  `cloudflare.server.secure_web_gateway: true`, and an egress rule for
+  `lifehub-tunnel` in sphr2k/homelab.
 
 Each server entry in `config/portal.yaml` is also its Portal upstream. OpenTofu
 derives it:
