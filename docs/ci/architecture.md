@@ -4,11 +4,15 @@
 
 GitHub-hosted Actions and GHCR are the initial execution and artifact platform. The shared core owns immutable artifact identities, evidence generation, verification and release policy. Language adapters own compilation, native tests, lint, dependency analysis and package-specific build inputs. Go uses mise locally, native Go, gotestsum, golangci-lint and ko. The Worker profile uses mise, Bun, `cf` and Vitest. A general Node adapter does not exist.
 
-The locked `@actions/attest` toolkit generates signed evidence with GitHub
-OIDC. ORAS publishes and discovers GHCR referrers. GitHub CLI verifies the
-bundles before local policy evaluates the claims. Syft generates SPDX 2.3
-inventories. GoReleaser packages CLI archives.
-See [ADR-002](adr/002-evidence.md) and [ADR-004](adr/004-cli-oci.md).
+[`cictl`](https://github.com/sphr2k/ci/tree/main/cmd/cictl) contains every decision and every step that is not a pinned upstream action ([ADR-019](../adr/019-cictl.md)). It plans a run, builds and tests artifacts, signs with GitHub OIDC, verifies evidence, releases and rolls out. Syft generates SPDX 2.3 inventories. See [ADR-002](adr/002-evidence.md) and [ADR-004](adr/004-cli-oci.md).
+
+A job uses the `cictl` of exactly the commit that its workflow runs from. [`cictl.yml`](https://github.com/sphr2k/ci/blob/main/.github/workflows/cictl.yml) publishes and signs a binary for every commit on `main`. Until it exists, or if its signature does not fit, the job builds it.
+
+Most commands also run on a workstation. `cictl` without arguments lists them. This plans a run from recorded inputs, without credentials:
+
+```sh
+go run ./cmd/cictl plan --repo ../platform --event-file fixtures/push.json --inventory fixtures/releases.json
+```
 
 ## Workflow API
 
@@ -35,7 +39,7 @@ Reference implementation is experimental. Stable promotion and full contract con
 
 ## Native CLI profile
 
-See [CLI distribution](cli.md) and [ADR-004](adr/004-cli-oci.md). Go CLI uses GoReleaser, ORAS and shared evidence policy; combined canonical packaging remains separately gated.
+See [CLI distribution](cli.md) and [ADR-004](adr/004-cli-oci.md). Combined canonical packaging remains separately gated.
 
 ## Updates
 
@@ -45,7 +49,7 @@ GitHub merges an update as soon as `ci / result` passes. A repository without th
 
 ## Products
 
-[`product.yml`](https://github.com/sphr2k/ci/blob/main/.github/workflows/product.yml) is the one entry. It decides from the repository's files what to run:
+[`product.yml`](https://github.com/sphr2k/ci/blob/main/.github/workflows/product.yml) is the one entry. Its first job runs `cictl plan`, which decides for the whole repository what to check, build and release, and says why in the log. The other jobs follow that plan. It starts from the repository's files:
 
 | Found | Runs |
 | --- | --- |
@@ -76,11 +80,11 @@ name = "app-index"
 directory = "pipelines/index"
 ```
 
-Unknown keys fail the run. A pull request runs only the Go products and data builds it touches. The job `result` passes if everything that had to run passed, and is the required check of every repository. Products also require the job `title`. It checks the pull request title, which sets the version. It has its own caller, `title.yml`, next to `ci.yml`: GitHub looks for a required check only in the newest run of a workflow file, so an edit must not start `ci.yml`. Changing only the base branch does not build again, the next commit does.
+Unknown keys fail the run. A pull request runs only the products it touches, see [Go products](#go-products). A run on `main` checks and builds only what it releases, because the pull request has already been checked. A product that cannot be planned fails the run, but does not stop the others. The job `result` passes if everything that had to run passed, and is the required check of every repository. Products also require the job `title`. It checks the pull request title, which sets the version. It has its own caller, `title.yml`, next to `ci.yml`: GitHub looks for a required check only in the newest run of a workflow file, so an edit must not start `ci.yml`. Changing only the base branch does not build again, the next commit does.
 
 ## Go products
 
-`go.yml` checks and releases one product per call. It plans the version, checks the module, builds, and passes the results to the finalizer. `product.toml` names what it ships:
+`go.yml` checks and releases one product per call. Building starts beside the check of the module. Nothing is published or signed before the check has passed. `product.toml` names what it ships:
 
 ```toml
 [[go]]
@@ -94,63 +98,35 @@ images = ["./cmd/platform-operator", "./cmd/platform-agent"]
 - **OpenTofu provider:** `provider` takes the provider type, such as `quadlet`, and is a product of its own. The module is a builder: `-check` runs all tests, `-version X.Y.Z -output FILE` builds the provider for `GOOS` and `GOARCH`. The package `ghcr.io/OWNER/REPO/terraform-provider-NAME` has the tag `X.Y.Z`, because OpenTofu accepts no leading `v`. Consumers install it with [`oci_mirror`](../specs/quadlet-provider.md#delivery).
 - **Names:** a single target is named after its product or repository. Several targets are named after their package directories.
 - **Shipped paths:** the whole module except tests, Markdown, `docs`, `hack`, `.github` and tool versions. `not-shipped` lists further exceptions.
-- **Several targets** share one signed module check. Pull requests check and build only what they affect.
+- **Module check:** all targets share it. A release signs that it has passed, and the workflows that build the targets publish nothing without this receipt.
+- **Pull requests** select by module: documentation runs nothing, tests run the check, everything else in the module also builds the CLI or the provider. Images are not built, because the check compiles their code. A change to `product.toml`, `.github`, `mise.toml` or `mise.lock` at the root concerns every product.
 - **Signatures** come from the called workflows `go-oci.yml`, `go-cli.yml`, `go-tofu-provider.yml` and `release-finalize.yml`, not from `go.yml`.
 
 The [release contract](coordinated-release.md) describes versions, records and retries.
 
 ## Cloudflare Workers
 
-`worker.yml` checks and releases all Workers of a repository as one version. The steps are plan, check, policy, [package build](continuous-release.md#original-package-builds), qualification, promotion and version. Pull requests run `mise run check` and build every Worker with a read-only token. On an unprotected `main` the workflow fails.
+`packages.yml` checks and releases all Workers of a repository as one version. Pull requests run `mise run check` and build every Worker with a read-only token. A release builds the packages in a job without rights, signs them in another and then moves the channel `main` to the new [record](continuous-release.md). On an unprotected `main` the run fails.
 
 - **Workers:** every directory with a tracked `cloudflare.config.ts` is a Worker and has the name of its directory. A Worker at the root has the name of the repository. The configuration must give the same name.
 - **Build:** `bun install --frozen-lockfile` and `cf build` in the Worker's directory, with the tools from the caller's `mise.toml`. Each Worker therefore has its own `package.json` and lockfile. `cf build` uses Vite if the Worker depends on `@cloudflare/vite-plugin`, otherwise Wrangler. Wrangler also builds Python Workers and Workers with a container. A step before the build belongs in `build.command` of `wrangler.config.ts`.
 - **Package:** modules, the complete module list and optional static assets, without source maps and bindings. An export names its container, but the image is not in the package. Build Output `v0` and `v1` are accepted.
-- **Image:** `[image]` adds one linux/amd64 image to the same release. Pull requests build and smoke-test it.
-- **Policy:** derived from the caller repository, its packages and image, and `job.workflow_sha`. Promotion also authenticates the previous release, so the ci revision that qualified it is accepted as a qualifier if it is on protected `main` of `sphr2k/ci`. It is never accepted as a builder.
-- **Version:** a merge that changes `shipped-paths` releases a SemVer version, any other merge releases nothing. `.github` is not a shipped path, so a change to the workflow releases nothing by itself. After promotion, `version` adds the tag `vX.Y.Z` to the qualified record and creates the Git tag and an immutable GitHub release. Nothing is rebuilt. The next run completes an interrupted release at its own commit. It finds the record through the commit's `sha-` tag and verifies its qualification again.
-- **Interrupted release:** if only `version` failed, use "Re-run failed jobs". Re-running all jobs builds a second record and collides with the commit's `sha-` tag. A completed release contains only its original commit, later changes follow with the next run.
+- **Image:** `[image]` adds one linux/amd64 image to the same release. Its Bake file has the target `image`. The image is started without network and write access before it is released. It names neither version nor commit, and the layers of earlier builds are kept under the tag `layers`, so an unchanged image keeps its digest and is not rolled out again.
+- **Version:** a merge that changes shipped files releases a SemVer version, any other merge releases nothing. After the channel has moved, the record also gets the tag `vX.Y.Z`, and the Git tag and an immutable GitHub release follow. Nothing is rebuilt.
+- **Interrupted release:** the next run completes it with the original artifacts, also with "Re-run all jobs". It finds the record through the commit's `sha-` tag and verifies it again.
 
 ## Images
 
-`images.yml` checks, builds and releases all images of `docker-bake.hcl` under one version. The Bake file gives every image its platforms and its tags with the variable `VERSION`, which is `dev` on a pull request. The task `test:images` tests them before anything is published. Building may run on the repository's own runner and emulates arm64. A separate job on GitHub's runner then signs the provenance of every image and a [release record](coordinated-release.md) that names all of them, at `REPO-release:vX.Y.Z`. The GitHub release comes last.
+`images.yml` checks, builds and releases all images of `docker-bake.hcl` under one version. The Bake file gives every image its platforms and exactly one tag with the variable `VERSION`, which is `dev` on a pull request. Building may run on the repository's own runner and emulates arm64.
+
+A release builds the images once and stores them without a tag. The task `test:images` then tests the pulled images, without a login to the registry. If a test fails, nobody follows what was stored. A separate job on GitHub's runner signs the provenance of every image and a [release record](coordinated-release.md) that names all of them, at `REPO-release:vX.Y.Z`. The version tags and the GitHub release come last.
 
 ## Data
 
-`data.yml` checks and releases data that is rebuilt on a schedule, such as the station index of `sphr2k/mcp`. `[[data]]` names the artifact and the directory of its pipeline, whose `mise.toml` has the tasks `check` and `build`. Build writes the files to `dist`. The release has no version. Its record has the tag `NAME-main` next to the repository's other records, so a stack can pin and roll it out like a Worker. Pull requests check and build without releasing.
+`packages.yml` also checks and releases data that is rebuilt on a schedule, such as the station index of `sphr2k/mcp`. `[[data]]` names the artifact and the directory of its pipeline, whose `mise.toml` has the tasks `check` and `build`. Build writes the files to `dist`. The directory needs a lockfile, because the inventory has to name at least one package with a version. The release has no version. Its record has the tag `NAME-main` next to the repository's other records, so a stack can pin and roll it out like a Worker. Pull requests check and build without releasing.
 
-## Dockerfile OCI candidates
+## Kairos
 
-Call `.github/workflows/docker-oci.yml` at a reviewed commit with a Bake
-target for linux/amd64 and linux/arm64. The caller owns the Dockerfile and
-Bake definition. Pull requests build and smoke-test both entrypoints with a
-read-only repository token. A separate public main-branch job publishes the
-tested OCI archive to GHCR under a run-specific candidate tag and checks the
-registry digest. BuildKit provenance accompanies the index. This candidate
-workflow does not grant production promotion or implement the Go release
-evidence contract.
-
-### Kairos media builder
-
-`scripts/kairos-media.sh IMAGE@DIGEST FORMAT ARCH SIZE_MB NEW_OUTPUT_DIR` is the
-builder behind platform-kairos-media and works for local experiments. Local callers must verify release evidence
-separately. Linux Docker with privileged loop-device access is needed for QCOW2;
-the host needs qemu-img, jq and OpenSSL (plus xorriso for ISO). QCOW2 uses UEFI
-and pre-populates active/passive state (`disk.boot_active=true`), retaining
-recovery and upgrade headroom. It emits `artifact.json`, `OCI_IMAGE` and
-`SHA256SUMS` alongside the disk. Failed output directories must not be reused.
-Artifacts expire after seven days; OCI upload/import belongs to the consumer.
-A successful media build is not a cloud-boot claim or an additional consumer
-image promotion gate. Disk size must accommodate the selected image and slots;
-AuroraBoot can reject insufficient space even within the input bounds.
+The Kairos workflows are not part of `main` any more. `sphr2k/platform` calls them at commit [`6f17e2d`](https://github.com/sphr2k/ci/tree/6f17e2d88ee73be74aa3d239d5132a1cba8d11ab), which also contains their scripts. Hosts accept only the revisions that their agent knows.
 
 See [stack delivery](stack-cd.md) for how [deploy.yml](https://github.com/sphr2k/ci/blob/main/.github/workflows/deploy.yml) plans and applies OpenTofu stacks, and for its approval boundary.
-
-### Platform host installation media
-
-The on-demand platform-kairos-media workflow accepts only the protected
-platform caller. It takes the variant and the commit, finds the image of that
-build and verifies its provenance before running AuroraBoot.
-Generic amd64 yields a BIOS/UEFI ISO. The Pi 4 variant yields an arm64 RAW
-disk with firmware and U-Boot. Both include OCI_IMAGE and SHA256SUMS in the
-artifact. No host configuration is supplied.

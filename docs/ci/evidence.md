@@ -13,21 +13,22 @@ release qualification to immutable subjects.
 | in-toto test result (https://in-toto.io/attestation/test-result/v0.1) | complete qualification | platform-specific runtime test |
 
 The `ghcr-v1` profile authenticates each digest with signed attestations.
-Use the locked `@actions/attest` 3.2.0 toolkit, ORAS 1.4.0 and GitHub CLI
-2.106.1. Publish with GitHub Sigstore and `skipWrite: true`. Fetch the actual
-registry bundles before accepting a subject. SBOMs must describe exact final images; do not silently scan only the default architecture. Index inventory records all child manifest digests, platforms and links to child evidence; it is not itself a full filesystem inventory. No fabricated materials or claims of binary reuse. Source provenance records source revision, trusted build workflow and run; if additional base/toolchain inputs are necessary and unavailable in GitHub-generated provenance, provide independently verified supplementary evidence rather than changing signed claims.
+`cictl attest` signs with GitHub's Sigstore instance and writes to no public log.
+It fetches the bundles from the registry again before it accepts a subject. SBOMs must describe exact final images; do not silently scan only the default architecture. Index inventory records all child manifest digests, platforms and links to child evidence; it is not itself a full filesystem inventory. No fabricated materials or claims of binary reuse. Source provenance records source revision, trusted build workflow and run; if additional base/toolchain inputs are necessary and unavailable in GitHub-generated provenance, provide independently verified supplementary evidence rather than changing signed claims.
 
 Test result uses standard in-toto v0.1 with result PASSED, configuration ResourceDescriptor containing source commit and workflow/test configuration, run URL, passedTests, warnedTests and failedTests. A source suite is a source test, not a runtime test. Qualification for an image binds exact image digest and the source commit actually built. Index qualification requires all expected child digests and each required test result. Runtime smoke runs the immutable platform image on an appropriate runner (native preferred, explicit emulation only if policy permits). No result may be inferred from mere job presence, skipped or soft-failed jobs. Test names are policy-defined; individual suite names must match actual execution. Reports may be preserved as workflow artifacts, but are not substitute for signed evidence.
 
 ## Verification and release
 
-Independently enumerate the index and verify exactly the required platforms and subject digests. Verify the GitHub OIDC issuer and workflow identity: the certificate names the shared workflow at `refs/heads/main` or at a commit, and as signer digest always the commit that ran. That commit has to be the one the record claims; verify each GitHub attestation using gh attestation verify with source repo, commit/ref, signer workflow/revision, hosted-runner policy and exact predicate URI. Validate verified payloads (not unverified JSON): source and invocation, required tests, no warnings/failures, inventory consistency and SBOM policy. Select evidence for the current run and attempt using the invocation URI in the verified signing certificate. A reproducible digest can have evidence from earlier attempts. The required predicates use only evidence signed for the current attempt. Check the SLSA payload against the verified source, caller workflow, signer and invocation claims. Reject missing, mismatched, conflicting or unsupported evidence for the current attempt. Before reservation, use "Re-run all jobs" to keep source and build evidence on one attempt. Installer recovery after publication follows the separate policy below. Fail closed on registry/network errors, with bounded retries only. Promote immutable digest with crane only after complete verification; verify tag resolution afterwards. Document public vs private package access and downstream verification.
+Independently enumerate the index and verify exactly the required platforms and subject digests. Verify the GitHub OIDC issuer and workflow identity: the certificate names the shared workflow at `refs/heads/main` or at a commit, and as signer digest always the commit that ran. That commit has to be the one the record claims; verify each attestation with source repo, commit/ref, signer workflow/revision, hosted-runner policy and exact predicate URI. The Go module [`github.com/sphr2k/ci/evidence`](https://github.com/sphr2k/ci/tree/main/evidence) does this for CI and for hosts. Validate verified payloads (not unverified JSON): source and invocation, required tests, no warnings/failures, inventory consistency and SBOM policy. Select evidence for the current run and attempt using the invocation URI in the verified signing certificate. A reproducible digest can have evidence from earlier attempts. The required predicates use only evidence signed for the current attempt. Check the SLSA payload against the verified source, caller workflow, signer and invocation claims. Reject missing, mismatched, conflicting or unsupported evidence for the current attempt. Before reservation, use "Re-run all jobs" to keep source and build evidence on one attempt. Installer recovery after publication follows the separate policy below. Fail closed on registry/network errors, with bounded retries only. Tag an immutable digest only after complete verification; verify tag resolution afterwards. Document public vs private package access and downstream verification.
 
 The reference workflow is not a production release contract implementation until all required gates pass. No stable tags until that acceptance is recorded.
 
-OCI verification reads Sigstore v0.3 bundles once per immutable subject through registry referrer discovery. It checks the raw manifest and bundle-layer digests and verifies each required predicate with GitHub CLI against the same manifest and one fresh set of Sigstore trust roots. The finalizer checks CLI archive provenance against the digest-verified bytes retrieved from OCI.
+OCI verification reads Sigstore v0.3 bundles once per immutable subject through registry referrer discovery. It checks the raw manifest and bundle-layer digests and verifies each required predicate against the same manifest and one fresh set of Sigstore trust roots. The finalizer checks CLI archive provenance against the digest-verified bytes retrieved from OCI.
 
 ## Platform Kairos build provenance
+
+These workflows exist only at the commit that `sphr2k/platform` names, see [Kairos](architecture.md#kairos).
 
 `platform-kairos-build.yml` builds the Kairos images that a change affects, each
 through `platform-kairos-release.yml` with a fixed target, image name and
@@ -48,10 +49,10 @@ approval, a boot test, an SBOM, or evidence that a consumer has verified it.
 
 ## Go source checks
 
-Race tests and static analysis execute on each run.
-The isolated protected-main release job signs the run, attempt, source SHA and
-module directory as `go-source-check.txt` only after all three pass. Builders
-verify that exact file through GHCR before signing artifacts. PRs never publish
+The product's own `mise run check` runs for every pull request that touches its module and for every release.
+An isolated job on protected main then signs the run, attempt, source SHA and
+module directory as `go-source-check.txt`. Builders
+verify that exact file through GHCR before publishing or signing artifacts. PRs never publish
 source proofs or gain package write permission for cross-run reuse.
 This source proof is separate from OCI artifact and release provenance.
 
@@ -64,8 +65,7 @@ Historical pins can publish GitHub assets and dual-publish a Cosign-signed
 OCI record. Preserve the original verification requirements for those records.
 Finish any outstanding drafts with their original pins before switching.
 
-The current coordinated finalizer requires `oci-only`, `oci-record` and
-`registry-only-record` together. It verifies every archive, signs the staged
+The finalizer verifies every artifact, signs the staged
 record before draft creation and checks the original invocation on recovery.
 It verifies both product tags before promoting the single-layer record at
 `ghcr.io/<owner>/<product>-release:<version>`. It publishes no assets and removes
@@ -107,9 +107,9 @@ For restricted packages authenticate ORAS with read access to each artifact,
 record and evidence package. Check package visibility independently of repository
 visibility. Do not expose private packages to fix an access failure.
 
-Refresh roots through GitHub CLI before verification. Test both a historical
-Rekor fixture and a timestamped GitHub fixture with `scripts/check-trust.py`
-before rotating tool pins. Reject missing or corrupted proofs under either
+The trust roots are refreshed before verification. The tests of the `evidence`
+module cover historical Rekor evidence and timestamped GitHub evidence, valid and
+tampered. Reject missing or corrupted proofs under either
 policy. If refresh, signing or discovery fails, stop promotion and restore
 access or service first. Rerun all jobs for a fresh attempt before reservation.
 After reservation verify the original signed stage. Never mix invocations or
