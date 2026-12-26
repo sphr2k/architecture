@@ -15,7 +15,7 @@ Embed the schema with `go:embed`. Local plan, apply, rendering and CI use the sa
 | Path | Contract |
 | --- | --- |
 | `platform.os` | Distribution `leap` and the quoted version, which must match the running hosts. |
-| `platform.kubernetes` | Distribution `k3s`. The version is in the plans of the system-upgrade-controller. |
+| `platform.kubernetes` | Distribution `k3s` and the quoted major.minor version that charts are rendered for. The exact version is in the plans of the system-upgrade-controller. |
 | `platform.updates` | Explicit boolean enabled. maintenanceWindow requires an IANA timezone and controlPlane and worker starts in local HH:MM. Each lasts one hour. Worker starts at least one hour later on the same day. |
 | `cluster` | Nonempty name, context and apiServerHost. For M1 the API host is the control-plane LAN address on port 6443. |
 | `cluster.gitops` | HTTPS repository URL, revision and credentials reference for the repository GitHub App. |
