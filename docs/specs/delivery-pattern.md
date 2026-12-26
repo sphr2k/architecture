@@ -29,7 +29,7 @@ A private repository uses its own runners and is otherwise treated the same. Onl
 | --- | --- |
 | `cictl` and Go packages in `ci` | Selection, versioning, qualification, publication, recovery and rollout decisions, also available locally |
 | `github.com/sphr2k/ci/evidence` | Verification shared with Platform. Each caller enforces its own policy. |
-| Composite action in `ci` | One reusable step, such as `actions/forge` |
+| Composite action in `ci` | One reusable step, such as `actions/cictl` |
 | Reusable workflow in `ci` | Whole jobs with runner, permissions and signing identity |
 | Caller | Triggers, permissions, `uses:` and the inputs that differ from the default |
 

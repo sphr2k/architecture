@@ -92,10 +92,11 @@ Rollout needs a stack in `sphr2k/cloud`, see [Stacks](../cloud/delivery/README.m
 
 Jobs of a private repository run on the runners in its variables `RUNNER_SMALL` to `RUNNER_XLARGE`. Only signing always runs on GitHub's runners.
 
-[`ci_runner.py`](https://github.com/sphr2k/ci/blob/main/scripts/ci_runner.py) selects the runner provider without a commit. The first `use` adds a repository with `--repo NAME`:
+`cictl runner` shows and selects the runner provider without a commit, and restarts runs that still wait for another one. The first `use` adds a repository with `--repo NAME`:
 
 ```sh
-scripts/ci_runner.py use runcloud --repo NAME
+go run ./cmd/cictl runner status
+go run ./cmd/cictl runner use --repo NAME runcloud
 ```
 
 It sets `RUNNER_SMALL` to `RUNNER_XLARGE`, and `RUNNER_PROVIDER` for steps that only work with one provider.
