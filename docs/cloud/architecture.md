@@ -16,4 +16,4 @@ A repository can write its own packages with its job token. A consumer can read 
 
 Qualification verifies components before signing the record. Promotion and the consumer verify the record under their own policy, including main ancestry. Fetch verifies manifest and layer digests. Check the serving revision after rollout. A passing plan alone cannot confirm live state.
 
-See [shared decisions](../adr/README.md), [delivery modules](delivery/README.md) and [stack operations](stacks/mcp-gateway/README.md).
+See [shared decisions](../adr/README.md), [delivery modules](delivery/README.md) and [stack operations](stacks/lifehub/README.md).
