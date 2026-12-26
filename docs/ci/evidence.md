@@ -29,10 +29,10 @@ OCI verification reads Sigstore v0.3 bundles once per immutable subject through 
 
 ## Platform Kairos build provenance
 
-`platform-kairos-release.yml` builds the platform-owned generic or Raspberry Pi
-candidate with a fixed target, image name and platform list. On protected main
-it signs and independently reads back provenance for the exact published digest.
-It returns a digest only after verification. This provenance is not deployment
+`platform-kairos-build.yml` builds the Kairos images that a change affects, each
+through `platform-kairos-release.yml` with a fixed target, image name and
+platform list. On protected main it signs and independently reads back
+provenance for the exact published digest. This provenance is not deployment
 approval, a boot test, an SBOM, or evidence that a consumer has verified it.
 
 ## Upstream contracts
@@ -127,20 +127,24 @@ Timestamp or readback failure stops the job. There is no public-log fallback.
 GitHub TSA avoids publishing private metadata to Rekor and gives up the
 independent public log. Keep the GHCR subject and its referrers together.
 
-Rotate the build, approval and media workflows as a set. Authorize the new
-revision in consumers before any new approval. Retain the previous pins for
-already approved images. Rolling back the caller pins does not authorize an
-image or lower the locally recorded approval sequence.
+A build and its approval must come from the same revision of `sphr2k/ci`. Hosts
+accept only the revisions and the build workflow that their agent knows. Roll
+out an agent that knows the old and the new ones before you move the pin or
+rename the workflow. Rotate the build, approval and media workflows as a set.
+Rolling back the caller pins does not authorize an image or lower the locally
+recorded approval sequence.
 
 ## Platform Kairos approval v1
 
 The predicate type is `https://github.com/sphr2k/ci/blob/main/docs/evidence.md#platform-kairos-approval-v1`.
-Only a first-attempt owner dispatch on protected platform main may approve a
-candidate. The immutable subject must match both the build and approval.
+Only a first-attempt owner dispatch on protected platform main may approve. It
+names the commit, and the workflow approves every image built from it. The
+immutable subject must match both the build and approval.
 Verify their distinct pinned reusable workflows independently. Match the
 approval's string fields `source`, `run` and `attempt` against build provenance,
 `variant` against the selected image, and `approvalRun` against the signing
-run URL. Require channel `k3s` and an integer `sequence` greater than the last
-accepted approval for the host. Sequence is the caller workflow run number.
+run URL. Require channel `k3s`, or the variant's name for hosts outside the
+cluster, and an integer `sequence` greater than the last accepted approval for
+the host. Sequence is the caller workflow run number.
 A new approval needs a fresh dispatch. Host maintenance and recovery gates
 remain local. An approval does not initiate a reboot.

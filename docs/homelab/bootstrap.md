@@ -5,7 +5,7 @@ Run from the private Homelab checkout. Use names and addresses from the [invento
 ## Prepare media and first access
 
 1. Exclude static LAN addresses from DHCP. Match the physical LAN MAC to the inventory before rendering. The XPS uses the dock adapter. The seed binds both early boot stages to that adapter. The control-plane address must appear in the API certificate SAN.
-2. Run `kairos-media.yml` on platform main for the verified digest in `hosts.<name>.image`. Verify build provenance and select the correct hardware model.
+2. Run `kairos-media.yml` on platform main for the hardware model and the commit that built `hosts.<name>.image`.
 3. Export the media of this run. The command checks the image digest and the checksums against the inventory and adds the first-boot configuration `10-platform.yaml`. It contains an administrative public key. Protect its integrity.
 
 ```sh
