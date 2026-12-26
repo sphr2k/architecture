@@ -68,6 +68,26 @@ Every plan verifies the pinned release and passes its components as `var.worker_
 
 Raise the minimum when an older revision has a security-relevant defect. Releases made by older revisions can then no longer be rolled out, also not for a rollback.
 
+## Rollout
+
+`cictl deploy` brings one component live. OpenTofu starts it from a `terraform_data` that is replaced with the release. The variable `DEPLOYMENT` holds the configuration as JSON, because it can contain secrets:
+
+```json
+{"reference": "ghcr.io/example/app/api@sha256:…", "worker": {"account": "…", "name": "api", "id": "…", "bindings": [], "health": {"url": "https://api.example/health"}}}
+```
+
+`reference` is a component of the verified release. Next to it is exactly one target, which decides how the component goes live:
+
+| Target | What happens |
+| --- | --- |
+| `worker` | Uploads a version of a Cloudflare Worker with its assets and container and sends all traffic to it. If the health check fails, the previous version and container return and the apply fails. |
+| `bucket` | Writes a data package to its own directory in S3-compatible storage and then switches `current.json` to it. An unchanged version uploads nothing. |
+| `portalServer` | Makes a Cloudflare MCP Portal read the tools of a server again. It has no `reference`. |
+
+A new kind of target becomes a new key in [`internal/deploy`](https://github.com/sphr2k/ci/tree/main/internal/deploy), which also documents the fields. What is special about one service, such as its health check, stays in the configuration of the deployment repository. A deployment repository has no rollout scripts.
+
+The health check is one request with the expected status, JSON fields or MCP tools. Headers name the variables with their values.
+
 ## Trust and isolation
 
 - **Callers:** Forge accepts the workflow only at `main` of `sphr2k/ci` and only from the callers in its policy. A stack's job runs on the runner in the caller's variable `RUNNER_SMALL` and accepts only existing stacks.
