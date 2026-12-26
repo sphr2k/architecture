@@ -27,7 +27,8 @@ A private repository uses its own runners and is otherwise treated the same. Onl
 
 | Layer | Contains |
 | --- | --- |
-| Python script in `ci` | Logic. It also runs locally. |
+| `cictl` and Go packages in `ci` | Selection, versioning, qualification, publication, recovery and rollout decisions, also available locally |
+| `github.com/sphr2k/ci/evidence` | Verification shared with Platform. Each caller enforces its own policy. |
 | Composite action in `ci` | One reusable step, such as `actions/forge` |
 | Reusable workflow in `ci` | Whole jobs with runner, permissions and signing identity |
 | Caller | Triggers, permissions, `uses:` and the inputs that differ from the default |
@@ -35,6 +36,8 @@ A private repository uses its own runners and is otherwise treated the same. Onl
 Callers use `sphr2k/ci` at `@main`, see [ADR-017](../adr/017-trust-protected-main.md).
 
 Actions run with the caller's identity. Whatever signs or holds rights in Forge is therefore a reusable workflow. Workflow files contain no logic of their own.
+
+Under [ADR-019](../adr/019-cictl.md), the workflow uses `cictl` from its own revision. `cictl plan` computes one repository plan with per-product checks, targets, versions, actions and reasons. The same checkout, base, head, event and release inventory must give the same decisions offline. Supply fixture inputs without Docker or live grants. A local plan cannot authorize a release. Refresh authoritative inputs before publishing.
 
 `mise run check` is the only interface for project-specific checks, in every repository and language.
 
@@ -60,7 +63,7 @@ A new upstream version therefore passes through the product, its release, the pu
 - **Build:** only this step differs between products: images from a Bake file, Go targets, Workers or data. What the repository contains decides, where possible.
 - **Versions:** a merge that changes the product releases one SemVer version for everything in it. The pull request titles set the version.
 - **Record:** every release has one signed record in the same format and announces itself.
-- **Exceptions:** data that is rebuilt on a schedule is identified by digest. `sphr2k/ci` has no versions, its consumers use `main`.
+- **Exceptions:** data that is rebuilt on a schedule is identified by digest. Workflows in `sphr2k/ci` follow `main`. The shared evidence module has independent `evidence/vX.Y.Z` tags.
 - **Workers:** `ci` builds every Worker of a repository. Each Worker is described next to its code, in the configuration that `cf build` reads. There is no build script in the product. The delivery stack still owns bindings.
 - **Station index:** the data build in `mcp` publishes a signed release record like any other product, separate from the Workers' release. A stack in `cloud` rolls it out.
 - **Patched providers:** they are products in `platform`, like the [Quadlet provider](quadlet-provider.md). Stacks install them as a versioned provider.
@@ -71,7 +74,7 @@ A new upstream version therefore passes through the product, its release, the pu
 
 1. A pull request shows the plan. It gets read access only.
 2. The merge applies exactly what was planned.
-3. The run waits until the target is healthy and then starts the update run again.
+3. The run records the rollout result for the deployed revision and then requests an update run. Record a failed notification separately and retry it without reapplying. The update gate uses the rollout result.
 4. If the target does not become healthy, the run puts the previous state back and fails.
 
 A rollback does not revert what a new version did to its data. Migrations of a database or a Durable Object stay, for example in Flareding and AIOStreams.
@@ -85,7 +88,7 @@ An update that merges on its own may only replace release markers. If its plan c
 - Every stack runs as its own job. Directory, state and setup follow from its name. The rules for [plans, approval and deletions](../ci/stack-cd.md) do not change.
 - Major versions of the OpenTofu providers wait for the owner.
 - Renovate moves the pinned release of a stack like any other version. If its components do not match the stack, the plan fails and the pull request stays open.
-- A stack may keep its own setup script. The Gateway does, for its selection of secrets.
+- A stack declares setup inputs and mappings. If selection requires code, the stack supplies Go logic that returns names only. The shared [Forge client](forge-access.md#client) resolves and masks values. Stack code must not import files from the CI checkout.
 - Every stack deploys its Workers through the Worker module in `cloud`, the Gateway included.
 - If the health check of a new Worker version fails, the version before it serves again, together with its container image. The release does not count as rolled out: the next apply of the stack delivers it again. The first version of a Worker has nothing to go back to.
 - Everything else in a stack has no rollback. A failed apply needs a normal change.

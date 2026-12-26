@@ -40,4 +40,6 @@ The command line changes in one release without aliases. Callers in `homelab` an
 
 `observe l7` ends. It relied on a job that turned Argo CD synchronization back on after a crash, and that job no longer exists. Recording a restore proof ends because the inventory sets `setupWithoutRestore`.
 
+[ADR-019](019-cictl.md) assigns delivery to a separate Go CLI. Workflow use of `platformctl` follows the same object and verb model as interactive use.
+
 See the [specification](../specs/platformctl.md).

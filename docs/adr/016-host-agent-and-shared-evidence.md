@@ -21,13 +21,13 @@ Where a program runs decides what it contains.
 
 The agent is one binary with several modes. The hook needs no running daemon, so the Podman host runs none.
 
-**One evidence package.** All programs fetch and verify evidence through one Go package.
+**One evidence package.** Platform programs and CI share the versioned Go module `github.com/sphr2k/ci/evidence` under [ADR-019](019-cictl.md). The module returns verified claims. Each caller owns its policy.
 
 1. oras-go resolves tags and fetches manifests and referrers.
 2. cosign verifies signatures and attestations and returns the verified claims: signer workflow and revision, runner environment, source commit and ref, run invocation and predicate.
 3. Callers apply their own rules to these claims. ImageGuard policy and Kairos approval stay separate rule sets with their current strictness.
 
-No program starts `gh`, `oras` or `cosign`. Signatures in the older cosign tag format use the registry client that cosign brings along. Everything else uses oras-go. Failures carry a stable reason, such as a missing signature, wrong signer or unavailable registry.
+The shared verifier does not start `gh`, `oras` or `cosign`. Signatures in the older cosign tag format use the registry client that cosign brings along. Everything else uses oras-go. Failures carry a stable reason, such as a missing signature, wrong signer or unavailable registry.
 
 **ImageGuard without Kubernetes.** The core owns neutral policy types. `ImageGuardPolicy` converts into them. The compiled policy file on the host is the interface, with one writer per host: the operator on k3s, the OpenTofu provider elsewhere. An image resolver maps a container ID to repository and digest, with one adapter each for containerd and Podman. containerd receives the hook through NRI. Podman loads it from `hooks.d`, which also covers containers started by hand.
 
@@ -48,4 +48,4 @@ The Podman adapter reads Podman's storage files because `podman inspect` hangs i
 
 The provider reaches the host through OCI Bastion, a managed tunnel, so SSH is not reachable from the internet. See the [provider specification](../specs/quadlet-provider.md).
 
-This amends [ADR-008](008-platformctl.md): platformctl remains the one CLI for operators and workflows, but host execution belongs to the agent and OpenTofu uses its own provider. Update rules in [ADR-011](011-kairos-updates.md) remain in force.
+This amends [ADR-008](008-platformctl.md). Host execution belongs to the agent and OpenTofu uses its own provider. Under [ADR-019](019-cictl.md), `platformctl` owns operator tasks and `cictl` owns delivery logic. Update rules in [ADR-011](011-kairos-updates.md) remain in force.
