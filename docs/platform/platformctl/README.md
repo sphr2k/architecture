@@ -30,7 +30,7 @@ The `network` of a host needs `mac` (the wired adapter), `prefix`, `gateway` and
 
 `describe host` shows the running snapshot, the update timer and whether a restart is due.
 
-The [first installation](../../homelab/bootstrap.md) of a machine starts with `platformctl export media NAME`.
+The [first installation](../../homelab/bootstrap.md) of a machine starts with `platformctl export media NAME`, which writes a complete disk image.
 
 ## Cluster
 
@@ -44,4 +44,4 @@ See [review and publish](../../homelab/README.md#review-and-publish).
 
 ## Updates
 
-The nodes [update themselves](../../specs/homelab-updates.md). The edge gets no operating system updates until it [moves](../../specs/kairos-exit.md).
+All hosts [update themselves](../../specs/homelab-updates.md).

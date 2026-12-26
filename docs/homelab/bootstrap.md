@@ -5,26 +5,27 @@ Run from the private Homelab checkout. Use names and addresses from the [invento
 ## Prepare media and first access
 
 1. Exclude static LAN addresses from DHCP. Match the physical LAN MAC to the inventory. The XPS uses the dock adapter. The control-plane address must appear in the API certificate SAN.
-2. Download the image of openSUSE Leap 16.1 Immutable from [get.opensuse.org](https://get.opensuse.org/leap/) and verify its checksum: `Base` for x86-64, `RaspberryPi` for the Pi.
-3. Write the first-boot configuration. It contains the network, SSH access and the name, but no secret.
+2. Write the installation image. The command downloads the official image of openSUSE Leap Immutable for the architecture of the host, checks the signature of openSUSE and adds the network, SSH access and the name. It contains no secret.
 
 ```sh
-platformctl export media "$NODE" --to "$NODE-media"
+platformctl export media "$NODE"
 ```
 
-4. Write the image to the SD card or a USB device. Copy the directory `combustion` to a second USB device with a FAT file system named `COMBUSTION`, and attach both for the first boot.
+3. Write `$NODE.raw` to the SD card, SSD or USB device, for example with Raspberry Pi Imager, and start the host from it.
 
-Combustion runs once, before the first start of the system.
+The configuration lies on the EFI partition, which gets the label `COMBUSTION`. Combustion applies it once, before the first start of the system. The first boot enlarges the root partition to the whole device.
 
-> **Untested on our hardware.** The nodes were set up by hand. An earlier attempt on the XPS, with an own script on a partition of the same USB device, ended with a black screen and without SSH. The cause is unknown. The plain image started on the same device.
+Every copy of the image has the same file system UUID. Never start a host with two of them attached, such as an old SD card and a new SSD, because it can pick the wrong one.
 
-If the first boot hangs or SSH does not answer, write the plain image again without the second device. Attach a screen and keyboard, set the root password in the dialog, then enter the network with `nmtui` and your public key in `/root/.ssh/authorized_keys`. Write the name of the node to `/etc/platform-host` and continue with `apply host`.
+> **Tested in an emulated PC only,** with the image for x86-64. If the first boot hangs or SSH does not answer, write the plain image from [get.opensuse.org](https://get.opensuse.org/leap/) instead. Attach a screen and keyboard, set the root password in the dialog, then enter the network with `nmtui` and your public key in `/root/.ssh/authorized_keys`. Write the name of the node to `/etc/platform-host` and continue with `apply host`.
 
 SQLite lives on the SD card of the Pi. Keep backups off the device.
 
 ## Install next to an LVM partition
 
 The XPS keeps its volumes in an LVM partition on the internal disk. The ready-made SelfInstall image overwrites the whole disk, so never use it there. Boot from a USB device as above, set the host up completely, then move only the system. The partitions `leap-root` and `leap-efi` already exist, so the partition table stays untouched.
+
+An installed Leap has the same file system UUIDs as the USB device. Before you reinstall, erase the signatures of these two partitions from a rescue system with `wipefs --all`. Never touch the LVM partition.
 
 1. Check that the running system is on the USB device and that both targets are the expected ones.
 
@@ -49,6 +50,23 @@ dd if="$esp" of=/dev/disk/by-partlabel/leap-efi bs=4M conv=fsync
 ```
 
 If the firmware does not find the system, add a boot entry for `\EFI\BOOT\bootx64.efi` on `leap-efi`.
+
+## Replace the edge
+
+The [edge](../specs/homelab-ingress.md#edge) is a VM at Oracle and holds no data. Replace it instead of repairing it.
+
+1. Create the image and convert it, because Oracle does not import raw images.
+
+```sh
+platformctl export media edge
+qemu-img convert -O qcow2 edge.raw edge.qcow2
+```
+
+2. Upload `edge.qcow2` to Object Storage, import it as a custom image with paravirtualized launch mode and write its OCID to `edge.oci.image_id`. The image starts with BIOS, the default at Oracle.
+3. Create the VM without moving the public address: `tofu apply -target=oci_core_instance.edge` in `infrastructure/00-oci-ingress`. Reach it from the old edge through its private address and record its SSH host key in `edge.oci.ssh_host_key`.
+4. Run `tofu apply`. It moves the reserved address. Public access is down from here on.
+5. Run `fnox exec -- platformctl apply host edge` and restart the host. The worker opens the tunnel again by itself. Check a public service.
+6. To go back, move the address to the old VM. Otherwise terminate the old VM and delete the imported file.
 
 ## Provision a node
 

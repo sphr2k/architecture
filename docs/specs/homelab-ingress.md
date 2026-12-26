@@ -2,17 +2,17 @@
 
 Agreed target under [ADR-006](../adr/006-repository-boundaries.md) and [ADR-012](../adr/012-platform-yaml.md). This contract covers public ingress. Application migration is separate.
 
-## Kairos edge profile
+## Edge
 
-The dedicated edge runs Kairos Core amd64 outside the cluster. OpenTofu owns the VM, networking, reserved address and public launch configuration. Its image contains no k3s, cluster credentials or private keys.
+The dedicated edge runs openSUSE Leap Immutable outside the cluster. OpenTofu owns the VM, networking and the reserved address. The [installation image](../homelab/bootstrap.md#replace-the-edge) contains no k3s, cluster credentials or private keys.
 
-`platformctl plan host` and `apply host` manage its OEM stages. Read the edge name, model, image digest, SSH trust, tunnel peers, secret references and maintenance window from the private inventory. SSH user and port are its own. The pinned SSH host key identifies the machine. OpenTofu checks the OCI instance and its reserved address. Apply edge networking and nftables configuration. Validate new configuration before activation. A second apply must leave the tunnel and forwarding service running without a restart.
+`platformctl` manages it like a [node](homelab-nodes.md) without k3s and platform-agent. Its name is `edge`. The WireGuard connection, forwarding rules and settings are managed files. SSH port, pinned SSH host key, tunnel peers and secret references come from the private inventory.
 
-The edge keeps its last Kairos image without updates until it [moves to openSUSE Leap](kairos-exit.md). Never wait for the Kubernetes API, cordon a node or request a cluster reboot lease. Check the booted digest, SSH, WireGuard and the forwarding service locally. Probe public TLS separately so a cluster outage cannot trigger an edge rollback.
+`transactional-update` installs updates at `updates.maintenanceWindow.edge` and restarts the host right away, because Kured needs a cluster. After the restart, `health-checker` checks the default gateway, the tunnel interface and the forwarding rules. It does not check the peer or public TLS, so an outage of the cluster cannot roll the edge back.
 
 ## Transport
 
-Keep the existing OCI Micro VM outside Kubernetes. Homelab owns its OpenTofu stack under `infrastructure/00-oci-ingress`. Adopt the existing backend, state key, resource addresses, reserved IP and host identity. Require a no-change plan before independent changes. Keep one active state writer.
+Keep the edge outside Kubernetes. Its VM at Oracle has 1 GB of memory, too little for a node, and a public machine should not hold cluster credentials. Homelab owns the OpenTofu stack under `infrastructure/00-oci-ingress`. Keep one active state writer.
 
 The worker behind NAT initiates a dedicated WireGuard tunnel to the public edge and sets PersistentKeepalive to 25 seconds. The edge learns the endpoint from authenticated packets. No inbound port forwarding at home is required.
 
