@@ -2,7 +2,7 @@
 
 `podman-host` is one VM for the containers of cloud services. The stack `podman-host` in the private cloud repository owns the VM, its network, its public address and the bastion. The [host image](../../../platform/kairos/README.md#podman-host) and the [Quadlet provider](../../../specs/quadlet-provider.md) have their own documents.
 
-The host currently runs no service and is stopped.
+The host is currently not deployed. `enabled = false` in the stack removed it from Oracle and kept the code. Set it to `true` to create a new VM with a new public address and a new bastion.
 
 ## Add a service
 
@@ -17,7 +17,7 @@ Each service has its own stack for its containers. The infrastructure stack stay
 1. Give the stack Oracle access in the Forge policy.
 2. Create its Doppler config with the secrets of the service and `HOST_SSH_KEY`. A stack reads only its own config, so copy the key from the config of `podman-host`.
 3. Set the current bastion ID in `setup.py`. It is the output `bastion_id` of the stack `podman-host`.
-4. Start the VM before merging. An apply cannot reach a stopped host.
+4. Deploy and start the VM before merging. An apply cannot reach a missing or stopped host.
 
 Two things exist only once per host: the ImageGuard policy, and ports 80 and 443 with Caddy. Two stacks must not both manage them. Before adding a second service, move them to a shared stack. Services then join Caddy's network.
 
