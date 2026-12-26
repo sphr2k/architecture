@@ -1,6 +1,6 @@
 # ADR-011 — Gate Kairos updates and preserve recovery
 
-Status: accepted
+Status: superseded by [ADR-020](020-leap-hosts.md) . Kairos images are no longer built, see the [plan to leave Kairos](../specs/kairos-exit.md).
 
 A successful build alone cannot authorize a reboot. The shared Go implementation checks provenance and a separate signed deployment approval for the same image digest. Require the correct model, architecture, trusted workflow and increasing approval sequence. Tags are for discovery. Missing evidence stops the update.
 

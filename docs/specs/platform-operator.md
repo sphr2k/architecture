@@ -11,26 +11,25 @@ Use `platform.sphr2k.io/v1alpha1`. All kinds are cluster-scoped. Ship structural
 | Kind | Desired state and writer | Observed state |
 | --- | --- | --- |
 | ImageGuardPolicy | Argo CD owns the singleton `default` from the Homelab policy manifest. | The operator pod on each node writes its own entry in `status.nodes`: cached generation and digest, mode, connection, last failure and current problem. |
-| NodeUpdatePolicy | Argo CD owns the singleton `default`. Render version lines, enablement and role windows from inventory. Initially allow one unavailable node. | The operator pod on each node writes the Kairos, k3s, agent and operator version to its own entry in `status.nodes`. The coordinator owns all other status fields, including target release, active node and conditions. |
 | NodeConfigPolicy | Argo CD owns any number of policies. Each one selects nodes by label and lists files with absolute paths. | The operator pod on each selected node writes its own entry in `status.nodes`: generation, `Applied` or `Failed`, and the first failed file with a message. |
 
-All policies live in Git. Keep runtime state out of rendered YAML. Update-related reboots are part of update reconciliation. Standalone maintenance is out of scope.
+All policies live in Git. Keep runtime state out of rendered YAML. [Updates and restarts](homelab-updates.md) belong to other tools.
 
 ## Execution
 
-Run one platform-operator pod on every managed node including the control plane. Separate watch, policy compilation, host synchronization and maintenance into COSI controllers. Use local COSI resources for intermediate results. Share validation and domain packages with platformctl. No CLI process watches the cluster.
+Run one platform-operator pod on every managed node including the control plane. Separate watch, policy compilation and host synchronization into COSI controllers. Use local COSI resources for intermediate results. Share validation and domain packages with platformctl. No CLI process watches the cluster.
 
-Only the control-plane coordinator writes the maintenance fields of NodeUpdatePolicy status. The DaemonSet identity is read-only except for patching the status of the policies and writing events in its own namespace. Its status entries are observations for people and never grant maintenance. Mount coordinator credentials only from a protected host path provisioned exclusively on the control plane. A role check inside a shared privileged DaemonSet is insufficient. Workers read policy status and report local evidence through node-scoped channels. Keep one writer per status field.
+The DaemonSet identity is read-only except for patching the status of the policies and writing events in its own namespace. Its status entries are observations for people. Keep one writer per status field.
 
-Bake platform-agent into Kairos as the boot version and fallback. Authenticate local calls over a Unix socket by container, not by UID: resolve the peer process through its pidfd and cgroup, and accept only the operator and installer containers that containerd reports over NRI. This holds when the operator runs in a user namespace. Cache accepted ImageGuard policy and trust material for offline verification. Keep COSI state in memory. Bootstrap supplies a seed from the same policy source before protected workloads start. API loss preserves local verification and blocks new maintenance grants.
+`platformctl apply host` installs platform-agent in `/usr/local/bin` as the boot version and fallback. On hosts with SELinux, the pod runs with the type `spc_t`, because other container types may not connect to the socket. Authenticate local calls over a Unix socket by container, not by UID: resolve the peer process through its pidfd and cgroup, and accept only the operator and installer containers that containerd reports over NRI. This holds when the operator runs in a user namespace. Cache accepted ImageGuard policy and trust material for offline verification. Keep COSI state in memory. Bootstrap supplies a seed from the same policy source before protected workloads start. API loss preserves local verification.
 
 ## Agent updates
 
-Update the agent through its image digest in GitOps, without a Kairos image or a reboot. The operator DaemonSet runs the platform-agent image in a second unprivileged container, `agent-installer`, which asks the agent over the socket to install that image and keeps the connection open.
+Update the agent through its image digest in GitOps, without a reboot. The operator DaemonSet runs the platform-agent image in a second unprivileged container, `agent-installer`, which asks the agent over the socket to install that image and keeps the connection open.
 
-The agent resolves the calling container to its image and requires the platform-agent repository and a `verified` signature under the cached policy, even in audit mode. It reads the binary from the local containerd content store and compares it with the running one. The caller never supplies a binary, and the agent needs no network access. A different binary goes to `/run/platform-agent/next` and the agent exits.
+The agent resolves the calling container to its image and requires the platform-agent repository and a `verified` signature under the cached policy, even in audit mode. It reads the binary from the local containerd content store and compares it with the running one. The caller never supplies a binary, and the agent needs no network access. A different binary goes to `/run/platform-agent/bin/next` and the agent exits.
 
-systemd always starts the agent from the Kairos image, which executes `next` once. If the new version exits, the agent from the image runs again until the installer retries. After a reboot, the installer installs the declared version again. Changes to the systemd unit still need a Kairos image.
+systemd always starts the installed agent, which executes `next` once. If the new version exits, the installed agent runs again until the installer retries. After a reboot, the installer installs the declared version again. Changes to the systemd unit need `apply host`.
 
 Take operator and agent from one release and change both digests together. When their versions differ for 10 minutes, the operator logs a warning and records an `AgentVersionMismatch` event on its pod.
 
@@ -38,7 +37,7 @@ Sync the ImageGuard policy before the DaemonSet. The installer fails until the a
 
 ## Node configuration
 
-NodeConfigPolicy is for settings that may arrive after the cluster is up. The kernel, packages and everything k3s needs before it starts stay in the image. Disks, network, SSH and joining the cluster stay with `platformctl apply host`. A setting has one owner. Only a value in the image may be overridden on purpose.
+NodeConfigPolicy is for settings that may arrive after the cluster is up. Packages, disks, network, SSH and everything k3s needs before it starts stay with `platformctl apply host`. A setting has one owner.
 
 ```yaml
 apiVersion: platform.sphr2k.io/v1alpha1
@@ -82,9 +81,3 @@ Start in audit mode. Support named templates, signers with one level of inherita
 Resolve HTTPS key references with persistent first-use trust or an explicit SPKI pin. Require explicit rotation on key changes. Validate and atomically activate a complete revision. A missing, deleted or invalid policy retains the last valid revision and reports degradation. Use public registries without Forge credentials.
 
 Before enabling enforcement, demonstrate trustworthy image identity, mandatory plugin presence and hook execution in an isolated containerd spike. Keep registry and signature work outside the NRI callback.
-
-## Maintenance and transition
-
-Kubernetes owns all durable coordination state. No local operation journal, replay log or persistent COSI database. Use the [maintenance protocol](homelab-updates.md) and derive progress from current observations.
-
-Keep existing timers authoritative during observation. Confirm hosts are idle, import verified release baselines into Kubernetes and disable the old cluster execution path before enabling operator grants. Never run two reboot authorities. The [edge](homelab-ingress.md) stays independent.

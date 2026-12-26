@@ -23,7 +23,7 @@ See the [glossary](../../GLOSSARY.md#homelab) for the terms. The [inventory](hom
 | | `host` | `cluster` | `app` |
 | --- | --- | --- | --- |
 | Object | Every machine under `hosts` and the dedicated `edge` | The cluster in the inventory | Every `NN-name` directory below `cluster/platform` and `cluster/apps`, without its number |
-| Desired state | Inventory, `infrastructure/hosts/<role>/oem` | Inventory, published bootstrap manifests | The directory, rendered with `blocks/` |
+| Desired state | Inventory, `infrastructure/hosts` | Inventory, published bootstrap manifests | The directory, rendered with `blocks/` |
 | Observed state | The machine through SSH, its Node through the Kubernetes API | Kubernetes API | GitOps repository, Argo CD Application |
 
 ## Verbs that change objects
@@ -42,12 +42,11 @@ See the [glossary](../../GLOSSARY.md#homelab) for the terms. The [inventory](hom
 
 ### Hosts
 
-The [node lifecycle](homelab-nodes.md) and the [edge profile](homelab-ingress.md#kairos-edge-profile) define the contract. The plan covers managed OEM stages, private files, the LVM volume group, the k3s service and the update journal. On the edge it covers OEM stages, the WireGuard key and the forwarding rules.
+The [node lifecycle](homelab-nodes.md) and the [edge profile](homelab-ingress.md#kairos-edge-profile) define the contract. The plan covers managed files, private files, programs, packages, the LVM volume group and the services. On the edge it covers OEM stages, the WireGuard key and the forwarding rules.
 
 - Existing private files are never replaced. If a value is available and differs, the plan reports that it needs a separate rotation.
 - `apply` never reboots a machine and never restarts a running k3s service. It reports that a restart is required.
-- A new cluster host starts its update journal once its Node is ready. Until then the plan says so.
-- [Automatic updates](../adr/011-kairos-updates.md) run separately on the host.
+- [Automatic updates](homelab-updates.md) run separately.
 
 ### Cluster
 
@@ -71,15 +70,15 @@ A plan that deletes more than 20 files is refused. `--allow-mass-deletions` over
 
 | | `host` | `cluster` | `app` |
 | --- | --- | --- | --- |
-| `get` | Role, state, installed release, Kubernetes version, address | State, version, ready nodes and apps | Sync, health, scope, wave, namespace |
+| `get` | Role, state, operating system, Kubernetes version, address | State, version, ready nodes and apps | Sync, health, scope, wave, namespace |
 | `describe` | System, updates, Kubernetes, ImageGuard | API, nodes, bootstrap, GitOps | Source, Argo CD, resources, images |
-| `export` | `media`: verified installation image and first-boot configuration | `kubeconfig`: local OIDC access | `manifests`: rendered YAML |
+| `export` | `media`: first-boot configuration | `kubeconfig`: local OIDC access | `manifests`: rendered YAML |
 
 An unreachable object is shown with the state `Unknown` and the reason. It does not hide the others. Missing or outdated observations are named as such and never shown as success. ImageGuard coverage says that a rule exists, not that a signature was verified.
 
 `export` writes local files and nothing else. `--to` selects the destination. An existing file with different content is never overwritten.
 
-- `export media NAME --run ID` downloads the media of a reviewed workflow run and checks it against the inventory digest. Writing the device is separate. The edge is created by OpenTofu and has no media.
+- `export media NAME` writes the first-boot configuration for the image of openSUSE Leap, without secrets. Download and writing of the image are separate. The edge is created by OpenTofu and has no media.
 - `export kubeconfig` needs no secrets. It writes `~/.kube/projects/<context>.yaml`, which is the default for all other commands.
 
 ## Output

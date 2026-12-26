@@ -12,7 +12,7 @@ Select the amd64 worker with KVM, the local volume and all assigned devices. Sta
 
 ## LAN and devices
 
-Reuse the previous Multus CRDs and workload with k3s CNI paths and Cilium coexistence verified. Keep the primary pod network for Service access. Attach a secondary [bridge network](https://kubevirt.io/user-guide/network/interfaces_and_networks/) through a NetworkAttachmentDefinition and a Kairos-managed LAN bridge. The previous macvlan attachment is incompatible with KubeVirt bridge binding. Preserve worker management access and routing. Reserve a stable guest MAC and DHCP address. Verify LAN discovery via mDNS and SSDP, IPv6 for Thread and the return path to the Service.
+Reuse the previous Multus CRDs and workload with k3s CNI paths and Cilium coexistence verified. Keep the primary pod network for Service access. Attach a secondary [bridge network](https://kubevirt.io/user-guide/network/interfaces_and_networks/) through a NetworkAttachmentDefinition and a LAN bridge on the host. The previous macvlan attachment is incompatible with KubeVirt bridge binding. Preserve worker management access and routing. Reserve a stable guest MAC and DHCP address. Verify LAN discovery via mDNS and SSDP, IPv6 for Thread and the return path to the Service.
 
 Pass Zigbee, Bluetooth, Z-Wave and Thread USB hardware directly to HAOS. Require exclusive, unambiguous assignment across reboots. Never rely on transient USB bus and device numbers. If identical adapters cannot be distinguished safely, block assignment. Missing radios block acceptance and must be reported without substituting another device. Verify actual communication on each protocol after restart.
 
@@ -20,7 +20,7 @@ Pass Zigbee, Bluetooth, Z-Wave and Thread USB hardware directly to HAOS. Require
 
 Reuse [Envoy ingress](homelab-ingress.md) and the existing wildcard certificate. Separate browser OIDC followed by HA login from a dedicated device listener requiring verified client certificates and native HA tokens. Keep LAN login native. No public bypass or third-party HA authentication plugin. Verify WebSocket upgrades, Companion App reconnect and rejection of missing or invalid credentials.
 
-Integrate with [coordinated maintenance](homelab-updates.md). Record prior running state, prevent automatic recreation during drain, request graceful guest shutdown and wait for disk and USB release. On timeout abort the reboot. After worker readiness restore only previously running guests and check disk identity, radios and application readiness. Ensure Argo reconciliation cannot undo the temporary stop. A deliberately stopped guest stays stopped.
+[Updates](homelab-updates.md) drain the worker. KubeVirt then shuts the guest down within five minutes and creates its next pod, which waits until the host takes pods again. The drain ends only when the old pod is gone, so disk and USB devices are free. On timeout the restart is aborted. A deliberately stopped guest stays stopped.
 
 ## Cutover
 
