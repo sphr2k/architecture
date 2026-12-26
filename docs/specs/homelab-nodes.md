@@ -21,6 +21,7 @@ The [dedicated edge](homelab-ingress.md#kairos-edge-profile) shares the host inv
 2. Plan checks name, architecture and version of the operating system. An unreachable or unexpected machine blocks its plan. The comparison requires no secret values.
 3. Apply writes files, installs the programs and starts the services. Missing packages go into a new snapshot as the last step and need a restart. Until then, k3s does not start, because it needs its SELinux rules first.
 4. A second apply on a converged node makes no changes. Files that nobody manages stay.
+5. The first boot resets all units to the presets of openSUSE. Apply therefore checks the units each time: it turns on `chrony-wait` and turns off firewalld, rebootmgr and Cockpit. Only Kured restarts a node.
 
 | Change | Behavior |
 | --- | --- |

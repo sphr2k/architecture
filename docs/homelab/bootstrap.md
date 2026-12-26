@@ -14,7 +14,13 @@ platformctl export media "$NODE" --to "$NODE-media"
 
 4. Write the image to the SD card or a USB device. Copy the directory `combustion` to a second USB device with a FAT file system named `COMBUSTION`, and attach both for the first boot.
 
-Combustion runs once, before the first start of the system. SQLite lives on the SD card of the Pi. Keep backups off the device.
+Combustion runs once, before the first start of the system.
+
+> **Untested on our hardware.** The nodes were set up by hand. An earlier attempt on the XPS, with an own script on a partition of the same USB device, ended with a black screen and without SSH. The cause is unknown. The plain image started on the same device.
+
+If the first boot hangs or SSH does not answer, write the plain image again without the second device. Attach a screen and keyboard, set the root password in the dialog, then enter the network with `nmtui` and your public key in `/root/.ssh/authorized_keys`. Write the name of the node to `/etc/platform-host` and continue with `apply host`.
+
+SQLite lives on the SD card of the Pi. Keep backups off the device.
 
 ## Install next to an LVM partition
 
