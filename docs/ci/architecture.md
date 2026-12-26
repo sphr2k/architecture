@@ -76,7 +76,7 @@ name = "app-index"
 directory = "pipelines/index"
 ```
 
-Unknown keys fail the run. A pull request runs only the Go products and data builds it touches. The job `result` passes if everything that had to run passed, and is the required check of every repository. Products also require the job `title`. It checks the pull request title, which sets the version. Editing a pull request runs only this job and leaves the build and its result alone.
+Unknown keys fail the run. A pull request runs only the Go products and data builds it touches. The job `result` passes if everything that had to run passed, and is the required check of every repository. Products also require the job `title`. It checks the pull request title, which sets the version. It has its own caller, `title.yml`, next to `ci.yml`: GitHub looks for a required check only in the newest run of a workflow file, so an edit must not start `ci.yml`. Changing only the base branch does not build again, the next commit does.
 
 ## Go products
 
