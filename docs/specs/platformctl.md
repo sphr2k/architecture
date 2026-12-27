@@ -1,6 +1,6 @@
 # platformctl specification
 
-Agreed design under [ADR-018](../adr/018-platformctl-objects.md) and [ADR-008](../adr/008-platformctl.md). Check the installed version's help and the [operator guide](../platform/README.md) before running commands.
+Agreed design under [ADR-018](../adr/018-platformctl-objects.md), [ADR-022](../adr/022-router-in-platformctl.md) and [ADR-008](../adr/008-platformctl.md). Check the installed version's help and the [operator guide](../platform/README.md) before running commands.
 
 See [Go layout and selective builds](platform-builds.md) for shared packages and artifact boundaries.
 
@@ -10,10 +10,10 @@ See [Go layout and selective builds](platform-builds.md) for shared packages and
 platformctl VERB KIND [NAME...] [flags]
 ```
 
-- Every verb works on every kind.
-- Without a name the command covers all objects of the kind. There is one cluster, so `cluster` takes no name.
+- Every verb works on every kind, except that `router` has no `export`.
+- Without a name the command covers all objects of the kind. There is one cluster and one router, so `cluster` and `router` take no name.
 - Singular and plural are the same command: `get host xps` and `get hosts`.
-- `export` names the artifact, because each kind has exactly one: `export media`, `export kubeconfig`, `export manifests`.
+- `export` names the artifact, because each kind has at most one: `export media`, `export kubeconfig`, `export manifests`.
 - A verb without a kind shows help and does nothing.
 
 ## Kinds
@@ -65,6 +65,16 @@ With names, only the files of these apps are published. Adding or removing an ap
 In a terminal, `plan` and `apply` offer the complete diff in `$EDITOR` or VS Code. Closing the editor grants no permission. Temporary files are removed afterwards.
 
 A plan that deletes more than 20 files is refused. `--allow-mass-deletions` overrides this for one run.
+
+### Router
+
+The kind `router` manages the IKEv2 accesses below `router.vpn` on the LANCOM router and nothing else. An access consists of an address pool, a network rule, an identity with the pre-shared key and a peer. `apply` also turns on the VPN module.
+
+- `plan` reads the entries over SSH and compares the columns that it manages. A different key is reported as different, without its value.
+- `apply` runs one LCOS command per entry, each over its own connection. The first failure stops it.
+- Peers carry the comment `Managed by platformctl`. An access with this comment that is not in the inventory is deleted. Others are never touched.
+- Every command needs the password of the router, also `plan` and `get`. The host key must be in `known_hosts`.
+- `get` shows `Differs` if a plan would have changes, the version of LCOS and the number of open tunnels.
 
 ## Verbs that do not change objects
 

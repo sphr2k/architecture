@@ -8,8 +8,8 @@ Run it in the private [homelab checkout](https://github.com/sphr2k/homelab), whi
 | --- | --- |
 | see whether everything runs | `platformctl get hosts`, `get cluster`, `get apps` |
 | look at one machine or app | `platformctl describe host xps`, `describe app radar` |
-| know what a change would do | `platformctl plan hosts`, `plan cluster`, `plan apps` |
-| make the change | `platformctl apply host xps`, `apply cluster`, `apply apps` |
+| know what a change would do | `platformctl plan hosts`, `plan cluster`, `plan apps`, `plan router` |
+| make the change | `platformctl apply host xps`, `apply cluster`, `apply apps`, `apply router` |
 | get a local file | `platformctl export kubeconfig`, `export media`, `export manifests` |
 
 Without a name, a command covers all objects of the kind. `-o json` and `-o yaml` return the same data for scripts.
@@ -41,6 +41,12 @@ If one of them is lost, `fnox exec -- platformctl apply cluster` creates it agai
 ## Apps
 
 See [review and publish](../../homelab/README.md#review-and-publish).
+
+## Router
+
+`fnox exec -- platformctl plan router` compares the VPN accesses in the inventory with the LANCOM router, and `apply router` creates or changes them. Every router command needs the password from fnox and the host key of the router in `known_hosts`. Settings outside these accesses are not touched.
+
+To give a second device its own access, add another entry below `router.vpn`. After a reset or exchange of the router, set up the internet connection and the password first, then run `apply router`.
 
 ## Updates
 
