@@ -74,7 +74,7 @@ Verify the SSH fingerprint independently at the device and register the public k
 
 Configure named providers under `secrets.providers`. Bootstrap resolves the required references. All servers share the server token, the agent password, OIDC issuer and client ID.
 
-With T4, a server also needs the credentials of the bucket and the certificate of the servers. The certificate is self-signed and lists the address of every server, so a new server needs a new one. Give the credentials access to this bucket and its backup bucket only.
+With T4, a server also needs the credentials of the bucket and the certificate of the servers. The certificate is self-signed and lists the address of every server, so a new server needs a new one. It also needs `infrastructure/hosts/$NODE/files/etc/keepalived/uplink.conf` with the name of its network interface, so that it can take the shared address of the API. Give the credentials access to this bucket and its backup bucket only.
 
 An agent needs the secure join token. Take it from `/var/lib/rancher/k3s/server/agent-token` on a server and store it through a protected channel. Verify the server CA hash independently. Never pass the server token to an agent.
 
