@@ -1,6 +1,6 @@
 # Updates of the nodes
 
-Agreed target under [ADR-020](../adr/020-leap-hosts.md). The [dedicated edge](homelab-ingress.md#kairos-edge-profile) gets no updates until it [moves](kairos-exit.md).
+Agreed target under [ADR-020](../adr/020-leap-hosts.md). The [dedicated edge](homelab-ingress.md#edge) follows the same path without Kured and k3s.
 
 ## Operating system
 

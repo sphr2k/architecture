@@ -42,7 +42,7 @@ See the [glossary](../../GLOSSARY.md#homelab) for the terms. The [inventory](hom
 
 ### Hosts
 
-The [node lifecycle](homelab-nodes.md) and the [edge profile](homelab-ingress.md#kairos-edge-profile) define the contract. The plan covers managed files, private files, programs, packages, the LVM volume group and the services. On the edge it covers OEM stages, the WireGuard key and the forwarding rules.
+The [node lifecycle](homelab-nodes.md) and the [edge profile](homelab-ingress.md#edge) define the contract. The plan covers managed files, private files, programs, packages, the LVM volume group and the services.
 
 - Existing private files are never replaced. If a value is available and differs, the plan reports that it needs a separate rotation.
 - `apply` never reboots a machine and never restarts a running k3s service. It reports that a restart is required.
@@ -72,13 +72,13 @@ A plan that deletes more than 20 files is refused. `--allow-mass-deletions` over
 | --- | --- | --- | --- |
 | `get` | Role, state, operating system, Kubernetes version, address | State, version, ready nodes and apps | Sync, health, scope, wave, namespace |
 | `describe` | System, updates, Kubernetes, ImageGuard | API, nodes, bootstrap, GitOps | Source, Argo CD, resources, images |
-| `export` | `media`: first-boot configuration | `kubeconfig`: local OIDC access | `manifests`: rendered YAML |
+| `export` | `media`: disk image with the first-boot configuration | `kubeconfig`: local OIDC access | `manifests`: rendered YAML |
 
 An unreachable object is shown with the state `Unknown` and the reason. It does not hide the others. Missing or outdated observations are named as such and never shown as success. ImageGuard coverage says that a rule exists, not that a signature was verified.
 
 `export` writes local files and nothing else. `--to` selects the destination. An existing file with different content is never overwritten.
 
-- `export media NAME` writes the first-boot configuration for the image of openSUSE Leap, without secrets. Download and writing of the image are separate. The edge is created by OpenTofu and has no media.
+- `export media NAME` downloads the official image of openSUSE Leap, checks its signature and adds the first-boot configuration, without secrets. The inventory decides the format: `edge.qcow2` for the import at Oracle, `NAME.img` for the SD card or USB device of a node. Upload and writing to a device are separate. We build no images of our own.
 - `export kubeconfig` needs no secrets. It writes `~/.kube/projects/<context>.yaml`, which is the default for all other commands.
 
 ## Output
