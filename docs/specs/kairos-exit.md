@@ -33,10 +33,9 @@ The host is not deployed. `enabled = false` in its stack keeps only the code, so
 | platform | `projects/kairos`, `kairos*.yml`, `internal/hostupdate`, `NodeUpdatePolicy` | the OEM path of `platformctl`, `edge.image` and `edge.os` in the schema |
 | ci | `platform-kairos-*.yml`, the Kairos scripts and their tests | |
 | homelab | the approval task, `NodeUpdatePolicy` | `infrastructure/hosts/edge/oem`, `kairos-ingress.yaml` |
-| cloud | the stack `kairos-images` | the Kairos parts of `podman-host` |
-| Forge | the grants of the stack `kairos-images`, in its own GitLab project | |
+| cloud | | the Kairos parts of `podman-host` |
 | architecture | the Kairos guide and the approval contracts | the edge profile in the [ingress specification](homelab-ingress.md) |
 
-The edge does not use the images of the stack `kairos-images`. Its image `kairos-amd64-4ab4debc273da007` was imported by hand into the root of the tenancy. It stays until step 3, because the OpenTofu code of the edge reads it.
+The image of the edge, `kairos-amd64-4ab4debc273da007`, was imported by hand into the root of the tenancy at Oracle. It stays until step 3, because the OpenTofu code of the edge reads it.
 
 The evidence tests in `ci` use a published Kairos signature as test data. The files are copies and stay valid.
