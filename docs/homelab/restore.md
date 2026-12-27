@@ -55,10 +55,10 @@ Changes made after the copy are lost. A copy was decrypted and unpacked, but no 
 
 ## Reach one API directly
 
-`apiServerHost` is an address that keepalived moves between the servers. `ip -br addr` on a server shows whether it has it, and `journalctl -u keepalived` shows why. To use a certain server, name its address:
+`apiServerHost` is an address that keepalived moves between the servers. `ip -br addr` on a server shows whether it has it, and `journalctl -u keepalived` shows why. To use a certain server, take its context:
 
 ```sh
-kubectl --server "https://$SERVER:6443" get nodes
+kubectl --context "homelab-k3s-$SERVER" get nodes
 ```
 
 ## Limits

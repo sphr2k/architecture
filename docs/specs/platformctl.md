@@ -79,7 +79,7 @@ An unreachable object is shown with the state `Unknown` and the reason. It does 
 `export` writes local files and nothing else. `--to` selects the destination. An existing file with different content is never overwritten.
 
 - `export media NAME` downloads the official image of openSUSE Leap, checks its signature and adds the first-boot configuration, without secrets. The inventory decides the format: `edge.qcow2` for the import at Oracle, `NAME.img` for the SD card or USB device of a node. Upload and writing to a device are separate. We build no images of our own.
-- `export kubeconfig` needs no secrets. It writes `~/.kube/projects/<context>.yaml`, which is the default for all other commands.
+- `export kubeconfig` needs no secrets. It writes `~/.kube/projects/<context>.yaml`, which is the default for all other commands. The file has a context for the API address, for each other server and for the public route. It replaces its own earlier export, but no file with another user or a credential.
 
 ## Output
 
