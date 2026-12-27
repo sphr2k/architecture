@@ -1,6 +1,6 @@
 # One delivery pattern
 
-Agreed target. It describes how every product and every deployment is updated, checked, released and rolled out, so that a repository only declares what it is. The [epic](https://github.com/sphr2k/architecture/issues/49) lists what is still missing. [CI architecture](../ci/architecture.md) and [deployments](../ci/stack-cd.md) describe what runs today.
+How every product and every deployment is updated, checked, released and rolled out, so that a repository only declares what it is. [CI architecture](../ci/architecture.md) and [deployments](../ci/stack-cd.md) describe the workflows in detail.
 
 ## Criterion: no boilerplate
 
