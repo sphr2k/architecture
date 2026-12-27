@@ -4,7 +4,7 @@ Run from the private Homelab checkout. Use names and addresses from the [invento
 
 ## Prepare media and first access
 
-1. Exclude static LAN addresses from DHCP. Match the physical LAN MAC to the inventory. The XPS uses the dock adapter. The API address must appear in the certificate SAN of every server.
+1. Exclude static LAN addresses and the shared address of the API from DHCP. Match the physical LAN MAC to the inventory. The XPS uses the dock adapter. The API address must appear in the certificate SAN of every server.
 2. Write the installation image. The command downloads the official image of openSUSE Leap Immutable for the architecture of the host, checks the signature of openSUSE and adds the network, SSH access and the name. It contains no secret.
 
 ```sh
@@ -74,7 +74,7 @@ Verify the SSH fingerprint independently at the device and register the public k
 
 Configure named providers under `secrets.providers`. Bootstrap resolves the required references. All servers share the server token, the agent password, OIDC issuer and client ID.
 
-With T4, a server also needs the credentials of the bucket and the certificate of the servers. The certificate is self-signed and lists the address of every server, so a new server needs a new one. Give the credentials access to this one bucket only.
+With T4, a server also needs the credentials of the bucket and the certificate of the servers. The certificate is self-signed and lists the address of every server, so a new server needs a new one. Give the credentials access to this bucket and its backup bucket only.
 
 An agent needs the secure join token. Take it from `/var/lib/rancher/k3s/server/agent-token` on a server and store it through a protected channel. Verify the server CA hash independently. Never pass the server token to an agent.
 

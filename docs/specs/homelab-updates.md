@@ -27,7 +27,7 @@ After a restart, `health-checker` runs our plugin `/usr/local/libexec/health-che
 The system-upgrade-controller replaces `/usr/local/bin/k3s` between 05:00 and 06:00 and restarts k3s. Pods keep running. `platform.yaml` has the version. The servers go first, one after the other. An agent waits until all of them report the new version, so it is never newer than a server.
 
 - **Patches** arrive through Renovate and merge on their own.
-- **Minor versions** need the owner, one at a time. Kubernetes migrates stored objects, and an older version may not read them. There is [no tested way back](../homelab/restore.md#limits) yet.
+- **Minor versions** need the owner, one at a time. Kubernetes migrates stored objects, and an older version may not read them. Run `systemctl start t4-backup` first. The [way back](../homelab/restore.md#return-to-a-backup) is not tested yet.
 - **SELinux:** the upgrade keeps the label of the binary.
 
 ## T4

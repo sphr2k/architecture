@@ -19,7 +19,7 @@ Embed the schema with `go:embed`. Local plan, apply, rendering and CI use the sa
 | `platform.kubernetes.*` | References that all servers share: `serverToken`, `agentToken`, `oidcIssuer` and `oidcClientID`. |
 | `platform.datastore` | Optional. Distribution `t4`, exact version, digest, the S3 endpoint and bucket with their credentials, and the certificate that the servers share. Without it, k3s uses SQLite, which serves one server only. |
 | `platform.updates` | Explicit boolean enabled. maintenanceWindow requires an IANA timezone and the start `nodes` in local HH:MM. An edge needs its own start `edge`. |
-| `cluster` | Nonempty name, context and apiServerHost. The API host is the LAN address of one of the servers, on port 6443. |
+| `cluster` | Nonempty name, context and apiServerHost. The API host is the LAN address of a server, on port 6443. With several servers it can also be an address that no node has and that keepalived moves between them. |
 | `cluster.gitops` | HTTPS repository URL, revision and credentials reference for the repository GitHub App. |
 | `cluster.externalSecrets.token` | Bootstrap-only reference to the read-only service token (`DOPPLER_TOKEN`) when enabling the [credential handoff](platformctl.md#cluster-credential-handoff). |
 | `secrets.providers.<id>` | Doppler type, project and config. Each reference has the form `{secretRef: {provider: <id>, key: <key>}}`. |
