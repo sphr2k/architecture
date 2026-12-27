@@ -15,7 +15,7 @@ LANCOM offers no OpenTofu provider and no Ansible collection that we found. The 
 - **Only the VPN accesses are managed.** All other settings stay on the router. A mistake there can cost the internet connection, and they rarely change.
 - **Ownership is visible on the router.** The comment of an access says that `platformctl` manages it. Only such an access is deleted when it leaves the inventory.
 - **It runs from the workstation, like a host.** The router comes before the cluster. Its password is not in the cluster.
-- **Its own SSH connection per command.** LCOS closes the connection after one command. Rig, which `platformctl` uses for hosts, spends that command on a check for Windows and cannot turn the check off. The router therefore uses the Go SSH library below Rig.
+- **Rig with its own connection.** Commands run through Rig, as for hosts. LCOS closes the SSH connection after one command, and the SSH connection of Rig spends that command on a check for Windows that cannot be turned off. `platformctl` therefore gives Rig a connection that logs in once per command, and a runner without a shell.
 - **No export.** The kind has no artifact, so it is the exception to "every verb works on every kind".
 
 ## Alternatives
