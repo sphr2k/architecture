@@ -11,7 +11,7 @@ Run from the private Homelab checkout. Use names and addresses from the [invento
 platformctl export media "$NODE"
 ```
 
-3. Write `$NODE.raw` to the SD card, SSD or USB device, for example with Raspberry Pi Imager, and start the host from it.
+3. Write `$NODE.img` to the device, for example with Raspberry Pi Imager, and start the host from it. The Pi uses an SD card or SSD, the XPS a USB device.
 
 The configuration lies on the EFI partition, which gets the label `COMBUSTION`. Combustion applies it once, before the first start of the system. The first boot enlarges the root partition to the whole device.
 
@@ -55,18 +55,17 @@ If the firmware does not find the system, add a boot entry for `\EFI\BOOT\bootx6
 
 The [edge](../specs/homelab-ingress.md#edge) is a VM at Oracle and holds no data. Replace it instead of repairing it.
 
-1. Create the image and convert it, because Oracle does not import raw images.
+1. Create the image in the directory of the OpenTofu stack. The inventory places the edge at Oracle, so the command writes a QCOW2 file, the format of its import.
 
 ```sh
-platformctl export media edge
-qemu-img convert -O qcow2 edge.raw edge.qcow2
+platformctl export media edge --to infrastructure/00-oci-ingress/edge.qcow2
 ```
 
-2. Upload `edge.qcow2` to Object Storage, import it as a custom image with paravirtualized launch mode and write its OCID to `edge.oci.image_id`. The image starts with BIOS, the default at Oracle.
-3. Create the VM without moving the public address: `tofu apply -target=oci_core_instance.edge` in `infrastructure/00-oci-ingress`. Reach it from the old edge through its private address and record its SSH host key in `edge.oci.ssh_host_key`.
+2. In `infrastructure/00-oci-ingress`, create the VM without moving the public address: `tofu apply -target=oci_core_instance.edge`. OpenTofu uploads the file, imports it as a custom image and starts the VM from it. To replace an existing image, add `-replace=oci_objectstorage_object.edge -replace=oci_core_image.edge`.
+3. Reach the VM from the old edge through its private address and record its SSH host key in `edge.oci.ssh_host_key`.
 4. Run `tofu apply`. It moves the reserved address. Public access is down from here on.
 5. Run `fnox exec -- platformctl apply host edge` and restart the host. The worker opens the tunnel again by itself. Check a public service.
-6. To go back, move the address to the old VM. Otherwise terminate the old VM and delete the imported file.
+6. To go back, move the address to the old VM. Otherwise terminate the old VM.
 
 ## Provision a node
 
