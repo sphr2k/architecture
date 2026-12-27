@@ -17,7 +17,7 @@ The configuration lies on the EFI partition, which gets the label `COMBUSTION`. 
 
 Every copy of the image has the same file system UUID. Never start a host with two of them attached, such as an old SD card and a new SSD, because it can pick the wrong one.
 
-> **Tested in an emulated PC only,** with the image for x86-64. If the first boot hangs or SSH does not answer, write the plain image from [get.opensuse.org](https://get.opensuse.org/leap/) instead. Attach a screen and keyboard, set the root password in the dialog, then enter the network with `nmtui` and your public key in `/root/.ssh/authorized_keys`. Write the name of the node to `/etc/platform-host` and continue with `apply host`.
+> **Tested at Oracle, not yet on our own hardware.** If the first boot hangs or SSH does not answer, write the plain image from [get.opensuse.org](https://get.opensuse.org/leap/) instead. Attach a screen and keyboard, set the root password in the dialog, then enter the network with `nmtui` and your public key in `/root/.ssh/authorized_keys`. Write the name of the node to `/etc/platform-host` and continue with `apply host`.
 
 SQLite lives on the SD card of the Pi. Keep backups off the device.
 
@@ -62,10 +62,11 @@ platformctl export media edge --to infrastructure/00-oci-ingress/edge.qcow2
 ```
 
 2. In `infrastructure/00-oci-ingress`, create the VM without moving the public address: `tofu apply -target=oci_core_instance.edge`. OpenTofu uploads the file, imports it as a custom image and starts the VM from it. To replace an existing image, add `-replace=oci_objectstorage_object.edge -replace=oci_core_image.edge`.
-3. Reach the VM from the old edge through its private address and record its SSH host key in `edge.oci.ssh_host_key`.
+3. On the old edge, read the SSH host key with `ssh-keyscan -p 52222 -t ed25519` and the private address of the new VM. Record it in `edge.oci.ssh_host_key`.
 4. Run `tofu apply`. It moves the reserved address. Public access is down from here on.
-5. Run `fnox exec -- platformctl apply host edge` and restart the host. The worker opens the tunnel again by itself. Check a public service.
-6. To go back, move the address to the old VM. Otherwise terminate the old VM.
+5. Restart `chronyd` on the VM. It started without internet access and would retry only slowly, and `apply host` waits for the clock.
+6. Run `fnox exec -- platformctl apply host edge` and restart the host. The worker opens the tunnel again by itself. Check a public service.
+7. To go back, move the address to the old VM. Otherwise terminate the old VM.
 
 ## Provision a node
 

@@ -1,18 +1,16 @@
 # Leave Kairos
 
-Plan under [ADR-020](../adr/020-leap-hosts.md). The nodes run openSUSE Leap. Two hosts outside the cluster are left.
+Plan under [ADR-020](../adr/020-leap-hosts.md). The nodes and the edge run openSUSE Leap. Only the rest of step 3 is left.
 
 ## Order
 
 1. **Stop building.** Remove the images, workflows and the updater from `platform`, then the reusable workflows from `ci`. Remove all variants together: the pinned workflow builds `generic` and `rpi4` whenever a shared file changes.
-2. **Move the edge.** It keeps running its current image until then, without operating system updates.
+2. **Move the edge.** Done.
 3. **Remove the rest** that the edge still uses: the images at Oracle, the OEM path of `platformctl` and the Kairos files in Homelab.
 
 ## Edge
 
-The edge forwards packets and holds no data, so it is [replaced](../homelab/bootstrap.md#replace-the-edge), not converted. The new VM runs next to the old one until the reserved public address moves. Its name changes from `ingress` to `edge`.
-
-An emulated PC with BIOS and 1 GB of memory started the image and installed 23 updates. At least 300 MB stayed available. The first boot at Oracle is untested.
+Done. The edge was [replaced](../homelab/bootstrap.md#replace-the-edge), not converted, and changed its name from `ingress` to `edge`. The old VM keeps running without a public address as the way back. Terminate it before step 3.
 
 ## Podman host
 
