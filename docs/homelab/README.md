@@ -5,7 +5,7 @@ Run commands in the private [homelab source checkout](https://github.com/sphr2k/
 - [Cluster access](access.md)
 - [ImageGuard operations](imageguard.md)
 - [Installation, provisioning and bootstrap](bootstrap.md)
-- [Isolated recovery drill](restore.md)
+- [Recovery of the servers](restore.md)
 - [Inventory contract](../adr/012-platform-yaml.md)
 
 ## Try an unreleased CLI

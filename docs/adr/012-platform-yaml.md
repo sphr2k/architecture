@@ -4,7 +4,7 @@ Status: accepted
 
 Two independently valid inventories could provision one machine and authorize another. Names, roles and addresses matter before the first API start and later in Kubernetes.
 
-The private [platform.yaml](https://github.com/sphr2k/homelab/blob/main/platform.yaml) is the sole source of environment values for both paths. It describes one cluster. `platform` selects distributions, allowed minor lines and update rules. `cluster` identifies the API, context and GitOps target. `hosts` defines names, roles, models, addresses, image pins and access settings. `secrets` names providers. Directories in `cluster/` select services and applications. Chart-local settings stay with the manifests. Separate component and app lists would duplicate selection.
+The private [platform.yaml](https://github.com/sphr2k/homelab/blob/main/platform.yaml) is the sole source of environment values for both paths. It describes one cluster. `platform` selects distributions, exact versions of k3s and T4, and update rules. `cluster` identifies the API, context and GitOps target. `hosts` defines names, roles, models, addresses, image pins and access settings. `secrets` names providers. Directories in `cluster/` select services and applications. Chart-local settings stay with the manifests. Separate component and app lists would duplicate selection.
 
 - GitOps renders with platformctl. CUE blocks define structure and general rules. Argo CD consumes KYAML from homelab-gitops.
 - Bootstrap reads the same revision without requiring a running API. It derives access, network, OEM, k3s, update topology and initial seeds. Each node receives only its own inputs.
