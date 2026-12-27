@@ -1,51 +1,47 @@
-# Isolated control-plane restore drill
+# Recover the servers
 
-Start a second k3s API from the encrypted snapshot without an agent, network access, pods or access to production or GitHub. This tests datastore and CA recovery. Boot media, networking, new reconciliations and application volumes require separate tests.
+Both k3s servers run [T4](../adr/021-t4-datastore.md). The state of the cluster is on both disks and in an R2 bucket. Volumes of applications are not part of it and need their own backup.
 
-## Capture
+Run `systemctl status t4 k3s` on a server first. `curl -s http://127.0.0.1:3381/readyz` answers when T4 is ready, and `curl -s http://127.0.0.1:3381/metrics | grep ^t4_role` shows which server leads.
 
-Work on a trusted machine. The database contains secrets. Keep a recoverable age identity separately. Stop on unknown origin, unavailable keys or token mismatch. Keep credentials out of Git, history and logs.
+## What needs someone
 
-1. Create an age key once and keep it apart from the backups.
-2. Stop k3s for a moment, so the database and its log are complete, and stream both with the token. The control plane is away for a few minutes. Pods keep running.
+| Case | What happens | What to do |
+| --- | --- | --- |
+| One server fails, the other one keeps running | The other one leads after a few seconds. Every write waits for R2. | Repair the server. Until then, the API also stops without internet. |
+| Both servers restart, for example after a power failure | Both return by themselves | Nothing |
+| No internet, both servers run | The API works for up to an hour | Nothing |
+| No internet and only one server runs | The API stops until the internet is back. Pods keep running. | Nothing |
+| A server returns with an empty disk | T4 loads the state from the other server or the bucket | [Provision it](bootstrap.md#provision-a-node) like a new one |
+| The leader is gone for good and the other server has restarted since | The other server waits up to an hour | [Remove the lock](#remove-the-lock-of-a-dead-leader) |
+| Both disks are empty | The first server waits up to an hour, then loads everything from the bucket | [Remove the lock](#remove-the-lock-of-a-dead-leader) |
 
-```bash
-set -o pipefail
-umask 077
-ssh root@"$SERVER_ADDRESS" 'systemctl stop k3s; tar -C /var/lib/rancher/k3s/server -c db token; systemctl start k3s' |
-  age -r "$AGE_RECIPIENT" >"$BACKUP"
+## Remove the lock of a dead leader
+
+The leader renews an object in the bucket every 20 minutes and may lead for an hour after that. A server that has not heard this leader itself has to assume that it is still alive. Its log then says `leader may still be serving`.
+
+1. Make sure that the old leader is off and stays off. With two leaders at the same time, confirmed writes could be lost.
+2. Delete `k3s/leader-lock` in the bucket, in the dashboard of Cloudflare or with Wrangler:
+
+   ```sh
+   npx wrangler r2 object delete "$BUCKET/k3s/leader-lock" --remote
+   ```
+
+3. The server takes over at its next attempt, within about half a minute. Check `journalctl -u t4` for `elected leader`, then the API.
+4. If the old leader returns later, it joins as a follower.
+
+Never delete other objects below `k3s/`. They are the state of the cluster.
+
+## Reach the other API
+
+`apiServerHost` names one server. While that one is away, use the address of the other one:
+
+```sh
+kubectl --server "https://$OTHER_SERVER:6443" get nodes
 ```
 
-   Check that `age -d -i "$IDENTITY" "$BACKUP" | tar -t` lists `db/state.db` and `token`.
-3. Record the k3s version, server address, server CA SHA-256, kube-system UID, node UIDs and Argo Application UIDs and revisions. Verify the server token against its referenced Doppler version without printing it. Preserve versions needed after rotation.
+## Limits
 
-Capture the independent reference outside Git at snapshot time, with deployments and node changes paused. Never derive it from a restored instance. From the matching Homelab checkout use Bash, age, jq, mise, yq and the local wait-for helper on an ARM64 Docker host with the image from the k3s upgrade plan cached.
-
-```bash
-set -euo pipefail
-umask 077
-export BACKUP="/path/to/snapshot.tar.age"
-export REFERENCE="$BACKUP.tsv"
-KUBECONFIG="$HOME/.kube/projects/homelab-k3s.yaml" mise run restore-check -- --reference >"$REFERENCE"
-```
-
-## Restore
-
-Use the matching inventory, certificate and authenticated archive. Without the reference-capture flag the task talks only to the isolated API.
-
-```bash
-export IDENTITY="/path/to/age-identity"
-mise run restore-check
-```
-
-The task decrypts in container tmpfs before extraction. A dummy route supports address detection without publishing a port. Compare CA, node and namespace UIDs, OIDC group binding, Argo UIDs and sync revisions. A mismatch fails the drill. Preserve production data. The Argo status reflects snapshot time. Cleanup removes the container on exit.
-
-## Restore to the Pi
-
-Install the host with [the same k3s version](../specs/homelab-updates.md#k3s) or a newer one of the same minor. Before k3s starts for the first time, unpack the archive as root:
-
-```bash
-age -d -i "$IDENTITY" "$BACKUP" | ssh root@"$SERVER_ADDRESS" 'mkdir -p -m 700 /var/lib/rancher/k3s/server && tar -C /var/lib/rancher/k3s/server -x'
-```
-
-The backup of a minor upgrade is the only way back: k3s migrates the database, and an older version cannot read it.
+- **The bucket is no backup against mistakes.** It follows every change, so a deleted object is gone there as well. Manifests come back from Git, secrets from Doppler.
+- **There is no tested way back from a minor upgrade of k3s.** The old procedure stopped k3s and copied its SQLite file, which no longer exists.
+- `mise run restore-check` in the Homelab repository only reads archives of the old SQLite database.
