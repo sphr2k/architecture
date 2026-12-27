@@ -52,7 +52,7 @@ One Renovate run in `ci` keeps every repository current.
 - **Merging:** in a product, every update merges as soon as the required check passes, also a major version. Its check runs the tests. The pull request of a deployment only shows a plan, so major versions wait for the owner there, like updates labeled `review`. Nothing merges on its own in `ci`: the owner gets one pull request a week.
 - **Grouping:** a product gets all minor, patch and digest updates in one pull request, so it releases once. Major versions and minor versions before 1.0 stay out of it, because they fail more often. A deployment gets one pull request per component.
 - **npm and PyPI:** a version has to be three days old, as protection against hijacked packages.
-- **Start:** hourly, after every release and after every finished rollout. GitHub's schedule can be hours late, so a release does not depend on it.
+- **Start:** hourly for all repositories. After every release and every finished rollout, only for the private ones, which include the deployments. GitHub's schedule can be hours late, so a release does not depend on it, but updates of public products do.
 
 A new upstream version therefore passes through the product, its release, the pull request in the deployment repository and the rollout without a manual step.
 
