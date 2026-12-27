@@ -2,7 +2,7 @@
 
 The private backend stores state in R2 with
 S3 object locking. `deploy.yml` leases short-lived state and Cloudflare credentials
-from Forge, and [`../setup.py`](https://github.com/sphr2k/cloud/blob/main/stacks/lifehub/setup.py) adds the Doppler secrets. Plans and applies run only in
+from Forge, and `setup` in [`../stack.json`](https://github.com/sphr2k/cloud/blob/main/stacks/lifehub/stack.json) names the Doppler secrets. Plans and applies run only in
 the Gateway pipeline ([`../README.md`](../README.md)).
 
 ## Workers
@@ -17,8 +17,10 @@ the Gateway pipeline ([`../README.md`](../README.md)).
 - **Release.** Every Worker is one call of
   [`modules/worker`](https://github.com/sphr2k/cloud/blob/main/modules/worker/main.tf). Its `terraform_data.release`
   is replaced when the component reference, bindings or secrets change. The
-  provisioner runs `delivery.cloudflare_worker`, which uploads the verified
-  Build Output as a new version and deploys it to all traffic. Workers with
+  provisioner runs [`cictl deploy`](../../../../ci/stack-cd.md#rollout), which uploads the verified
+  Build Output as a new version and deploys it to all traffic. The health check
+  follows from `auth.type`. A Worker with a container also declares `container` and
+  can name the tools that a new version must have in `requiredTools`. Workers with
   `auth.type: internal` deploy before the others, which call them. A failed release taints the resource and is retried by the next
   apply. Cloudflare keeps prior versions.
 - **Storage.** KV namespaces and R2 buckets are created from the declared
@@ -30,10 +32,9 @@ the Gateway pipeline ([`../README.md`](../README.md)).
 - **First sync can fail and stay failed.** A new upstream is synced right after
   its Worker and Access application are created. If the first sync hits a
   not-yet-routable workers.dev host (`error code: 1042`), the server stays in
-  status `error`. `server_sync` only polls the status and never re-syncs, so
-  the apply fails. Re-sync with `cf mcp servers sync <id>`, then read the status
-  with `cf mcp servers read <id>`; the next apply then completes the Portal
-  mapping.
+  status `error`. `server_sync` syncs it again for about three minutes and
+  then fails the apply. Read the status with `cf mcp servers read <id>`; the next
+  apply tries again and completes the Portal mapping.
 
 - **Private servers.** Servers in the homelab are reached through the tunnel in
   `tofu/tunnel.tf`, apart from the tunnel of the privileged Homelab portal

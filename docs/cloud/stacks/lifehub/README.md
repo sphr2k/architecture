@@ -26,9 +26,8 @@ Nothing reviews a plan except the human reading it.
 | Path | Role |
 | --- | --- |
 | `config/portal.yaml` | Servers, managed and standalone Workers, bindings, secret references, cron triggers (`worker.crons`, one `cloudflare_workers_cron_trigger` per Worker) and their Cloudflare settings (Portal, Access, Worker options). |
-| `stack.json` | [Differences from other stacks](../../../ci/stack-cd.md#stacks). |
+| `stack.json` | [Differences from other stacks](../../../ci/stack-cd.md#stacks), including the Doppler secrets that `portal.yaml` refers to. |
 | `release-pin.json` | The pinned `sphr2k/mcp` release record. |
-| `setup.py` | Adds the Doppler secrets that `portal.yaml` refers to. |
 
 ## Adding or renaming a Worker
 
