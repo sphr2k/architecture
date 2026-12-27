@@ -26,7 +26,7 @@ The file has one context for each way to the API. All share one login.
 
 After a change of the servers or their addresses, run `mise run kubeconfig` again. It updates the file.
 
-After a rebuild compare `infrastructure/server-ca.crt` with the independently verified server CA. Review a replacement in a PR. Test the new one at a separate path first with `mise run kubeconfig -- --output /path/to/new.yaml`.
+After a rebuild compare `infrastructure/server-ca.crt` with the independently verified server CA. Review a replacement in a PR. Test the new one at a separate path first with `mise run kubeconfig -- --to /path/to/new.yaml`.
 
 ## Remote access
 
