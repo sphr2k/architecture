@@ -10,7 +10,7 @@ Plan under [ADR-020](../adr/020-leap-hosts.md). The nodes and the edge run openS
 
 ## Edge
 
-Done. The edge was [replaced](../homelab/bootstrap.md#replace-the-edge), not converted, and changed its name from `ingress` to `edge`. The old VM keeps running without a public address as the way back. Terminate it before step 3.
+Done. The edge was [replaced](../homelab/bootstrap.md#replace-the-edge), not converted, and changed its name from `ingress` to `edge`. The old VM keeps running without a public address as the way back until step 3.
 
 ## Podman host
 
