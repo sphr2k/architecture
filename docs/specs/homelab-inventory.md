@@ -30,6 +30,8 @@ Embed the schema with `go:embed`. Local plan, apply, rendering and CI use the sa
 | `hosts.<name>.joinToken` | Only for an agent. The token with the checksum of the cluster CA. |
 | `gateway.wireguardPrivateKey` | Reference to the key of the node that ends the tunnel of the edge. This node has no taint. |
 | `edge` | Architecture, WireGuard key reference and the values of the VM at Oracle. Its name is always `edge`. |
+| `router` | Optional. Private IPv4 address, user and password reference of the LANCOM router. |
+| `router.vpn.<name>` | One IKEv2 access: `hostname` as the identity of the router, `clientID` in the form of an email address, `clientPool` as `first-last`, the reachable `networks` and the `psk` reference with 20 to 64 letters, digits, `-` or `_`. One device uses an access at a time. |
 | `hosts.<name>.network` | Requires MAC, prefix, gateway and DNS. Match a single physical adapter and a usable address and gateway on the same subnet. |
 
 Two independent properties describe a node:

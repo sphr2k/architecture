@@ -42,4 +42,6 @@ The command line changes in one release without aliases. Callers in `homelab` an
 
 [ADR-019](019-cictl.md) assigns delivery to a separate Go CLI. Workflow use of `platformctl` follows the same object and verb model as interactive use.
 
+[ADR-022](022-router-in-platformctl.md) adds the kind `router`.
+
 See the [specification](../specs/platformctl.md).

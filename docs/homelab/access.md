@@ -41,3 +41,15 @@ kubectl --context homelab-k3s-remote get nodes
 Envoy checks the Cloudflare ID token against the Kubernetes issuer and audience and forwards the original bearer token over verified TLS. The API server authenticates it independently and applies RBAC. Missing or invalid tokens should return 401. Check `kubectl auth whoami` and an authenticated node listing before testing streaming operations.
 
 The Radar UI at `https://radar.<cluster.domain>` uses the browser login flow. Its public route redirects `/mcp` to the UI root. Use the authenticated Homelab Cloudflare MCP Portal for Radar and Kubernetes tools. The in-cluster tunnel connects to private services. Check both server registrations in the portal after a connector restart. A healthy tunnel alone does not establish that either tool catalogue is available.
+
+## Emergency access
+
+An IKEv2 access on the router reaches the LAN without the cluster and its ingress. iOS and macOS need no app for it.
+
+1. Install the profile beforehand from `https://devices.<cluster.domain>`. It contains the pre-shared key. The page is part of the cluster and not available in an emergency.
+2. Turn on the VPN `Homelab Emergency`. Only the networks in `router.vpn` go through it.
+3. Use the LAN addresses, for example the context `homelab-k3s` or SSH to a host.
+
+One device can use an access at a time. The public hostname follows the address of the home connection only while the cluster runs, because external-dns updates it. If the address changed during an outage, enter the current one in the VPN settings by hand.
+
+To rotate the key, change it in Doppler, run `platformctl apply router` through fnox and install the profile again.
