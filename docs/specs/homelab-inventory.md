@@ -18,6 +18,7 @@ Embed the schema with `go:embed`. Local plan, apply, rendering and CI use the sa
 | `platform.kubernetes` | Distribution `k3s`, its exact version such as `v1.36.8-k3s1` and the digest of its image. The upgrade plans refer to them. Charts are rendered for the minor version. |
 | `platform.kubernetes.*` | References that all servers share: `serverToken`, `agentToken`, `oidcIssuer` and `oidcClientID`. |
 | `platform.datastore` | Optional. Distribution `t4`, exact version, digest, the S3 endpoint and bucket with their credentials, and the certificate that the servers share. Without it, k3s uses SQLite, which serves one server only. |
+| `platform.dockerHub` | Optional. Username and token of a Docker Hub account for registries without anonymous pulls, such as `dhi.io`. Use a token that can only read and does not expire. |
 | `platform.updates` | Explicit boolean enabled. maintenanceWindow requires an IANA timezone and the start `nodes` in local HH:MM. An edge needs its own start `edge`. |
 | `cluster` | Nonempty name, context and apiServerHost. The API host is the LAN address of a server, on port 6443. With several servers it can also be an address that no node has and that keepalived moves between them. |
 | `cluster.gitops` | HTTPS repository URL, revision and credentials reference for the repository GitHub App. |
