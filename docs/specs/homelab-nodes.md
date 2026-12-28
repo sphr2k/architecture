@@ -11,7 +11,8 @@ The [dedicated edge](homelab-ingress.md#edge) shares the host inventory and the 
 `infrastructure/hosts/*/files` in the Homelab repository contains the files of the hosts. The path in the tree is the path on the host. A node reads `common`, `node`, its role (`server` or `agent`) and its name, the edge reads `common` and `edge`. A later directory replaces files of an earlier one. A `packages` file next to it lists additional packages.
 
 - **Values:** `{{ host.address }}` and similar names insert public facts of the inventory. An unknown name stops the plan.
-- **Private files:** a file that names a secret, such as `{{ k3s.agentToken }}`, is written once with mode 0600. An existing one is compared on the host, never shown and never replaced. The plan reports that it needs a separate rotation.
+- **Private files:** a file that names a secret, such as `{{ k3s.agentToken }}`, is written once with mode 0600. An existing one is compared on the host, never shown and never replaced. The plan reports that it needs a separate rotation. The exception is a file whose only secret is the Docker Hub login, because nothing else has to match it. If it differs, the plan shows an update without the value, and apply replaces the file.
+- **Registry logins:** `/etc/platform-agent/registries.yaml` holds the logins for registries without anonymous pulls, in the format of the `registries.yaml` of k3s. The kubelet starts `platform-agent credential-provider` before a pull and gets the login for the registry of the image. ImageGuard reads the same file. Both read it every time, so a new login needs no restart. The file exists before k3s starts for the first time.
 - **ImageGuard:** the policy for the first start is written only if none exists. The operator owns it afterwards.
 - **Modes:** an executable file in the repository is executable on the host. NetworkManager connections get mode 0600.
 

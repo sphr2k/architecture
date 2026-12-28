@@ -44,7 +44,7 @@ See the [glossary](../../GLOSSARY.md#homelab) for the terms. The [inventory](hom
 
 The [node lifecycle](homelab-nodes.md) and the [edge profile](homelab-ingress.md#edge) define the contract. The plan covers managed files, private files, programs, packages, the LVM volume group and the services.
 
-- Existing private files are never replaced. If a value is available and differs, the plan reports that it needs a separate rotation.
+- Existing private files are never replaced, except for the Docker Hub login. If a value is available and differs, the plan reports that it needs a separate rotation. For the Docker Hub login it shows an update without the value.
 - `apply` never reboots a machine and never restarts a running k3s service. It reports that a restart is required.
 - [Automatic updates](homelab-updates.md) run separately.
 
