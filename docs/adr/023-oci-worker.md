@@ -8,7 +8,7 @@ The public edge forwards traffic to a home node. When the streaming engine also 
 
 ## Decision
 
-Join one Ampere A1 as an agent in the existing cluster. Keep the two servers and datastore at home. Move the public Envoy data plane and the intact streaming application to the agent. Keep NZB acquisition at home. Preserve the public address and remove the standalone edge after verification.
+Join one Ampere A1 as an agent in the existing cluster. Keep the two servers and datastore at home. Move the public Envoy data plane and the intact streaming application to the agent. Keep NZB acquisition at home. Preserve the public address and remove the standalone edge once the agent serves the address.
 
 Use two static WireGuard links initiated from home, with direct LAN traffic between servers. Keep Cilium VXLAN above this transport. Host networking must reach the API before the CNI starts. Use positive placement labels on an untainted worker. Replicate infrastructure controllers separately from application placement.
 
