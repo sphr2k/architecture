@@ -34,6 +34,6 @@ openSUSE signs its packages. We no longer build, sign or approve an operating sy
 - A failing host tries the same update again the next night.
 - SELinux is enforcing. Pods that use the socket of the agent or read container logs need their own SELinux type.
 - Rancher does not sign the images of its controller and of k3s on Docker Hub. ImageGuard lists them as unsigned, and the manifests pin their digests.
-- The [edge](../specs/homelab-ingress.md#edge) runs the same system. It restarts itself, because Kured needs a cluster.
+- The edge runs the same system. It restarts itself, because Kured needs a cluster.
 
 This supersedes [ADR-011](011-kairos-updates.md) for the nodes and the coordinated maintenance in [ADR-014](014-platform-operator.md). It changes the operating system in [ADR-007](007-local-homelab-platform.md) and the media in [ADR-010](010-host-bootstrap.md).

@@ -1,10 +1,6 @@
 # Homelab inventory
 
-> [ADR-023](../adr/023-oci-worker.md) and the [OCI worker specification](oci-worker.md) supersede the standalone edge design below. The legacy details apply until the edge is gone.
-
 M1 target under [ADR-012](../adr/012-platform-yaml.md). One private `platform.yaml` describes one cluster. Both [node management](homelab-nodes.md) and GitOps consume the same validated revision. This contract includes planned fields. Check the installed CLI before changing live inventory.
-
-The [dedicated edge](homelab-ingress.md#edge) shares the host inventory. It stays outside Kubernetes membership and coordinated cluster releases.
 
 ## JSON Schema
 
@@ -21,18 +17,17 @@ Embed the schema with `go:embed`. Local plan, apply, rendering and CI use the sa
 | `platform.kubernetes.*` | References that all servers share: `serverToken`, `agentToken`, `oidcIssuer` and `oidcClientID`. |
 | `platform.datastore` | Optional. Distribution `t4`, exact version, digest, the S3 endpoint and bucket with their credentials, and the certificate that the servers share. Without it, k3s uses SQLite, which serves one server only. |
 | `platform.dockerHub` | Optional. Username and token of a Docker Hub account for registries without anonymous pulls, such as `dhi.io`. The kubelet and ImageGuard get it [on the node](homelab-nodes.md#managed-files). Use a token that can only read and does not expire. |
-| `platform.updates` | Explicit boolean enabled. maintenanceWindow requires an IANA timezone and the start `nodes` in local HH:MM. An edge needs its own start `edge`. |
+| `platform.updates` | Explicit boolean enabled. maintenanceWindow requires an IANA timezone and the start `nodes` in local HH:MM. |
 | `cluster` | Nonempty name, context and apiServerHost. The API host is the LAN address of a server, on port 6443. With several servers it can also be an address that no node has and that keepalived moves between them. |
 | `cluster.gitops` | HTTPS repository URL, revision and credentials reference for the repository GitHub App. |
 | `cluster.externalSecrets.token` | Bootstrap-only reference to the read-only service token (`DOPPLER_TOKEN`) when enabling the [credential handoff](platformctl.md#cluster-credential-handoff). |
 | `secrets.providers.<id>` | Doppler type, project and config. Each reference has the form `{secretRef: {provider: <id>, key: <key>}}`. |
 | `hosts.defaults.ssh` | User, port and nonempty authorizedKeys list of public keys. Shared by all hosts. M1 has no per-host SSH override. |
-| `hosts.<name>` | Unique Kubernetes-compatible name other than `edge`, role, private IPv4 address and architecture. Reserve defaults for shared settings. |
+| `hosts.<name>` | Unique Kubernetes-compatible name, role, private IPv4 address and architecture. Reserve defaults for shared settings. |
 | `hosts.<name>.role` | `server` or `agent`, as in k3s. |
 | `hosts.<name>.taints` | Optional. Keeps ordinary pods away, for example `node-role.kubernetes.io/control-plane:NoSchedule`. |
 | `hosts.<name>.joinToken` | Only for an agent. The token with the checksum of the cluster CA. |
-| `gateway.wireguardPrivateKey` | Reference to the key of the node that ends the tunnel of the edge. This node has no taint. |
-| `edge` | Architecture, WireGuard key reference and the values of the VM at Oracle. Its name is always `edge`. |
+| `gateway` | Optional. `worker` is the node that serves public traffic and has no taint, `workerAddress` its address behind `publicIPv4`. |
 | `router` | Optional. Private IPv4 address, user and password reference of the LANCOM router. |
 | `router.vpn.<name>` | One IKEv2 access: `hostname` as the identity of the router, `clientID` in the form of an email address, `clientPool` as `first-last`, the reachable `networks` and the `psk` reference with 20 to 64 letters, digits, `-` or `_`. One device uses an access at a time. |
 | `hosts.<name>.oci` | Only for an agent at Oracle, instead of `network`. The `privateAddress` of the network card, `sshPort`, and, once the machine exists, its `publicAddress` and `sshHostKey`. SSH uses the public address. `hosts.<name>.address` is then the one in the tunnel. |

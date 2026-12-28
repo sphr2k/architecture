@@ -1,14 +1,10 @@
 # Homelab node lifecycle
 
-> [ADR-023](../adr/023-oci-worker.md) and the [OCI worker specification](oci-worker.md) supersede the standalone edge design below. The legacy details apply until the edge is gone.
-
 M1 target for [platformctl](platformctl.md) under [ADR-010](../adr/010-host-bootstrap.md). See the [inventory](homelab-inventory.md) and [released bootstrap procedure](../homelab/bootstrap.md).
-
-The [dedicated edge](homelab-ingress.md#edge) shares the host inventory and the managed files, but stays outside Kubernetes.
 
 ## Managed files
 
-`infrastructure/hosts/*/files` in the Homelab repository contains the files of the hosts. The path in the tree is the path on the host. A node reads `common`, `node`, its role (`server` or `agent`) and its name, the edge reads `common` and `edge`. A later directory replaces files of an earlier one. A `packages` file next to it lists additional packages.
+`infrastructure/hosts/*/files` in the Homelab repository contains the files of the hosts. The path in the tree is the path on the host. A node reads `common`, `node`, its role (`server` or `agent`) and its name. A later directory replaces files of an earlier one. A `packages` file next to it lists additional packages.
 
 - **Values:** `{{ host.address }}` and similar names insert public facts of the inventory. An unknown name stops the plan.
 - **Private files:** a file that names a secret, such as `{{ k3s.agentToken }}`, is written once with mode 0600. An existing one is compared on the host, never shown and never replaced. The plan reports that it needs a separate rotation. The exception is a file whose only secret is the Docker Hub login, because nothing else has to match it. If it differs, the plan shows an update without the value, and apply replaces the file.
@@ -24,7 +20,7 @@ The programs come from images, checked against the ImageGuard policy. The invent
 2. Plan checks name, architecture and version of the operating system. An unreachable or unexpected machine blocks its plan. The comparison requires no secret values.
 3. Apply writes files, installs the programs and starts the services. Missing packages go into a new snapshot as the last step and need a restart. Until then, k3s does not start, because it needs its SELinux rules first.
 4. A second apply on a converged node makes no changes. Files that nobody manages stay.
-5. The first boot resets all units to the presets of openSUSE. Apply therefore checks the units each time: it turns on `chrony-wait` and turns off firewalld, rebootmgr and Cockpit. Only Kured restarts a node, and the edge restarts itself.
+5. The first boot resets all units to the presets of openSUSE. Apply therefore checks the units each time: it turns on `chrony-wait` and turns off firewalld, rebootmgr and Cockpit. Only Kured restarts a node.
 
 | Change | Behavior |
 | --- | --- |

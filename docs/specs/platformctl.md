@@ -22,7 +22,7 @@ See the [glossary](../../GLOSSARY.md#homelab) for the terms. The [inventory](hom
 
 | | `host` | `cluster` | `app` |
 | --- | --- | --- | --- |
-| Object | Every machine under `hosts` and the dedicated `edge` | The cluster in the inventory | Every `NN-name` directory below `cluster/platform` and `cluster/apps`, without its number |
+| Object | Every machine under `hosts` | The cluster in the inventory | Every `NN-name` directory below `cluster/platform` and `cluster/apps`, without its number |
 | Desired state | Inventory, `infrastructure/hosts` | Inventory, published bootstrap manifests | The directory, rendered with `blocks/` |
 | Observed state | The machine through SSH, its Node through the Kubernetes API | Kubernetes API | GitOps repository, Argo CD Application |
 
@@ -42,7 +42,7 @@ See the [glossary](../../GLOSSARY.md#homelab) for the terms. The [inventory](hom
 
 ### Hosts
 
-The [node lifecycle](homelab-nodes.md) and the [edge profile](homelab-ingress.md#edge) define the contract. The plan covers managed files, private files, programs, packages, the LVM volume group and the services.
+The [node lifecycle](homelab-nodes.md) defines the contract. The plan covers managed files, private files, programs, packages, the LVM volume group and the services.
 
 - Existing private files are never replaced, except for the Docker Hub login. If a value is available and differs, the plan reports that it needs a separate rotation. For the Docker Hub login it shows an update without the value.
 - `apply` never reboots a machine and never restarts a running k3s service. It reports that a restart is required.
@@ -88,7 +88,7 @@ An unreachable object is shown with the state `Unknown` and the reason. It does 
 
 `export` writes local files and nothing else. `--to` selects the destination. An existing file with different content is never overwritten.
 
-- `export media NAME` downloads the official image of openSUSE Leap, checks its signature and adds the first-boot configuration, without secrets. The inventory decides the format: `edge.qcow2` for the import at Oracle, `NAME.img` for the SD card or USB device of a node. Upload and writing to a device are separate. We build no images of our own.
+- `export media NAME` downloads the official image of openSUSE Leap, checks its signature and adds the first-boot configuration, without secrets. The inventory decides the format: `NAME.qcow2` for the import at Oracle, `NAME.img` for the SD card or USB device of a node. Upload and writing to a device are separate. We build no images of our own.
 - `export kubeconfig` needs no secrets. It writes `~/.kube/projects/<context>.yaml`, which is the default for all other commands. The file has a context for the API address, for each other server and for the public route. It replaces its own earlier export, but no file with another user or a credential.
 
 ## Output
