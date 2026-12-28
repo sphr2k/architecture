@@ -1,5 +1,7 @@
 # Homelab inventory
 
+> [ADR-023](../adr/023-oci-worker.md) and the [OCI worker specification](oci-worker.md) supersede the standalone edge design below. Retain the legacy details for migration and rollback.
+
 M1 target under [ADR-012](../adr/012-platform-yaml.md). One private `platform.yaml` describes one cluster. Both [node management](homelab-nodes.md) and GitOps consume the same validated revision. This contract includes planned fields. Check the installed CLI before changing live inventory.
 
 The [dedicated edge](homelab-ingress.md#edge) shares the host inventory. It stays outside Kubernetes membership and coordinated cluster releases.

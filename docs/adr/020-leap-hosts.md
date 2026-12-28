@@ -1,6 +1,6 @@
 # ADR-020 — Run the nodes on openSUSE Leap Immutable
 
-Status: accepted
+Status: accepted. [ADR-023](023-oci-worker.md) supersedes the standalone edge exception.
 
 ## Context
 

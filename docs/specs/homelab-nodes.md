@@ -1,5 +1,7 @@
 # Homelab node lifecycle
 
+> [ADR-023](../adr/023-oci-worker.md) and the [OCI worker specification](oci-worker.md) supersede the standalone edge design below. Retain the legacy details for migration and rollback.
+
 M1 target for [platformctl](platformctl.md) under [ADR-010](../adr/010-host-bootstrap.md). See the [inventory](homelab-inventory.md) and [released bootstrap procedure](../homelab/bootstrap.md).
 
 The [dedicated edge](homelab-ingress.md#edge) shares the host inventory and the managed files, but stays outside Kubernetes.

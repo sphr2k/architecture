@@ -1,6 +1,6 @@
 # Target landscape
 
-[Repository boundaries](adr/006-repository-boundaries.md) separate public tooling from private operational state. Cloud owns its stacks. Homelab owns its cluster and any dedicated ingress edge. Forge retains independent production authority.
+[Repository boundaries](adr/006-repository-boundaries.md) separate public tooling from private operational state. Cloud owns its stacks. Homelab owns its cluster including the [OCI ingress and streaming worker](specs/oci-worker.md). Forge retains independent production authority.
 
 [Local k3s](adr/007-local-homelab-platform.md) uses a single inventory for bootstrap and offline rendering. Argo CD synchronizes plain YAML. The observability target sends logs and selected metrics through Alloy to Grafana Cloud. Freelens queries metrics through a Prometheus API proxy independently of the Kubernetes Resource Metrics API.
 
@@ -12,6 +12,7 @@ The [platform operator](specs/platform-operator.md) reconciles cluster node poli
 
 ## Acceptance
 
+- [OCI worker and ingress migration](https://github.com/sphr2k/architecture/issues/91)
 - [Go delivery tooling](https://github.com/sphr2k/architecture/issues/68)
 - [Updates, releases and rollouts](https://github.com/sphr2k/architecture/issues/49)
 - [Homelab platform](https://github.com/sphr2k/architecture/issues/1)
