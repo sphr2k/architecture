@@ -1,6 +1,6 @@
 # OCI worker and public ingress
 
-Agreed target under [ADR-023](../adr/023-oci-worker.md). The [epic](https://github.com/sphr2k/architecture/issues/91) shows the rollout status. This contract takes precedence over dedicated-edge provisions in the [inventory](homelab-inventory.md), [host lifecycle](homelab-nodes.md) and [ingress](homelab-ingress.md) specifications.
+Implemented under [ADR-023](../adr/023-oci-worker.md). The [inventory](homelab-inventory.md), [host lifecycle](homelab-nodes.md) and [ingress](homelab-ingress.md) specifications cover the general rules. To replace the machine, see [bootstrap](../homelab/bootstrap.md#replace-the-worker-at-oracle).
 
 ## Resource ownership
 
@@ -17,7 +17,7 @@ The private inventory distinguishes provider, architecture, k3s role, management
 | OCI to each server | Select the peer by its unique tunnel and LAN node addresses, each a /32 |
 | Public clients to OCI | Reserved IPv4 mapped to the private VNIC, TCP and UDP 443 |
 
-Use a separate tunnel range during migration. The agent advertises its tunnel IPv4 as InternalIP. Home servers keep their LAN InternalIPs. Pin source selection. Neither peer owns the floating API VIP. Exclude default routes, PodCIDRs and ServiceCIDRs from AllowedIPs. No transit through the other home server. A single link failure removes that direct path.
+The agent advertises its tunnel IPv4 as InternalIP. Home servers keep their LAN InternalIPs. Pin source selection. Neither peer owns the floating API VIP. Exclude default routes, PodCIDRs and ServiceCIDRs from AllowedIPs. No transit through the other home server. A single link failure removes that direct path.
 
 A cold agent must select a reachable server over the tunnel even when the preferred server is unavailable. The certificate of the API covers the name or addresses it uses for that. Keep the LAN VIP local. Do not expose Kubernetes, kubelet or VXLAN publicly.
 
@@ -44,12 +44,3 @@ The gateway controller stays home. The shared Envoy proxy and IP intelligence si
 Only AIOStreams Core including its Rust child process moves to OCI. Player traffic and NNTP stay on the cloud side. AIOTV, Trakt, profile jobs, NZB adapter, Hydra and SABnzbd stay home. Keep service names, cache URLs, application credentials and the adapter ingress policy. No new public NZB endpoint or egress gateway. A cache miss uses SABnzbd at home. Indexer calls have no cloud fallback.
 
 With both tunnels down, new home-dependent requests fail. Do not promise uninterrupted playback. Losing OCI leaves local cluster management available but stops public ingress.
-
-## Transition
-
-Switch directly. Downtime is fine. Use the result and fix what breaks.
-
-1. Publish the home placement and the host support. Provision the A1 with a temporary public address.
-2. Connect both home servers and join the agent.
-3. Move the reserved IP, the peer endpoints, Envoy and AIOStreams Core in one step. Only one Core writes at a time.
-4. Remove the old instance, its forwarding rules, tunnel, routing policy and the standalone host role. Retain the reserved address and the shared state. Update the operating guides.

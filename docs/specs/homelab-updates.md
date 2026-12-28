@@ -1,6 +1,6 @@
 # Updates of the nodes
 
-Agreed target under [ADR-020](../adr/020-leap-hosts.md). The [dedicated edge](homelab-ingress.md#edge) follows the same path without Kured and k3s.
+Agreed target under [ADR-020](../adr/020-leap-hosts.md).
 
 ## Operating system
 

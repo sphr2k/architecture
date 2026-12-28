@@ -51,24 +51,26 @@ dd if="$esp" of=/dev/disk/by-partlabel/leap-efi bs=4M conv=fsync
 
 If the firmware does not find the system, add a boot entry for `\EFI\BOOT\bootx64.efi` on `leap-efi`.
 
-## Replace the edge
+## Replace the worker at Oracle
 
-The [edge](../specs/homelab-ingress.md#edge) is a VM at Oracle and holds no data. Replace it instead of repairing it.
+The [worker](../specs/oci-worker.md) holds no data. Replace it instead of repairing it. Public access is down until it has joined again.
+
+> These steps come from the first installation. A replacement has not been needed yet.
 
 Run OpenTofu with `mise run tofu`. It creates a short-lived API token for the bucket of the state with the `cf` CLI and derives the S3 key from it, so no key is stored. It needs `cf auth login` and the profile `DEFAULT` in `~/.oci/config`.
 
-1. Create the image in the directory of the OpenTofu stack. The inventory places the edge at Oracle, so the command writes a QCOW2 file, the format of its import.
+1. Create the image in the directory of the OpenTofu stack. The inventory places the host at Oracle, so the command writes a QCOW2 file, the format of its import.
 
 ```sh
-platformctl export media edge --to infrastructure/00-oci-ingress/edge.qcow2
+platformctl export media oci --to infrastructure/oci/oci.qcow2
 ```
 
-2. Create the VM without moving the public address: `mise run tofu -- apply -target=oci_core_instance.edge`. OpenTofu uploads the file, imports it as a custom image and starts the VM from it. To replace an existing image, add `-replace=oci_objectstorage_object.edge -replace=oci_core_image.edge`.
-3. On the old edge, read the SSH host key with `ssh-keyscan -p 52222 -t ed25519` and the private address of the new VM. Record it in `edge.oci.ssh_host_key`.
-4. Run `mise run tofu -- apply`. It moves the reserved address. Public access is down from here on.
-5. Restart `chronyd` on the VM. It started without internet access and would retry only slowly, and `apply host` waits for the clock.
-6. Run `fnox exec -- platformctl apply host edge` and restart the host. The gateway node opens the tunnel again by itself. Check a public service.
-7. To go back, move the address to the old VM. Otherwise terminate the old VM.
+2. Remove the old membership with `kubectl delete node oci`.
+3. Remove `prevent_destroy` from `oci_core_instance.worker` locally, only for this change. The address keeps its own protection.
+4. Replace the VM: `mise run tofu -- apply -replace=oci_objectstorage_object.worker -replace=oci_core_image.worker -replace=oci_core_instance.worker`. The plan must keep the network, the bucket and `oci_core_public_ip.ingress`. OpenTofu uploads the file, imports it as a custom image, starts the VM and points the reserved address to it.
+5. Read the new SSH host key with `ssh-keyscan -p 52222 -t ed25519` on the reserved address and record it in `hosts.oci.oci.sshHostKey`.
+6. Restart `chronyd` on the VM. It started without internet access and would retry only slowly, and `apply host` waits for the clock.
+7. [Provision the node](#provision-a-node). The servers open their tunnels again by themselves. Check a public service.
 
 ## Provision a node
 

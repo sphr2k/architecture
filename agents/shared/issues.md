@@ -11,7 +11,7 @@ Search open and closed issues and PRs before creating work. Choose the owner who
 | Shared architecture, specifications, governance or cross-repository epic | `architecture` |
 | CLI behavior, image sources, tools and Forge source | `platform` |
 | Reusable workflows, actions, evidence and qualification tooling | `ci` |
-| Cluster configuration, GitOps sources, dedicated edge and operating procedures | `homelab` |
+| Cluster configuration, GitOps sources, the worker at Oracle and operating procedures | `homelab` |
 | Cloud stacks, deployment configuration and migrations | `cloud` |
 | Application behavior | Product repository |
 | Forge production policy, authorization and deployment | Independent GitLab project |
