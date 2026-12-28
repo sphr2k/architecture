@@ -1,6 +1,6 @@
 # Homelab inventory
 
-> [ADR-023](../adr/023-oci-worker.md) and the [OCI worker specification](oci-worker.md) supersede the standalone edge design below. Retain the legacy details for migration and rollback.
+> [ADR-023](../adr/023-oci-worker.md) and the [OCI worker specification](oci-worker.md) supersede the standalone edge design below. The legacy details apply until the edge is gone.
 
 M1 target under [ADR-012](../adr/012-platform-yaml.md). One private `platform.yaml` describes one cluster. Both [node management](homelab-nodes.md) and GitOps consume the same validated revision. This contract includes planned fields. Check the installed CLI before changing live inventory.
 
@@ -35,7 +35,9 @@ Embed the schema with `go:embed`. Local plan, apply, rendering and CI use the sa
 | `edge` | Architecture, WireGuard key reference and the values of the VM at Oracle. Its name is always `edge`. |
 | `router` | Optional. Private IPv4 address, user and password reference of the LANCOM router. |
 | `router.vpn.<name>` | One IKEv2 access: `hostname` as the identity of the router, `clientID` in the form of an email address, `clientPool` as `first-last`, the reachable `networks` and the `psk` reference with 20 to 64 letters, digits, `-` or `_`. One device uses an access at a time. |
-| `hosts.<name>.network` | Requires MAC, prefix, gateway and DNS. Match a single physical adapter and a usable address and gateway on the same subnet. |
+| `hosts.<name>.oci` | Only for an agent at Oracle, instead of `network`. The `privateAddress` of the network card, `sshPort`, and, once the machine exists, its `publicAddress` and `sshHostKey`. SSH uses the public address. `hosts.<name>.address` is then the one in the tunnel. |
+| `hosts.<name>.wireguard` | One end of the static tunnels to Oracle: `publicKey`, the `privateKey` reference and, at home, the `address` in the tunnel. [Managed files](homelab-nodes.md#managed-files) of every host can name `wireguard.<name>.address`, `.nodeAddress`, `.publicKey` and `.publicAddress`, and their own `host.wireguardPrivateKey`. |
+| `hosts.<name>.network` | Required at home. MAC, prefix, gateway and DNS. Match a single physical adapter and a usable address and gateway on the same subnet. |
 
 Two independent properties describe a node:
 

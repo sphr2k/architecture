@@ -1,6 +1,6 @@
 # Homelab node lifecycle
 
-> [ADR-023](../adr/023-oci-worker.md) and the [OCI worker specification](oci-worker.md) supersede the standalone edge design below. Retain the legacy details for migration and rollback.
+> [ADR-023](../adr/023-oci-worker.md) and the [OCI worker specification](oci-worker.md) supersede the standalone edge design below. The legacy details apply until the edge is gone.
 
 M1 target for [platformctl](platformctl.md) under [ADR-010](../adr/010-host-bootstrap.md). See the [inventory](homelab-inventory.md) and [released bootstrap procedure](../homelab/bootstrap.md).
 
@@ -49,7 +49,7 @@ The host inventory determines node labels. `platform.sphr2k.io/role` says where
 ordinary pods run, not which role the node has in k3s: it is `worker` on every
 node without a taint, otherwise `control-plane`. k3s itself sets
 `node-role.kubernetes.io/control-plane` on every server. Set
-`platform.sphr2k.io/ingress=true` on the gateway node and `platform.sphr2k.io/storage-lvm=true` on hosts with LVM.
+`platform.sphr2k.io/location` to `home` or `oci`, `platform.sphr2k.io/streaming=true` on the node at Oracle, `platform.sphr2k.io/ingress=true` on the gateway node and `platform.sphr2k.io/storage-lvm=true` on hosts with LVM.
 Match capabilities by value. These scheduling hints confer no privileges.
 
 The k3s configuration supplies registration labels before GitOps starts. platformctl renders
