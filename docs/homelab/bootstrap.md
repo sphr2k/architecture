@@ -88,7 +88,7 @@ The first run installs packages into a new snapshot. Restart the host, then run 
 
 On a server, k3s starts only when T4 holds a cluster. T4 loads it from the other server or the bucket by itself. For a new cluster with an empty bucket, start k3s once with `/usr/local/bin/k3s server` and stop it when the API answers. The tokens must match the state, so never change them together with a recovery.
 
-An existing private value stays as it is. Rotate it separately. The join token must include the verified CA hash. To turn an agent into a server or back, remove `/var/lib/rancher/k3s/agent-token` first, because the two roles use different values.
+An existing private value stays as it is. Rotate it separately. For a new Docker Hub token, remove `/etc/rancher/k3s/registries.yaml`, run `apply host` and restart k3s, one server at a time. The join token must include the verified CA hash. To turn an agent into a server or back, remove `/var/lib/rancher/k3s/agent-token` first, because the two roles use different values.
 
 ## Bootstrap the cluster
 
