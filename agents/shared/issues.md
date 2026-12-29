@@ -44,6 +44,14 @@ Use a milestone for a delivery boundary and an epic for an outcome with its own 
 
 For example, cluster foundation can finish once bootstrap, access, GitOps and coordinated maintenance work together. Platform services can then add storage, secrets and ingress. A working cluster alone does not establish that these services are ready. Keep application migration separate from both outcomes.
 
+## Backlog
+
+The `backlog` label marks an issue or pull request that Jan has parked. Only Jan decides what goes in or comes out.
+
+- Never bring one up on your own: no reminders, no mention in status reports, open points or next steps, no question whether it is time. Speak about it only when Jan asks about that item or the backlog.
+- Do not work on it, update it, merge it or close it. Failing checks and conflicts on it need no action.
+- Create the label in a repository when the first item needs it.
+
 ## Close against evidence
 
 Use `Refs OWNER/REPO#NUMBER` when work remains after merge. Use `Closes` only when the merge satisfies every criterion and the reference can close the issue. Distinguish passing checks, merged source, published artifacts and verified operation.

@@ -5,6 +5,7 @@ The private inventory, `cluster/`, the CUE blocks in `blocks/` and deployment fi
 - Before changing Go integrations (including existing CLI wrappers or flags), tools, scripts, workflows or tasks, apply the [API-first and tooling rules](../shared/tooling.md).
 - For design, contract or documentation changes, consult [documentation](../shared/documentation.md) and [inventory ownership](../../docs/adr/012-platform-yaml.md).
 - For planning, routing or closure, follow [issues](../shared/issues.md) and its triage guide.
+- Items labelled `backlog` are parked by Jan. Leave them out of reports, open points and suggestions unless Jan asks about them ([rule](../shared/issues.md#backlog)).
 - Before kubectl or OIDC login, follow [cluster access](../../docs/homelab/access.md). For initial provisioning, network or recovery work, read [bootstrap](../../docs/homelab/bootstrap.md) or [restore](../../docs/homelab/restore.md) first.
 
 ## Development mode
