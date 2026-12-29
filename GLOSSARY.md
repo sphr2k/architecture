@@ -14,6 +14,9 @@ _Avoid_: tag
 
 **Release record**: A qualified set of named **artifact digests** bound to a **source commit**.
 
+**Reservation**: A GitHub draft release that binds a version to one **source commit** until the publication completes. A later run finishes it with the original **release record**.
+_Avoid_: draft
+
 **Release channel**: A moving discovery reference to a qualified release.
 _Avoid_: deployment pin
 
