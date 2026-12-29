@@ -32,7 +32,7 @@ Expect a validated render. Inspect all additions, changes and removals. A clean 
 
 ## Review and publish
 
-platformctl renders `cluster/` and `blocks/` without a cluster and writes KYAML
+platformctl renders `cluster/` and `schema/` without a cluster and writes KYAML
 under `rendered/platform` and `rendered/apps`. Objects are checked against the
 CRDs of the same render or the Kubernetes types. The plan lists kinds without a schema.
 Work from the source checkout, including local edits. Before publishing, verify

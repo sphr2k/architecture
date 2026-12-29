@@ -23,7 +23,7 @@ See the [glossary](../../GLOSSARY.md#homelab) for the terms. The [inventory](hom
 | | `host` | `cluster` | `app` |
 | --- | --- | --- | --- |
 | Object | Every machine under `hosts` | The cluster in the inventory | Every `NN-name` directory below `cluster/platform` and `cluster/apps`, without its number |
-| Desired state | Inventory, `infrastructure/hosts` | Inventory, published bootstrap manifests | The directory, rendered with `blocks/` |
+| Desired state | Inventory, `infrastructure/hosts` | Inventory, published bootstrap manifests | The directory, rendered with `schema/` |
 | Observed state | The machine through SSH, its Node through the Kubernetes API | Kubernetes API | GitOps repository, Argo CD Application |
 
 ## Verbs that change objects
