@@ -7,7 +7,7 @@ M1 target for [platformctl](platformctl.md) under [ADR-010](../adr/010-host-boot
 `infrastructure/hosts/*/files` in the Homelab repository contains the files of the hosts. The path in the tree is the path on the host. A node reads `common`, `node`, its role (`server` or `agent`) and its name. A later directory replaces files of an earlier one. A `packages` file next to it lists additional packages.
 
 - **Values:** `{{ host.address }}` and similar names insert public facts of the inventory. An unknown name stops the plan.
-- **Private files:** a file that names a secret, such as `{{ k3s.agentToken }}`, is written once with mode 0600. An existing one is compared on the host, never shown and never replaced. The plan reports that it needs a separate rotation. The exception is a file whose only secret is the Docker Hub login, because nothing else has to match it. If it differs, the plan shows an update without the value, and apply replaces the file.
+- **Private files:** a file that names a secret, such as `{{ k3s.agentToken }}`, has mode 0600. An existing one is compared on the host and never shown. If it differs but still contains all of its secrets, only public settings have changed, for example the endpoint of a tunnel. The plan then shows an update without the content, and apply replaces the file. If a secret differs, the file stays, and the plan reports that it needs a separate rotation. The Docker Hub login may always be replaced, because nothing else has to match it.
 - **Registry logins:** `/etc/platform-agent/registries.yaml` holds the logins for registries without anonymous pulls, in the format of the `registries.yaml` of k3s. The kubelet starts `platform-agent credential-provider` before a pull and gets the login for the registry of the image. ImageGuard reads the same file. Both read it every time, so a new login needs no restart. The file exists before k3s starts for the first time.
 - **ImageGuard:** the policy for the first start is written only if none exists. The operator owns it afterwards.
 - **Modes:** an executable file in the repository is executable on the host. NetworkManager connections get mode 0600.
@@ -30,7 +30,8 @@ The programs come from images, checked against the ImageGuard policy. The invent
 | Agent becomes server, or the reverse | Apply stops the other service of k3s and starts the new one. Pods keep running. The two roles use different tokens, so remove the old token file first. |
 | Units, SSH, SELinux rules, kernel modules | Active at once |
 | Network, name, module options, systemd settings | Active after a restart of the host, which the plan announces |
-| Configuration of k3s and T4 | The plan reports that the service keeps its old flags until it is restarted |
+| Configuration of keepalived | Active at once. Apply reloads it if it is running. |
+| Configuration of k3s and T4, including drop-ins and private files | The plan reports that the service keeps its old flags, until it is restarted |
 | Version of the operating system, k3s or T4 | [Updates](homelab-updates.md) |
 | Existing name with changed machine identity | Stop. Validate the replacement and retire stale membership before reuse. Never accept a new host key automatically. |
 

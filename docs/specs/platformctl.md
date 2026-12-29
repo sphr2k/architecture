@@ -44,8 +44,8 @@ See the [glossary](../../GLOSSARY.md#homelab) for the terms. The [inventory](hom
 
 The [node lifecycle](homelab-nodes.md) defines the contract. The plan covers managed files, private files, programs, packages, the LVM volume group and the services.
 
-- Existing private files are never replaced, except for the Docker Hub login. If a value is available and differs, the plan reports that it needs a separate rotation. For the Docker Hub login it shows an update without the value.
-- `apply` never reboots a machine and never restarts a running k3s service. It reports that a restart is required.
+- An existing private file is replaced only if it keeps its secrets, except for the Docker Hub login. If another secret is available and differs, the plan reports that it needs a separate rotation. An update never shows the content.
+- `apply` never reboots a machine and never restarts a running k3s or T4 service. It reports that a restart is required.
 - [Automatic updates](homelab-updates.md) run separately.
 
 ### Cluster
@@ -54,7 +54,7 @@ The plan reads the published GitOps revision and names its commit. It covers Cil
 
 The root Application is the handoff. After it exists, Argo CD owns all components, and the plan covers only the two bootstrap Secrets.
 
-`plan` and `apply` use the administrative access of the control-plane host over SSH, because no other access exists before the handoff. `get` and `describe` use the exported kubeconfig.
+`plan` and `apply` use the administrative access of the first server that answers over SSH, because no other access exists before the handoff. `get` and `describe` use the exported kubeconfig.
 
 ### Apps
 
