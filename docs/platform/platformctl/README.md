@@ -24,7 +24,7 @@ Without a name, a command covers all objects of the kind. `-o json` and `-o yaml
 
 `plan host` compares the [managed files](../../specs/homelab-nodes.md#managed-files), private files, programs, packages, volume group and services with the Homelab repository.
 
-`apply host` never reboots a machine and never restarts a running k3s service. If a change needs a restart, the plan says so. A private file with another value stays as it is and needs a separate rotation. Only the Docker Hub login is replaced, and it needs no restart. Run `plan host` through fnox too to see such a difference.
+`apply host` never reboots a machine and never restarts a running k3s or T4 service. If a change needs a restart, the plan says so. A private file is replaced if its secret stays the same. With another secret it stays as it is and needs a separate rotation. Only the Docker Hub login is always replaced, and it needs no restart. Run `plan host` through fnox too to see such a difference.
 
 The `network` of a host needs `mac` (the wired adapter), `prefix`, `gateway` and `dns`. `apply host` writes changed connections but does not activate them. They apply after a restart of the host.
 
