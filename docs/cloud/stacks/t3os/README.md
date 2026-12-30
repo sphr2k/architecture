@@ -45,7 +45,7 @@ Then stop `t3code`, set the providers in `~/.t3/userdata/settings.json` and star
 
 ## Change the release
 
-A merge in `t3os-remix` publishes a release, and Renovate moves `release-pin.json` of the stack to it. The pin only decides what a **new** VM installs. OpenTofu ignores changed user data, so a merge neither replaces nor restarts the running host.
+A merge in `t3os-remix` publishes a release, and Renovate opens a pull request that moves `release-pin.json` of the stack to it. A new archive changes the output `bootstrap`, so that pull request waits for the label [`allow-changes`](../../../ci/stack-cd.md). The pin only decides what a **new** VM installs. OpenTofu ignores changed user data, so a merge neither replaces nor restarts the running host.
 
 To bring another release to the running host, or the last one back:
 
