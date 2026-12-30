@@ -10,6 +10,8 @@ The [platform operator](specs/platform-operator.md) reconciles cluster node poli
 
 [`platformctl`](specs/platformctl.md) manages hosts, the cluster and its apps. [`cictl`](adr/019-cictl.md) runs delivery logic locally and in GitHub Actions. Both use the same Go module to verify evidence and apply their own policies. GitHub Actions orchestrates workflow execution.
 
+[Contract-first Worker applications](specs/worker-applications.md) define operations in oRPC and select which ones reach REST, typed RPC and MCP clients. Products own contracts and data. CI owns the optional scaffold and shared workflows ([ADR-025](adr/025-worker-applications.md)).
+
 ## Acceptance
 
 - [OCI worker and ingress migration](https://github.com/sphr2k/architecture/issues/91)
