@@ -8,7 +8,9 @@ The coding agents need persistent workspaces and separate graphical sessions on 
 
 ## Decision
 
-Start a dedicated VM from an unmodified Ubuntu Server 26.04 LTS ARM64 cloud image for OCI. The `pingdotgg/t3os` submodule in cloud records the sole upstream revision. CI composes a bootstrap archive from an explicit selection of upstream files, pinned ast-grep rules for ARM64 changes and a thin overlay for additional files. The reviewed plan pins the resulting archive by digest. On first boot, cloud-init verifies and installs that archive.
+Start a dedicated VM from an unmodified Ubuntu Server 26.04 LTS ARM64 cloud image for OCI. The `pingdotgg/t3os` submodule in cloud records the sole upstream revision. A standalone Python product in the cloud repository uses `uv` and `ast-grep-py` to compose a bootstrap archive from an explicit selection of upstream files, pinned ast-grep rules for ARM64 changes and a thin overlay for additional files. The reviewed plan pins the resulting archive by digest. On first boot, cloud-init verifies and installs that archive.
+
+The remix builder owns upstream compatibility, structural transformations, product tests and deterministic packaging. Local development and CI invoke the same locked build. Go tooling retains qualification and publication under [ADR-019](019-cictl.md). OpenTofu owns deployment. The guest needs no build environment.
 
 Keep the provider kernel, disk layout, cloud-init and network configuration. The stack owns its own state under [ADR-015](015-stack-state-and-identity.md). The host stays outside the cluster and independent of the [OCI worker](023-oci-worker.md).
 
