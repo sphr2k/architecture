@@ -88,7 +88,8 @@ An update that merges on its own may only replace release markers. If its plan c
 - Major versions of the OpenTofu providers wait for the owner.
 - Renovate moves the pinned release of a stack like any other version. If its components do not match the stack, the plan fails and the pull request stays open.
 - A stack declares setup inputs and mappings. If selection requires code, the stack supplies Go logic that returns names only. The shared [Forge client](forge-access.md#client) resolves and masks values. Stack code must not import files from the CI checkout.
-- Every stack deploys its Workers through the Worker module in `cloud`, the Gateway included.
+- Every bucket with state, backups or data has exactly one owner that sets its lock and expiry. This is the OpenTofu root of its stack or, for a bucket that no stack may change, the bucket list in `cloud`, which only a person applies.
+- Every stack deploys its released Workers through the Worker module in `cloud`, the Gateway included. A Worker without a build step and dependencies [may live inline](../adr/015-stack-state-and-identity.md#placement) in its stack and uses `cloudflare_workers_script` directly.
 - If the health check of a new Worker version fails, the version before it serves again, together with its container image. The release does not count as rolled out: the next apply of the stack delivers it again. The first version of a Worker has nothing to go back to.
 - Everything else in a stack has no rollback. A failed apply needs a normal change.
 
