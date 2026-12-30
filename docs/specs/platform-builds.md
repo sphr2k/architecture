@@ -43,8 +43,9 @@ When a shared capability is missing, implement and test it in `sphr2k/ci` first.
 | Only tests (`_test.go`, `testdata`), with or without documentation | `mise run check` of the module |
 | Anything else in `projects/platform`, such as source, `go.mod` or an embedded file | Its check and the build of `platformctl` |
 | Anything else in `projects/forge` | Its check |
-| Anything else in `projects/cloudflare-provider` | Its check and the build of the provider |
-| `product.toml`, `mise.toml`, `mise.lock` or `.github` at the root | Checks and builds of all modules |
+| `upstream.lock`, `transform.go`, `extensions/` or another shipped file in `projects/cloudflare-provider` | Its check and the build of the provider |
+| `main.go`, `go.mod` or `go.sum` in `projects/cloudflare-provider`, which `not-shipped` lists | Its check and `-check`, which applies the overlay to upstream and tests it |
+| `product.toml`, `mise.toml`, `mise.lock` or `.github` at the root | Checks of all modules and the build of `platformctl` |
 | Other files outside the modules, such as the root `README.md` | Nothing |
 
 - **Images** are not built, because the check compiles the same module.
