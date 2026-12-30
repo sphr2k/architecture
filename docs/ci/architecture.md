@@ -105,7 +105,8 @@ images = ["./cmd/platform-operator", "./cmd/platform-agent"]
 - **Names:** a single target is named after its product or repository. Several targets are named after their package directories.
 - **Shipped paths:** the whole module except tests, Markdown, `docs`, `hack`, `.github` and tool versions. `not-shipped` lists further exceptions.
 - **Module check:** all targets share it. A release signs that it has passed, and the workflows that build the targets publish nothing without this receipt.
-- **Pull requests** select by module: documentation runs nothing, tests run the check, everything else in the module also builds the CLI or the provider. Images are not built, because the check compiles their code. A change to `product.toml`, `.github`, `mise.toml` or `mise.lock` at the root concerns every product.
+- **Pull requests** select by module: documentation runs nothing, tests and files that are not shipped run the check, everything else in the module also builds the CLI or the provider. Images are not built, because the check compiles their code. A change to `product.toml`, `.github`, `mise.toml` or `mise.lock` at the root runs the check of every product and builds every CLI, but no provider.
+- **Check of a provider:** if a pull request changes files of its module that are not shipped, except documentation and tests, the check also runs `-check` with the Go that builds the provider. That is the one in `mise.toml` of `sphr2k/ci`, not the one of the product's repository.
 - **Signatures** come from the called workflows `go-oci.yml`, `go-cli.yml`, `go-tofu-provider.yml` and `release-finalize.yml`, not from `go.yml`.
 
 The [release contract](coordinated-release.md) describes versions, records and retries.
