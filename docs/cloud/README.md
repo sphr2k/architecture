@@ -6,4 +6,5 @@ Use the private cloud checkout for stack declarations, pins and deployment detai
 - [Delivery modules](delivery/README.md)
 - [Gateway workflow](stacks/lifehub/README.md)
 - [OpenTofu root](stacks/lifehub/tofu/README.md)
+- [T3OS host](stacks/t3os/README.md)
 - [Original decision paths and current ownership](adr/README.md)

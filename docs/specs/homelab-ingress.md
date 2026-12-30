@@ -4,9 +4,9 @@ Agreed target under [ADR-006](../adr/006-repository-boundaries.md) and [ADR-012]
 
 ## Transport
 
-The [worker at Oracle](oci-worker.md) serves the public address. Homelab owns its OpenTofu stack under `infrastructure/oci`. Keep one active state writer.
+The [worker at Oracle](oci-worker.md) serves the public address. Homelab owns its OpenTofu stack under `stacks/oci`. Only the deploy workflow writes the state.
 
-Oracle maps the reserved address to the private address of the worker, which is the external IP of the gateway Service. Envoy Gateway terminates TLS and QUIC there and uses the direct peer address. Ignore client-supplied forwarding headers for identity. The security list of Oracle admits TCP and UDP 443, WireGuard and SSH, nothing else.
+Oracle maps the reserved address to the private address of the worker, which is the external IP of the gateway Service. Envoy Gateway terminates TLS and QUIC there and uses the direct peer address. Ignore client-supplied forwarding headers for identity. The security list of Oracle admits TCP and UDP 443 and WireGuard from the internet, nothing else. [SSH](oci-worker.md#transport-and-bootstrap) stays private.
 
 ## Gateway and access
 
