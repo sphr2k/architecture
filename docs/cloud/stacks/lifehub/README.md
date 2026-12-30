@@ -26,7 +26,7 @@ Nothing reviews a plan except the human reading it.
 | Path | Role |
 | --- | --- |
 | `config/portal.yaml` | Servers, managed and standalone Workers, bindings, secret references, cron triggers (`worker.crons`, one `cloudflare_workers_cron_trigger` per Worker) and their Cloudflare settings (Portal, Access, Worker options). |
-| `stack.json` | [Differences from other stacks](../../../ci/stack-cd.md#stacks), including the components of the release and the Doppler secrets that `portal.yaml` refers to. A test compares the components with `portal.yaml`. |
+| `stack.json` | [Differences from other stacks](../../../ci/stack-cd.md#stacks), including the components of the release and the Doppler secrets that `portal.yaml` refers to. A variable validation fails the plan if the release contains a component that `portal.yaml` does not deploy. |
 | `release-pin.json` | The pinned `sphr2k/mcp` release record. |
 
 ## Adding or renaming a Worker
