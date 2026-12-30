@@ -1,6 +1,6 @@
 # Platform Go layout and selective builds
 
-The package layout is the agreed target for [platformctl](platformctl.md) and the [operator](platform-operator.md). Build selection and releases describe what `cictl plan` does. Keep the schema publication and historical release identities.
+The package layout describes the code of [platformctl](platformctl.md) and the [operator](platform-operator.md). Build selection and releases describe what `cictl plan` does. Keep the schema publication and historical release identities.
 
 ## Code ownership
 
@@ -16,12 +16,12 @@ Each directory under `projects/` is an independent Go module. No module imports 
 | `api/v1alpha1` | Kubernetes policy types, registration and generated Go code for platform.sphr2k.io |
 | `internal/cli` | The verbs of `platformctl`. The only package that uses `charmcli`. |
 | `internal/resource` | What a kind returns to the verbs: objects, plans and steps. No terminal code. |
-| `internal/{host,cluster,app}` | One package per [kind](platformctl.md#kinds) |
-| `internal/operator/{runtime,resources,controllers}` | Kubernetes watches, in-memory COSI resources, ImageGuard and node update controllers, status writes |
-| `internal/agent/{runtime,rpc,nri}` | Host execution, local RPC server and containerd integration. No second reconciliation engine. |
-| `internal/protocol` | Shared local RPC contract and generated bindings |
-| `internal/imageguard/{artifact,policy,trust,verify}` | Image resolution, policy evaluation, trust and verification |
-| `internal/{inventory,gitops,kube,ssh,secretref}` | Shared packages with callers importing only what they use |
+| `internal/{host,cluster,app,router}` | One package per [kind](platformctl.md#kinds). Each builds its own Kubernetes clients. |
+| `internal/operator/{runtime,resources,observer,policy,nodeconfig}` | Kubernetes watches, in-memory COSI resources, the observation of boots and versions, the ImageGuard and NodeConfig controllers, status writes |
+| `internal/agent/{rpc,nri,guard,verify,identity,credentialprovider,nodeconfig,peer}` | Host execution, local RPC server and containerd integration. `verify` checks images with the shared evidence module, `identity` maps a container to its image. `cmd/platform-agent` wires them together. No second reconciliation engine. |
+| `internal/protocol` | Shared local RPC contract: hand-written HTTP with JSON over a Unix socket |
+| `internal/imageguard` | The ImageGuard rules and their evaluation |
+| `internal/{inventory,gitops,ssh,secretref,buildinfo}` | Shared packages with callers importing only what they use |
 
 Translate Kubernetes types at the boundary. Domain logic must compile without CLI, COSI or Kubernetes adapters. Keep host-specific dependencies out of portable CLI builds.
 
@@ -74,11 +74,12 @@ A merge to main that changes a product's shipped paths releases that product. A 
 
 ## Caching
 
-Extend the shared CI `actions/go-cache` contract for both CLI and OCI jobs. Keep one cache owner per job.
+CLI, image and check jobs use the shared [`actions/go-cache`](https://github.com/sphr2k/ci/blob/main/actions/go-cache/action.yml) of `sphr2k/ci`. Keep one cache owner per job.
 
 - Share module downloads across commands in a module. Key by module path, Go version, runner platform and the go.mod/go.sum digest.
-- Restore compiled packages across commits in compatible scopes. Include module, toolchain, runner, target, build tags, race and CGO settings. Use a revision suffix for immutable saves and a compatible restore prefix. Let Go validate package inputs. Avoid per-command fragmentation and competing cache writers.
-- Scope BuildKit layers by product and platform. Keep build contexts narrow. Copy dependency manifests before source where applicable. Keep unrelated source and volatile release metadata out of expensive layers.
-- Separate untrusted PR writes from trusted release caches. Never cache credentials, signing outputs or approval decisions. A cache miss must produce a correct clean build. Always execute selected checks and verify release inputs independently of cache hits.
+- Restore compiled packages across commits. The key holds the operating system, architecture, Go version, module, the `scope` of the workload, an optional `writer` and the commit. Jobs of one scope that run side by side, such as one per image, each save their own archive and restore the latest of their own, then of the scope. Go validates the package inputs itself, so target, build tags, race and CGO settings are not in the key.
+- Only pushes to the default branch save compiled packages. Pull requests restore them and write nothing.
+- `ko` builds the images, so there are no image layers to cache.
+- Never cache credentials, signing outputs or approval decisions. A cache miss must produce a correct clean build. Always execute selected checks and verify release inputs independently of cache hits.
 
 The [tests of the plan](https://github.com/sphr2k/ci/blob/main/internal/plan/plan_test.go) cover the selection table, including a deleted file and a changed embedded file. Compare cold and warm runs using selected jobs, cache hits and elapsed time. No additional permanent benchmark workflow.
