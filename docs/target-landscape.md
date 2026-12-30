@@ -10,7 +10,7 @@ The [platform operator](specs/platform-operator.md) reconciles cluster node poli
 
 [`platformctl`](specs/platformctl.md) manages hosts, the cluster and its apps. [`cictl`](adr/019-cictl.md) runs delivery logic locally and in GitHub Actions. Both use the same Go module to verify evidence and apply their own policies. GitHub Actions orchestrates workflow execution.
 
-[Contract-first Worker applications](specs/worker-applications.md) define operations in oRPC and select which ones reach REST, typed RPC and MCP clients. Products own contracts and data. CI owns the optional scaffold and shared workflows ([ADR-025](adr/025-worker-applications.md)).
+[Worker applications](specs/worker-applications.md) use contract-first oRPC for server operations or local-first TinyBase for replicated data. Flareding is the contract-first canary. Moving Boxes RW is the local-first reference. OpenGym remains undecided. Products own their data and behavior. CI owns the scaffold and shared workflows ([ADR-025](adr/025-worker-applications.md)).
 
 ## Acceptance
 

@@ -1,27 +1,37 @@
-# ADR-025 — Define Worker application contracts in oRPC
+# ADR-025 — Contract-first and local-first Worker applications
 
 Status: accepted
 
 ## Context
 
-A TypeScript application on Cloudflare Workers may serve a browser, REST clients and agents. These clients often need the same operation. Maintaining a separate validator, handler and permission check for each client makes it easy to change one path and overlook another. Publishing every procedure as a tool also exposes operations that only a browser should call.
+Some products promise clients a stable set of operations. Others let people work on a shared dataset while disconnected. The first design starts with a request the server can accept or reject. The second starts with a local edit that must converge with other edits later. A storage switch alone cannot account for this difference.
 
 ## Decision
 
-For applications that own their API, define operations first with `@orpc/contract` and Zod. Each contract describes inputs, results, errors and relevant transport metadata. Implement it with `implement` from `@orpc/server`. Keep the contract importable without the Worker, credentials or database code.
+Choose one of two profiles for each dataset. The choice determines where a write takes effect, who enforces constraints and what a client can do offline.
 
-Choose which operations each client can call. Serve REST through the OpenAPI handler, supply typed clients from the contract and register explicitly selected tools with `@orpc/mcp`. Generate the public OpenAPI document from the REST selection. Authenticate each request at its entry point. Authorize the requested action on the resource in shared application code.
+| | Contract-first | Local-first |
+| --- | --- | --- |
+| Starting point | An operation and its public contract | A replicated dataset and its merge rules |
+| Browser | Typed RPC or REST, optionally TanStack Query | TinyBase React hooks over a local MergeableStore |
+| Writes | The server validates and commits the operation | Clients edit permitted fields locally. A Durable Object coordinates synchronization and operations requiring a single decision. |
+| Storage | Drizzle and SQLite Durable Objects where persistence is needed | Browser persistence and a TinyBase SQLite persister in a Durable Object |
+| MCP | Selected oRPC procedures | Optional tools calling the same object through native RPC |
 
-Use Drizzle with SQLite Durable Objects when the application needs that storage model. The product owns its data boundaries and migrations. An internal column change must leave public schemas stable unless the product deliberately changes the contract.
+**Contract-first.** Define operations in TypeScript with `@orpc/contract` and Zod before implementing them with `@orpc/server`. Select the operations available to each transport. Generate OpenAPI from the published REST selection. Share application logic and resource authorization while preserving each client's wire format. Products own their data models and migrations.
 
-Extend the existing [Copier profile](../ci/adr/003-scaffolding.md) in `ci` with an optional application variant. Keep the minimal Worker available. Use upstream libraries directly. Share delivery through [protected main](017-trust-protected-main.md) and distribute library fixes through dependency updates. Limit any future template updates to explicitly managed project files. The [application specification](../specs/worker-applications.md) defines the adoption checks.
+**Local-first.** Define who can read the entire synchronized dataset, which changes can merge and which decisions need the server. Use TinyBase for local queries, edits, WebSocket synchronization and persistence. Keep commands for scarce resources or global constraints narrow. This profile requires no separate CRUD API, oRPC, Drizzle or TanStack Query. An optional integration must write through the same authoritative store.
 
-## Alternatives
+Choose contract-first when clients depend on operation semantics or the server must check most writes before accepting them. Choose local-first when independent offline edits are valuable and the synchronized data fits a common read boundary. Offline lookup alone can use a cache. Where a product needs both profiles, separate their datasets and name the owner of each write. Never let Drizzle and TinyBase independently write the same records.
 
-- **Derive the API from Drizzle tables.** This saves work for simple records but gives persistence changes influence over public fields, nullability and defaults. Reuse individual validators where their semantics match.
-- **Author OpenAPI first.** Keep this option when another party owns the specification. For an application we own, a TypeScript contract supports direct client use and MCP metadata without a generation step before implementation.
-- **Build a shared application framework.** A wrapper around every upstream library would add another API to maintain. Extract a narrowly scoped package only after multiple products need the same independently testable behavior and a common upgrade path.
+## Adoption
 
-## Consequences
+Flareding is the contract-first canary. Start with one existing bookmark lookup and preserve Linkding and MCP behavior. Moving Boxes RW is the local-first reference. The deployed read-only archive stays separate. OpenGym remains undecided. The [specification](../specs/worker-applications.md) defines the evidence needed for each choice.
 
-Contract changes can be reviewed before storage and handler changes. We must test the actual protocol boundaries because types alone cannot verify routing, authorization or serialized responses. Existing client contracts remain binding during adoption. Small Workers, proxies and existing read-only products can keep their present design. This decision covers application design. [Product delivery and deployment](../specs/delivery-pattern.md) retain their existing owners.
+Both profiles use the existing [Copier scaffold](../ci/adr/003-scaffolding.md), [central workflows](017-trust-protected-main.md) and [delivery model](../specs/delivery-pattern.md) as their foundation. Keep the minimal Worker available. Add profile examples after validating the corresponding product path. Share an application library only when several products need the same independently testable behavior and upgrade path.
+
+## Alternatives and consequences
+
+- Deriving every public field from Drizzle would couple database changes to clients. Reuse validators where their semantics match. Keep OpenAPI-first available for externally owned specifications.
+- Routing every local edit through oRPC would require online access or a second queue with its own conflict rules. Publishing the same mutations through unrestricted sync would bypass operation-level checks.
+- Supporting two profiles adds separate tests for wire compatibility and replica convergence. It keeps both sets of dependencies out of applications that need only one. The decision records the target. Each product verifies adoption separately.

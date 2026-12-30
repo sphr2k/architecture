@@ -1,8 +1,22 @@
-# Contract-first Worker applications
+# Worker application profiles
 
-Agreed target under [ADR-025](../adr/025-worker-applications.md). The optional application variant and managed template updates require implementation and verification before products can rely on them.
+Agreed target under [ADR-025](../adr/025-worker-applications.md). The reference applications, scaffold variants and managed template updates each require their own verification.
 
-## Define an operation
+## Choose a profile
+
+Ask what happens when two devices change the same data while disconnected. If both edits can stand or a documented merge rule resolves them, consider local-first. If the operation must succeed or fail as a unit before the user can proceed, prefer contract-first. A few server-only decisions can coexist with local editing.
+
+| Product | Decision | First proof |
+| --- | --- | --- |
+| Flareding | Contract-first canary | One bookmark lookup preserves the existing REST and MCP interfaces. |
+| Moving Boxes RW | Local-first reference | Two devices edit an inventory offline, reconnect and agree on its contents without duplicate box codes. |
+| OpenGym | TBD | Establish which workout edits must work offline, how concurrent changes should resolve and which operations require immediate server validation. No adoption or migration follows from this decision. |
+
+For either profile, identify the dataset owner, authenticated principal, permissions and durable write path. Authenticate each enabled entry point, including WebSocket upgrades and optional tools. Authorize the requested action independently of discovery and UI controls. Keep credentials and private product data out of fixtures and logs. A missing API or sync route must not fall through to a successful HTML response.
+
+## Contract-first
+
+### Define an operation
 
 Start with the task the caller needs to perform. The product owns one oRPC contract per operation and groups related contracts into routers. Define the following before writing the handler.
 
@@ -16,19 +30,19 @@ Start with the task the caller needs to perform. The product owns one oRPC contr
 
 Keep shared types and schemas free of server imports. A client importing a contract must build without bundling Drizzle, Worker bindings or the MCP server runtime. Use the upstream metadata helpers and check the client bundle. Generate the OpenAPI document from the same REST selection that the Worker serves. Keep generated output reproducible.
 
-### Example
+### Flareding canary
 
-A search for an item returns the matching item and box identifiers, their display names and a cursor. The contract bounds the page size. Internal ownership fields never appear in the result. The authenticated principal determines which inventory is searched.
+Capture existing behavior with synthetic bookmarks. Migrate the read-only lookup first and keep the current store, authentication and routes intact. Define the shared lookup by ID once. Adapt its response at each boundary.
 
-| Operation | Typed RPC | REST | MCP |
-| --- | --- | --- | --- |
-| Search accessible inventory | `items.search` | `GET /api/items/search` | `find_items` |
-| Change a browser preference | `preferences.update` | — | — |
-| Pack several items in one action | — | — | `pack_box` |
+| Entry point | Compatibility requirement |
+| --- | --- |
+| Linkding `GET /api/bookmarks/{id}/` | Preserve the path, status, bookmark fields and absolute favicon URL. |
+| MCP `get_bookmark` | Preserve the numeric ID, tool name, read-only hints, wrapped bookmark result and tool error for a missing ID. |
+| Typed RPC | No new public endpoint is required to validate the canary. |
 
-These are examples. A dash means that the operation must be unreachable through that transport. A compound tool may have its own contract and call the same application functions as other operations. Define its atomicity, retry behavior and partial failures before enabling writes.
+Compare the existing and candidate handlers on the same fixtures, including missing IDs and denied requests. Assert each wire format independently. Preserve differences that clients rely on. If a comparison fails, keep the old handler for that entry point. Move writes only after the lookup passes. Record the verification against the product revision.
 
-## Run a request
+### Run a request
 
 1. The Worker dispatches enabled routes before the static asset fallback. A typical application uses `/api/*`, `/rpc/*` and `/mcp`. Disabled routes must not fall through to a successful HTML response.
 2. The transport authenticates the caller and supplies a request-scoped principal, granted permissions and request context. Preserve existing token, session and Access policies. Validate browser origins for cookie-authenticated writes. An untrusted request parameter cannot establish the principal or grant access.
@@ -52,11 +66,40 @@ const registrar = new McpRegistrar(router, {
 
 The filter controls discovery. Each invocation still requires authorization. Set read-only, destructive and idempotency hints according to actual behavior, especially when a search uses POST. Preserve existing tool names, argument defaults, result shapes and error behavior. A thin adapter is appropriate when a legacy client depends on a different shape.
 
-## Persist data
+### Persist data
 
-Choose the Durable Object boundary according to which records must change atomically. For example, two boxes in one inventory can share an object so a move can commit in one transaction. A change across objects needs an explicit recovery strategy.
+Choose the Durable Object boundary according to which records must change atomically. For example, a bookmark and its tag associations can share an object. A change across objects needs an explicit recovery strategy.
 
 Use native Durable Object RPC for coarse operations and Drizzle's durable SQLite driver and migrator inside the object. Bundle generated migrations as SQL text and finish migration before serving requests. On failure, reject requests to the affected object and report the migration failure. Test new and previously populated storage in workerd. A code rollback must tolerate the schema already applied.
+
+## Local-first
+
+### Replicate one readable dataset
+
+The browser reads and edits a TinyBase `MergeableStore` through React hooks. Persist it locally in IndexedDB and connect the WebSocket synchronizer to the Worker. The Worker authenticates the connection and resolves an authorized dataset to a `WsServerDurableObject`. Use a TinyBase Durable Object SQL persister to restore the server replica after eviction. Keep synchronization metadata with the data.
+
+A client can read the entire store on an authorized path. Separate datasets whenever readers differ. Keep access policy and private server metadata outside the replicated store. Scope local persistence by account and dataset. On sign-out or access loss, disconnect and prevent the next user from reading the previous cache. Revocation cannot recall copies already held by an offline device.
+
+Enforce access on the server with `authorize`, `canWriteCell` and `canWriteValue` where supported by the selected TinyBase release. Cover deletions as well as updates. Deny direct client writes to server-owned fields. Restrict changes to permitted rows and valid values. Recheck access on reconnect and define how active sessions are invalidated. Test the actual synchronized result after a rejected edit.
+
+### Decide which changes may merge
+
+Use stable identifiers generated independently of display names and numbers. Document how concurrent edits, deletes and retries resolve. TinyBase's last-write-wins merge can resolve competing edits to a cell. It cannot guarantee that two different records have distinct business keys. Keep decisions requiring uniqueness or atomic changes under one authority.
+
+For Moving Boxes RW, use one authorized store per move. The following example makes the distinction concrete.
+
+| User action | Behavior |
+| --- | --- |
+| Add two different items offline | Give each item a stable ID. Both survive reconnection. |
+| Rename the same item on two devices | Accept the merge winner for the name. Verify convergence in both reconnect orders. |
+| Remove a box while another device edits an item | Keep a deletion marker. Hide contents of deleted boxes and retain conflicting items for recovery. A stale edit cannot restore the box. |
+| Assign a final box code | Keep a draft ID while offline. The object assigns the unique code online. A retry with the same draft ID returns the same assignment. |
+
+Only acknowledge a final assignment after durable persistence. Serialize competing allocations inside the move and prevent clients from overwriting the assigned code through sync. If the selected implementation cannot enforce these constraints, keep assignment unavailable until the server can enforce them. The reference does not change the existing archive or authorize a data migration.
+
+### Optional commands and MCP
+
+Use narrow Worker commands backed by native Durable Object RPC for operations that require coordination. Ordinary reads and edits stay local. An MCP tool can use the SDK directly and call the same authorized object method. It must update the store that participates in sync, preserve its merge metadata and report failure if the operation cannot complete. Verify propagation to connected clients and after reconnection before enabling tool writes. Do not write directly to the persister's SQL tables.
 
 ## Distribute changes
 
@@ -70,7 +113,7 @@ Use native Durable Object RPC for coarse operations and Drizzle's durable SQLite
 
 ### Bootstrap and later updates
 
-Keep the existing [one-time bootstrap](../ci/README.md). Extend the TypeScript Worker profile with an optional contract-first example. Keep the basic Worker small. Enable UI, storage and MCP only where used. Include the relevant local tests and the existing workflow caller. Keep live bindings, secrets and deployment settings in the deployment repository.
+Keep the existing [one-time bootstrap](../ci/README.md). Keep the minimal TypeScript Worker as the default. Offer contract-first and local-first examples separately after their respective product checks pass. Select only the libraries and tests used by the chosen profile. Enable UI, storage and MCP only where used. Include the relevant local tests and the existing workflow caller. Keep live bindings, secrets and deployment settings in the deployment repository.
 
 The previous [pin-based update flow](https://github.com/sphr2k/ci/pull/262) was retired. Do not restore workflow pins. For repeatable template updates, first demonstrate the following in a disposable consumer.
 
@@ -83,11 +126,23 @@ If the CI repository cannot supply an independent version stream, evaluate a sep
 
 ## Acceptance
 
-- Render the minimal Worker and the application variant. Verify both with the product's normal checks and a Worker build. Exercise the full variant and one with optional surfaces disabled.
-- Run a representative operation through every enabled transport against the same fixture in workerd. Compare business results and defined failures after accounting for protocol envelopes. Reject malformed, unauthenticated and unauthorized calls, including a request for another inventory. Prove rejected writes leave state unchanged.
+### Shared scaffold
+
+Render the minimal Worker and each implemented profile with the product's normal checks and a Worker build. Verify that disabled routes are unreachable and unused libraries stay out of the bundle. Keep existing consumers on their current design until they explicitly adopt a profile.
+
+### Contract-first checks
+
+- Run a representative operation through every enabled transport against the same fixture in workerd. Compare business results and defined failures after accounting for protocol envelopes. Reject malformed, unauthenticated and unauthorized calls, including a request for another account. Prove rejected writes leave state unchanged.
 - Compare generated OpenAPI paths and MCP `tools/list` against independently reviewed expectations. Check parameters, required fields and output schemas. Call excluded operations directly to prove they are unreachable. Fail on duplicate tool names, accidental additions or incompatible changes without an explicit compatibility plan.
 - Add an internal database column and prove that public schemas and returned fields stay unchanged. Exercise migration from the preceding schema, restart and verify the data.
 - For an existing application, capture its current REST and MCP behavior first. Migrate one read operation and compare results before moving writes. Avoid changing storage and transport contracts in the same step.
+
+### Local-first checks
+
+- Use two browser stores and a real Worker runtime. Disconnect, edit, reload offline and reconnect in both orders. Verify convergence, persistence after object eviction and restoration of merge metadata.
+- Attempt cross-dataset access and unauthorized edits through sync as well as any command or tool. Verify that a rejected change cannot reach other replicas and the rejected client reconciles. Test account switching and reconnect after revocation.
+- For Moving Boxes RW, test the four cases above. Race two final code requests in the same category, retry after a lost response and restart the object. Require distinct codes for different drafts and a stable code for the same draft.
+- If MCP writes are enabled, exercise a tool while one browser is online and another is disconnected. Verify both eventually observe the same accepted change without a second write path.
 
 ## Implementation references
 
@@ -98,3 +153,5 @@ If the CI repository cannot supply an independent version stream, evaluate a sep
 | [Init](https://github.com/kyh/init/blob/main/apps/web/src/lib/agent/mcp-parity.test.ts) | Tests of the published tool inventory and documented exceptions |
 | [Better Chat](https://github.com/oscabriel/better-chat/blob/main/apps/server/src/db/do/user-durable-object.ts) | Drizzle and migrations inside a SQLite Durable Object |
 | [oRPC Worker tests](https://github.com/middleapi/orpc/blob/main/packages/cloudflare/tests/mcp-registrar.test.ts) | Request isolation and registration after an interrupted request |
+| [TinyBase Durable Objects](https://tinybase.org/guides/integrations/cloudflare-durable-objects/) and [MergeableStore](https://tinybase.org/guides/synchronization/using-a-mergeablestore/) | Local persistence, synchronization and conflict resolution |
+| [TinyBase authorization](https://tinybase.org/api/synchronizer-ws-server-durable-object/classes/creation/wsserverdurableobject/methods/authorization/authorize/) and [read boundary](https://tinybase.org/api/synchronizer-ws-server/type-aliases/authorization/clientaccess/) | Control admission and writes to a fully readable store |

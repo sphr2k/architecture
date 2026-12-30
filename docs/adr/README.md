@@ -25,6 +25,6 @@ These decisions record agreement. See the [current landscape](../current-landsca
 - [ADR-022 — Manage the VPN accesses of the router with platformctl](022-router-in-platformctl.md)
 - [ADR-023 — Replace the dedicated edge with an OCI worker](023-oci-worker.md)
 - [ADR-024 — Provision T3OS on stock Ubuntu with cloud-init](024-t3os-cloud-init.md)
-- [ADR-025 — Define Worker application contracts in oRPC](025-worker-applications.md)
+- [ADR-025 — Contract-first and local-first Worker applications](025-worker-applications.md)
 
 The [CI catalogue](../ci/adr/README.md) retains its original numbering. [Cloud history](../cloud/adr/README.md) maps earlier decisions to shared successors.
