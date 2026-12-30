@@ -63,9 +63,10 @@ A new upstream version therefore passes through the product, its release, the pu
 - **Build:** only this step differs between products: images from a Bake file, Go targets, Workers or data. What the repository contains decides, where possible.
 - **Versions:** a merge that changes the product releases one SemVer version for everything in it. The pull request titles set the version.
 - **Record:** every release has one signed record in the same format and announces itself.
-- **Exceptions:** data that is rebuilt on a schedule is identified by digest. Workflows in `sphr2k/ci` follow `main`. The shared evidence module has independent `evidence/vX.Y.Z` tags.
+- **Exceptions:** data has no version and is identified by digest. It is rebuilt on a schedule, or [after a merge that changes it](../ci/architecture.md#data). Workflows in `sphr2k/ci` follow `main`. The shared evidence module has independent `evidence/vX.Y.Z` tags.
 - **Workers:** `ci` builds every Worker of a repository. Each Worker is described next to its code, in the configuration that `cf build` reads. There is no build script in the product. The delivery stack still owns bindings.
 - **Station index:** the data build in `mcp` publishes a signed release record like any other product, separate from the Workers' release. A stack in `cloud` rolls it out.
+- **T3OS:** `t3os-remix` releases the bootstrap archive of the [coding host](t3os-cloud-init.md) in the same way after every merge that changes it.
 - **Patched providers:** they are products in `platform`, like the [Quadlet provider](quadlet-provider.md). Stacks install them as a versioned provider.
 - **Image builds:** there are two, for different needs. `images.yml` releases several images under one version, also from a private repository. `docker-oci.yml` publishes exactly the archive that was tested, for a single image, the one released together with Workers.
 
