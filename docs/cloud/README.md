@@ -11,7 +11,7 @@ Use the private cloud checkout for stack declarations, pins and deployment detai
 
 ## Local commands
 
-Run them in the cloud checkout. They are Go programs in `tools/`, and mise builds them.
+Run them in the cloud checkout.
 
 | Command | Purpose |
 | --- | --- |
@@ -19,4 +19,4 @@ Run them in the cloud checkout. They are Go programs in `tools/`, and mise build
 | `mise run buckets` | Compare the buckets for state and backups ([ADR-015](../adr/015-stack-state-and-identity.md#state)) with their lock and lifecycle rules. It changes nothing. |
 | `mise run buckets --apply` | Create missing buckets and set their rules. It never deletes a bucket, and reports a live rule that protects more instead of replacing it. It sets a missing or disabled expiry, so older objects under that prefix are then deleted. |
 
-`buckets` reads a Cloudflare API token from Doppler through `fnox.toml`. The standing token has only `Workers R2 Storage Read`, which is all the check needs. For the rare `--apply`, swap in a token with `Workers R2 Storage Write` and a short expiry by hand. The token has a config of its own, so no stack inherits it.
+`forge-grant` is a Go program in `tools/`, and mise builds it. `buckets` is a Python script that calls the `cf` CLI with your own login, so it needs no stored token.
