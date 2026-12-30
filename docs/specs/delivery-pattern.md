@@ -21,7 +21,7 @@ GitHub reads triggers, permissions and `uses:` only in the caller. These are the
 
 A product never deploys itself. A deployment repository never builds artifacts.
 
-A private repository uses its own runners and is otherwise treated the same. Only images can be released from one: no Go product or Worker is private, so their builders accept public repositories only.
+A private repository uses its own runners and is otherwise treated the same. Only images and data can be released from one: no Go product or Worker is private, so their builders accept public repositories only.
 
 ## Layers
 

@@ -1,6 +1,6 @@
 # Quadlet provider for container hosts
 
-Built under [ADR-016](../adr/016-host-agent-and-shared-evidence.md). OpenTofu manages Quadlets, Podman secrets and the ImageGuard policy on a host without Kubernetes. Its consumer is the generic [Podman host at Oracle](../cloud/stacks/podman-host/README.md). That guide also shows how to add a service and how to open a shell through the bastion.
+Built under [ADR-016](../adr/016-host-agent-and-shared-evidence.md). OpenTofu manages Quadlets, Podman secrets and the ImageGuard policy on a host without Kubernetes. No host uses it at the moment: the Podman host at Oracle is [removed](https://github.com/sphr2k/cloud/pull/307).
 
 Cluster nodes stay with Argo CD and platform-operator. The provider does not create VMs or change the OS.
 
