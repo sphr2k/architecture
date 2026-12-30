@@ -65,7 +65,7 @@ An existing repository takes only the two workflow files, with `-d language=none
 
 A Go executable must answer `--version`, and `--build-info` with JSON containing `name`, `version` and `sourceRevision`. Release builds set `main.version` and `main.sourceRevision`. `README.md` and `config/` belong to the product after the first render.
 
-Public repository does not imply an open-source license; license selection remains pending.
+A public repository does not imply an open-source license. Each project chooses its own.
 
 ## Bootstrap a Cloudflare Worker
 
@@ -116,4 +116,4 @@ mise -E plugin install --locked go lua stylua lua-language-server oras gh shellc
 mise -E plugin run plugin-ci
 ```
 
-The [MIT license](https://github.com/sphr2k/ci/blob/main/LICENSE.mise-oci) applies to the imported plugin.
+The [MIT license](https://github.com/sphr2k/ci/blob/main/LICENSE) of `ci` also covers the imported plugin.

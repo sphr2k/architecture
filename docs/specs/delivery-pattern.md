@@ -52,7 +52,7 @@ One Renovate run in `ci` keeps every repository current.
 - **Merging:** in a product, every update merges as soon as the required check passes, also a major version. Its check runs the tests. The pull request of a deployment only shows a plan, so major versions wait for the owner there, like updates labeled `review`. Nothing merges on its own in `ci`: the owner gets one pull request a week.
 - **Grouping:** a product gets all minor, patch and digest updates in one pull request, so it releases once. Major versions and minor versions before 1.0 stay out of it, because they fail more often. A deployment gets one pull request per component.
 - **npm and PyPI:** a version has to be three days old, as protection against hijacked packages.
-- **Start:** hourly for all repositories. After every release and every finished rollout, only for the private ones, which include the deployments. GitHub's schedule can be hours late, so a release does not depend on it, but updates of public products do.
+- **Start:** hourly and after every release of the shared evidence module for all repositories. After every other release and every finished rollout, only for the private ones, which include the deployments. GitHub's schedule can be hours late, so a release does not depend on it, but updates of public products do.
 
 A new upstream version therefore passes through the product, its release, the pull request in the deployment repository and the rollout without a manual step.
 
@@ -62,8 +62,8 @@ A new upstream version therefore passes through the product, its release, the pu
 
 - **Build:** only this step differs between products: images from a Bake file, Go targets, Workers or data. What the repository contains decides, where possible.
 - **Versions:** a merge that changes the product releases one SemVer version for everything in it. The pull request titles set the version.
-- **Record:** every release has one signed record in the same format and announces itself.
-- **Exceptions:** data has no version and is identified by digest. It is rebuilt on a schedule, or [after a merge that changes it](../ci/architecture.md#data). Workflows in `sphr2k/ci` follow `main`. The shared evidence module has independent `evidence/vX.Y.Z` tags.
+- **Record:** every release of a product has one signed record in the same format and announces itself.
+- **Exceptions:** data has no version and is identified by digest. It is rebuilt on a schedule, or [after a merge that changes it](../ci/architecture.md#data). Workflows in `sphr2k/ci` follow `main`. The shared evidence module has independent `evidence/vX.Y.Z` tags. Its releases consist of the tag and a GitHub release, without artifacts or a signed record.
 - **Workers:** `ci` builds every Worker of a repository. Each Worker is described next to its code, in the configuration that `cf build` reads. There is no build script in the product. The delivery stack still owns bindings.
 - **Station index:** the data build in `mcp` publishes a signed release record like any other product, separate from the Workers' release. A stack in `cloud` rolls it out.
 - **T3OS:** `t3os-remix` releases the bootstrap archive of the [coding host](t3os-cloud-init.md) in the same way after every merge that changes it.
