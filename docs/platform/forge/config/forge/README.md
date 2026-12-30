@@ -22,6 +22,7 @@ subject, the access token's `client_id` is the ID token's audience, and both wer
 issued within one minute. Claims come from the ID token; the identity expires
 with the access token. Group changes therefore take effect at the next login.
 GitHub Actions and static `jwksUri` issuers do not accept pairs.
+[`mise run forge-grant`](../../../../cloud/README.md#local-commands) is the client for people. It requests R2 sessions.
 
 ## GitHub Actions
 
