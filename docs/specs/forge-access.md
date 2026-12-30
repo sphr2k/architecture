@@ -17,7 +17,7 @@ Agreed target under [ADR-003](../adr/003-forge-federation.md), [ADR-015](../adr/
 | The update run opens pull requests everywhere | One principal for the run in `ci`. Its repositories are the ones Renovate serves. |
 | A job writes to another repository or to a bucket | A principal with its grant in the policy and a step with `cictl forge` |
 | A workload in the cluster reads and writes R2 | Its ServiceAccount token and the AWS SDK's container credentials, see [Cloudflare grants](../platform/forge/config/forge/cloudflare.md) |
-| A person | Login with Cloudflare Access, see [ADR-015](../adr/015-stack-state-and-identity.md#logins-and-issuers) |
+| A person | Login with Cloudflare Access, see [ADR-015](../adr/015-stack-state-and-identity.md#logins-and-issuers). [`mise run forge-grant`](../cloud/README.md#local-commands) in `cloud` gets R2 sessions. |
 
 ## Policy for stacks
 
