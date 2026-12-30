@@ -16,7 +16,7 @@ Without a name, a command covers all objects of the kind. `-o json` and `-o yaml
 
 ## Access
 
-- **SSH.** Hosts need an SSH agent and a `known_hosts` file with independently verified keys. A node at Oracle brings its key in the inventory.
+- **SSH.** Hosts need an SSH agent and a `known_hosts` file with independently verified keys. A node at Oracle brings its key in the inventory and is reached [through a server](../../specs/platformctl.md#hosts).
 - **Kubernetes.** Write the kubeconfig once with `mise run kubeconfig`, which also signs in. See [cluster access](../../homelab/access.md).
 - **Secrets.** Only an `apply` that writes a missing secret needs values. The plan names them. Then run the command through fnox: `fnox exec -- platformctl apply host xps`.
 
