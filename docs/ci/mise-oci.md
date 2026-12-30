@@ -158,7 +158,7 @@ tags immutable or construct the index from child digests.
 ## Development
 
 ```sh
-mise -E plugin install --locked lua stylua lua-language-server oras gh shellcheck actionlint
+mise -E plugin install --locked go lua stylua lua-language-server oras gh shellcheck actionlint
 mise -E plugin run plugin-format
 mise -E plugin run plugin-ci
 mise -E plugin run plugin-integration
