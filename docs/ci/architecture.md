@@ -43,7 +43,7 @@ See [CLI distribution](cli.md) and [ADR-004](adr/004-cli-oci.md). Combined canon
 
 ## Updates
 
-[`updates.yml`](https://github.com/sphr2k/ci/blob/main/.github/workflows/updates.yml) runs Renovate for every repository that its Forge token reaches. After every run on `main` of a product or deployment, `announce.yml` starts it for the private repositories, which include the deployments. The hourly schedule also covers the public ones, and so does the input `all`. This keeps the run within GitHub's rate limit. If a repository is skipped nevertheless, the run fails. Only the public repositories share a cache of what Renovate has looked up, because a fork of `ci` can read it.
+[`updates.yml`](https://github.com/sphr2k/ci/blob/main/.github/workflows/updates.yml) runs Renovate for every repository that its Forge token reaches. After every run on `main` of a product or deployment, `announce.yml` starts it for the private repositories, which include the deployments. After a release of the evidence module, [`evidence.yml`](https://github.com/sphr2k/ci/blob/main/.github/workflows/evidence.yml) starts it for all repositories, because `platform` is public. The hourly schedule also covers the public ones, and so does the input `all`. This keeps the run within GitHub's rate limit. If a repository is skipped nevertheless, the run fails. Only the public repositories share a cache of what Renovate has looked up, because a fork of `ci` can read it.
 
 The [delivery pattern](../specs/delivery-pattern.md#updates) says what merges on its own. [`config.json`](https://github.com/sphr2k/ci/blob/main/.github/renovate/config.json) holds the rules for all repositories. A `renovate.json` in a repository adds only what is special there.
 
