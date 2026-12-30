@@ -27,9 +27,11 @@ The DaemonSet identity is read-only except for patching the status of the polici
 
 Update the agent through its image digest in GitOps, without a reboot. The operator DaemonSet runs the platform-agent image in a second unprivileged container, `agent-installer`, which asks the agent over the socket to install that image and keeps the connection open.
 
-The agent resolves the calling container to its image and requires the platform-agent repository and a `verified` signature under the cached policy, even in audit mode. It reads the binary from the local containerd content store and compares it with the running one. The caller never supplies a binary, and the agent needs no network access. A different binary goes to `/run/platform-agent/bin/next` and the agent exits.
+The agent resolves the calling container to its image and requires the platform-agent repository and a `verified` signature under the cached policy, even in audit mode. It reads the binary from the local containerd content store and compares it with the running one. The caller never supplies a binary, and the agent needs no network access. For a different binary, the agent stages it at `/run/platform-agent/bin/next`, replies `installing`, closes the listener and executes the staged binary in the same service process.
 
-systemd always starts the installed agent, which executes `next` once. If the new version exits, the installed agent runs again until the installer retries. After a reboot, the installer installs the declared version again. Changes to the systemd unit need `apply host`.
+After `installing`, the installer stays alive and reconnects. It allows up to 30 seconds for the socket and NRI peer registration to return. The new agent repeats the verification and comparison. A `current` response confirms the running binary matches the image and keeps the connection open. A rejected image, a second `installing` response or a lost `current` stream fails the installer.
+
+Each execution consumes `next` once. On a crash, systemd starts the installed fallback, which also handles a pending `next` left by an interrupted update. After a reboot, the installer installs the declared version again. Changes to the systemd unit need `apply host`.
 
 Take operator and agent from one release and change both digests together. When their versions differ for 10 minutes, the operator logs a warning and records an `AgentVersionMismatch` event on its pod.
 
