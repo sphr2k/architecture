@@ -66,7 +66,7 @@ A new upstream version therefore passes through the product, its release, the pu
 - **Exceptions:** data that is rebuilt on a schedule is identified by digest. Workflows in `sphr2k/ci` follow `main`. The shared evidence module has independent `evidence/vX.Y.Z` tags.
 - **Workers:** `ci` builds every Worker of a repository. Each Worker is described next to its code, in the configuration that `cf build` reads. There is no build script in the product. The delivery stack still owns bindings.
 - **Station index:** the data build in `mcp` publishes a signed release record like any other product, separate from the Workers' release. A stack in `cloud` rolls it out.
-- **Patched providers:** they are products in `platform`, like the [Quadlet provider](quadlet-provider.md). Stacks install them as a versioned provider.
+- **Patched providers:** they are products in `platform`, like the [Cloudflare provider](https://github.com/sphr2k/platform/blob/main/projects/cloudflare-provider/README.md). Stacks install them as a versioned provider.
 - **Image builds:** there are two, for different needs. `images.yml` releases several images under one version, also from a private repository. `docker-oci.yml` publishes exactly the archive that was tested, for a single image, the one released together with Workers.
 
 ## Deployments
@@ -96,8 +96,8 @@ An update that merges on its own may only replace release markers. If its plan c
 
 - The pull request renders the manifests. The merge publishes them and waits for Argo CD.
 - Updates go live one at a time.
-- Major versions wait for the owner. So do KubeVirt, CDI and NeonOps, whose manifests have to follow the image, and minor versions of Envoy and OpenEBS, because network and storage depend on them.
-- Cilium is a vendored chart and updated by hand.
+- Major versions wait for the owner. So do KubeVirt, CDI and NeonOps, whose manifests have to follow the image, and minor versions of Cilium, Envoy and OpenEBS, because network and storage depend on them.
+- Cilium is a chart from `https://helm.cilium.io`. Renovate updates the chart and its images in one pull request.
 - If an application does not become healthy, the run publishes the previous state again as a new commit. `main` then differs from what is published, so updates wait until a normal change has repaired it.
 - An update merges only if `main` is what is published and every application is healthy. While a branch is published from the working tree, updates wait.
 
