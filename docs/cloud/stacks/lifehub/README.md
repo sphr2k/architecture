@@ -14,8 +14,10 @@ Nothing reviews a plan except the human reading it.
   merges on its own if the plan just replaces `terraform_data` release markers.
   If the release's components differ from `portal.yaml`, the plan fails and
   names them.
-- **Station index.** The stack `stations` uploads each release of the index.
-  This stack only owns the bucket and imtakt-plus's `STATIONS` binding.
+- **Static assets.** `worker.assets` names the binding for the static files in
+  a Worker's release. imtakt-plus ships its station index this way. Cloudflare
+  passes no `ctx.access` to such a Worker, so the stack also gives it
+  `ACCESS_ISSUER` and `ACCESS_AUD` to verify the Access token itself.
 - **Deletions.** Any plan that deletes a provider resource fails unless the
   pull request carries the label `allow-destroy`. Retiring a Worker deletes
   its KV and R2 storage as well. Its pull request must also lift
