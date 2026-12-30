@@ -72,15 +72,26 @@ oci os object put --bucket-name "$IMAGE_BUCKET" --name oci.qcow2 --file oci.qcow
    - Remove `prevent_destroy` from `oci_core_instance.worker`. The address keeps its own protection.
 3. Check the plan. It replaces the image, its capability schema, its shape entry and the VM, and points the reserved address to the new VM. It must keep the network, the bucket, the uploaded object and `oci_core_public_ip.ingress`. Accept the deletions with the label `allow-destroy`.
 4. Remove the old membership with `kubectl delete node oci`, then merge.
-5. Open a [bastion session](#reach-the-worker-without-a-tunnel) to the new VM. Read its SSH host key with `ssh-keyscan -p "$LOCAL_PORT" -t ed25519 127.0.0.1` and record it in `hosts.oci.oci.sshHostKey`.
-6. Restart `chronyd` on the VM. It started without internet access and would retry only slowly, and `apply host` waits for the clock.
-7. [Provision the node](#provision-a-node) through the session, because the first `apply host` installs the tunnel. Restart the host in between as described there.
+5. Open a [bastion session](#reach-the-worker-without-a-tunnel) to the new VM. Read its SSH host key, record it in `hosts.oci.oci.sshHostKey` and add it to `known_hosts` for the plain `ssh` commands.
+
+```sh
+ssh-keyscan -p "$LOCAL_PORT" -t ed25519 127.0.0.1
+```
+
+6. Restart `chronyd`. It started without internet access and would retry only slowly, and `apply host` waits for the clock.
+
+```sh
+ssh -p "$LOCAL_PORT" root@127.0.0.1 systemctl restart chronyd
+```
+
+7. Provision the host through the session, then restart it, which starts the tunnel. The media does not contain the tunnel, because its key is a secret.
 
 ```sh
 fnox exec -- platformctl apply host oci --address "127.0.0.1:$LOCAL_PORT"
+ssh -p "$LOCAL_PORT" root@127.0.0.1 systemctl reboot
 ```
 
-8. The servers open their tunnels again by themselves. Check `platformctl get host oci`, which uses the tunnel, and a public service.
+8. Finish through the tunnel with `fnox exec -- platformctl apply host oci`. Check a public service.
 9. Restore `prevent_destroy` in a second pull request. Its plan changes nothing.
 
 ## Reach the worker without a tunnel
@@ -91,7 +102,7 @@ SSH is not open to the internet. Before the first `apply host`, or when no home 
 oci bastion session create-port-forwarding --bastion-id "$BASTION_ID" \
   --target-private-ip "$PRIVATE_ADDRESS" --target-port "$SSH_PORT" \
   --ssh-public-key-file "$PUBLIC_KEY" --session-ttl 10800 --wait-for-state SUCCEEDED
-ssh -N -L "$LOCAL_PORT:$PRIVATE_ADDRESS:$SSH_PORT" "$SESSION_ID@host.bastion.$REGION.oci.oraclecloud.com"
+ssh -N -L "127.0.0.1:$LOCAL_PORT:$PRIVATE_ADDRESS:$SSH_PORT" -p 22 "$SESSION_ID@host.bastion.$REGION.oci.oraclecloud.com"
 ```
 
 `$SESSION_ID` is the ID of the created session. While the second command runs, the worker answers at `127.0.0.1:$LOCAL_PORT`. Use `ssh` for a repair, or `platformctl plan host` and `apply host` with [`--address`](../specs/platformctl.md#hosts).
