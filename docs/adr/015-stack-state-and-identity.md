@@ -6,7 +6,7 @@ Cloud adopts more stacks across several providers. A bucket per stack adds setup
 
 ## State
 
-- All stacks in the cloud repository share one R2 bucket. Each stack has its own directory and state, whatever provider it targets.
+- All stacks share one R2 bucket, also those of another repository, such as the worker of Homelab at Oracle. Each stack has its own directory and state, whatever provider it targets.
 - R2 has no object versions. After each successful apply, the workflow copies the state to a backup directory in the same bucket. A bucket lock on that directory prevents changes for 90 days, then a lifecycle rule expires the copy. The live state stays unlocked.
 - Stacks do not read each other's state. They reference shared resources by fixed identifier.
 - A shared Worker module and the stack workflow remove repetition. Terragrunt is not used. Reconsider it when stacks need each other's outputs.

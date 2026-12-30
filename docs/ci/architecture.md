@@ -47,6 +47,8 @@ See [CLI distribution](cli.md) and [ADR-004](adr/004-cli-oci.md). Combined canon
 
 The [delivery pattern](../specs/delivery-pattern.md#updates) says what merges on its own. [`config.json`](https://github.com/sphr2k/ci/blob/main/.github/renovate/config.json) holds the rules for all repositories. A `renovate.json` in a repository adds only what is special there.
 
+A private repository whose registry needs a login names it in the `hostRules` of its `renovate.json`, with `{{ secrets.NAME }}` for the values. `NAME` is a secret in the Doppler config that the Forge policy grants the update run. The run for the private repositories passes that whole config to Renovate and knows neither registry nor names. The public run gets no secrets. If a name is missing, Renovate skips the repository and the run fails.
+
 GitHub merges an update as soon as `ci / result` passes. A repository without that required check gets the merge in the next run instead.
 
 ## Products
@@ -58,7 +60,7 @@ GitHub merges an update as soon as `ci / result` passes. A repository without th
 | `cloudflare.config.ts` | [Workers](#cloudflare-workers) |
 | `[[go]]` in `product.toml` | [Go products](#go-products), one job each |
 | `docker-bake.hcl` at the root, without the above | [Images](#images) |
-| `[[data]]` in `product.toml` | [Data](#data), on the caller's schedule or by hand. A pull request that touches it only checks. |
+| `[[data]]` in `product.toml` | [Data](#data), on the caller's schedule or by hand, and with `on-push` after a merge that changes it. A pull request that touches it only checks. |
 | none of these | `mise run check` |
 
 `product.toml` contains only what does not follow from the files:
@@ -80,6 +82,8 @@ images = ["./cmd/server"]
 [[data]]
 name = "app-index"
 directory = "pipelines/index"
+on-push = true               # a merge that changes the directory releases it
+not-shipped = ["tests"]      # except these, besides documentation
 ```
 
 Unknown keys fail the run. A pull request runs only the products it touches, see [Go products](#go-products). A run on `main` checks and builds only what it releases, because the pull request has already been checked. A product that cannot be planned fails the run, but does not stop the others. The job `result` passes if everything that had to run passed, and is the required check of every repository. Products also require the job `title`. It checks the pull request title, which sets the version. It has its own caller, `title.yml`, next to `ci.yml`: GitHub looks for a required check only in the newest run of a workflow file, so an edit must not start `ci.yml`. Changing only the base branch does not build again, the next commit does.
@@ -126,5 +130,12 @@ A release builds the images once and stores them without a tag. The task `test:i
 ## Data
 
 `packages.yml` also checks and releases data that is rebuilt on a schedule, such as the station index of `sphr2k/mcp`. `[[data]]` names the artifact and the directory of its pipeline, whose `mise.toml` has the tasks `check` and `build`. Build writes the files to `dist`. The directory needs a lockfile, because the inventory has to name at least one package with a version. The release has no version. Its record has the tag `NAME-main` next to the repository's other records, so a stack can pin and roll it out like a Worker. Pull requests check and build without releasing.
+
+Data that follows from the repository alone, such as the archive of `t3os-remix`, sets `on-push = true`. A push to protected `main` then releases it if shipped files have changed:
+
+- **Shipped files:** the whole directory except `docs`, `.github`, `.gitignore`, `product.toml`, `renovate.json`, `README.md` and `AGENTS.md` directly in it. `not-shipped` lists further exceptions, relative to the directory.
+- **Comparison:** with the commit in the record that `NAME-main` points to. Without a channel, it is the first release.
+- **Failed or overtaken release:** a run stops releasing when `main` has moved on. The next push still compares with the last release, so it includes the missed change. Without a next push, use "Re-run all jobs" or start the workflow by hand.
+- **Schedule and manual start** always build and release, as without `on-push`.
 
 See [stack delivery](stack-cd.md) for how [deploy.yml](https://github.com/sphr2k/ci/blob/main/.github/workflows/deploy.yml) plans and applies OpenTofu stacks, and for its approval boundary.

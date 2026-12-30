@@ -48,6 +48,10 @@ The [node lifecycle](homelab-nodes.md) defines the contract. The plan covers man
 - `apply` never reboots a machine and never restarts a running k3s or T4 service. It reports that a restart is required.
 - [Automatic updates](homelab-updates.md) run separately.
 
+`platformctl` connects over SSH with keys from the agent and verified host keys, to the `address` in the inventory. The address of a node at Oracle is in the tunnel, so its connection goes through a server that has a tunnel. If one server does not get there, the next one is tried. Both hosts are verified: the server with `known_hosts`, the node with `sshHostKey` or, without it, `known_hosts`.
+
+The first `apply host` installs the tunnel. The media cannot bring it, because its key is a secret. Until then, and if all tunnels are down, `plan host` and `apply host` take `--address IP:PORT` for one host. It names another way to SSH on that host, such as the local end of an OCI Bastion port forwarding. The host key and the name of the machine are checked as usual.
+
 ### Cluster
 
 The plan reads the published GitOps revision and names its commit. It covers Cilium, CoreDNS, Argo CD, the two bootstrap Secrets and the root Application, in this order. Never seed local drafts. Resources whose API does not exist yet are left to Argo CD.

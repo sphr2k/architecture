@@ -4,7 +4,11 @@ Implemented under [ADR-023](../adr/023-oci-worker.md). The [inventory](homelab-i
 
 ## Resource ownership
 
-OpenTofu provisions one VM.Standard.A1.Flex in Frankfurt with 2 OCPUs, 12 GiB RAM and a 50 GB boot volume. Reuse the current state, VCN, subnet, internet gateway, routing, security list, image bucket and reserved IPv4. Preserve their resource identities and protect the address during replacement. Keep host secrets out of images and state.
+OpenTofu provisions one VM.Standard.A1.Flex in Frankfurt with 2 OCPUs, 12 GiB RAM and a 50 GB boot volume. That is half of the account's free budget of 4 OCPUs and 24 GiB, which all its VMs share. Reuse the VCN, subnet, internet gateway, routing, security list, image bucket and reserved IPv4. Preserve their resource identities and protect the address during replacement. Keep host secrets out of images and state.
+
+The private Homelab repository holds the stack in `stacks/oci/tofu`. It follows the [stack contract](../ci/stack-cd.md#stacks): a pull request shows the plan, the merge applies it with credentials from [Forge](forge-access.md), and the state is `oci/terraform.tfstate` in the shared bucket. Everything at Oracle lies in one compartment of its own, the only one that the jobs of this repository may read or change. The Forge deployment owns the compartment and its policy.
+
+The stack reads the SSH port and the private address from the inventory. A change of `platform.yaml` alone starts no plan, because k3s and T4 updates change this file all the time. Change these two values together with a file of the stack.
 
 The private inventory distinguishes provider, architecture, k3s role, management address, VNIC address, cluster address and public endpoint. platformctl exports ARM64 Leap QCOW2 media for an OCI agent, applies host files and configures WireGuard before k3s. The agent follows cluster upgrades and coordinated reboots. It never joins the datastore or runs a server. Argo CD owns Kubernetes resources.
 
@@ -16,6 +20,10 @@ The private inventory distinguishes provider, architecture, k3s role, management
 | Each home server to OCI | Independent outbound WireGuard peer, UDP 51820, persistent keepalive 25 seconds |
 | OCI to each server | Select the peer by its unique tunnel and LAN node addresses, each a /32 |
 | Public clients to OCI | Reserved IPv4 mapped to the private VNIC, TCP and UDP 443 |
+| platformctl to OCI | SSH to the tunnel address [through a home server](platformctl.md#hosts) |
+| Operator to OCI without a tunnel | SSH through an OCI Bastion in the subnet of the worker |
+
+The security list admits TCP and UDP 443 and WireGuard from the internet. It admits the SSH port only from the subnet, where the bastion is the only other member. A bastion session needs an Oracle login and the SSH key of the operator.
 
 The agent advertises its tunnel IPv4 as InternalIP. Home servers keep their LAN InternalIPs. Pin source selection. Neither peer owns the floating API VIP. Exclude default routes, PodCIDRs and ServiceCIDRs from AllowedIPs. No transit through the other home server. A single link failure removes that direct path.
 
