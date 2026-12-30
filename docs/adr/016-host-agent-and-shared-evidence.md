@@ -1,6 +1,6 @@
 # ADR-016 — One host agent, one operator CLI, one evidence package
 
-Status: accepted
+Status: accepted. The OpenTofu provider for Quadlets and the Podman host parts are [retired](#retired-podman-hosts).
 
 ## Context
 
@@ -16,10 +16,10 @@ Where a program runs decides what it contains.
 | --- | --- | --- |
 | platform-agent | Every managed host | Verify containers in the OCI hook, verify and apply Kairos updates. On k3s nodes also the daemon with the NRI plugin and the operator socket. |
 | platformctl | Workstation and CI | Everything an operator does from outside. It is not installed on hosts. |
-| OpenTofu provider | CI | Write ImageGuard policy, Quadlets and secrets to a host without Kubernetes. The third-party provider `savely-krasovsky/quadlet` with an overlay from `platform`. |
+| OpenTofu provider (retired) | CI | Write ImageGuard policy, Quadlets and secrets to a host without Kubernetes. The third-party provider `savely-krasovsky/quadlet` with an overlay from `platform`. |
 | platform-operator | Cluster | Reconcile Kubernetes policies, as in [ADR-014](014-platform-operator.md). |
 
-The agent is one binary with several modes. The hook needs no running daemon, so the Podman host runs none.
+The agent is one binary with several modes. The hook needs no running daemon, so the Podman host ran none.
 
 **One evidence package.** Platform programs and CI share the versioned Go module `github.com/sphr2k/ci/evidence` under [ADR-019](019-cictl.md). The module returns verified claims. Each caller owns its policy.
 
@@ -29,7 +29,7 @@ The agent is one binary with several modes. The hook needs no running daemon, so
 
 The shared verifier does not start `gh`, `oras` or `cosign`. Signatures in the older cosign tag format use the registry client that cosign brings along. Everything else uses oras-go. Failures carry a stable reason, such as a missing signature, wrong signer or unavailable registry.
 
-**ImageGuard without Kubernetes.** The core owns neutral policy types. `ImageGuardPolicy` converts into them. The compiled policy file on the host is the interface, with one writer per host: the operator on k3s, the OpenTofu provider elsewhere. An image resolver maps a container ID to repository and digest, with one adapter each for containerd and Podman. containerd receives the hook through NRI. Podman loads it from `hooks.d`, which also covers containers started by hand.
+**ImageGuard without Kubernetes (retired).** The core owns neutral policy types. `ImageGuardPolicy` converts into them. The compiled policy file on the host is the interface, with one writer per host: the operator on k3s, the OpenTofu provider elsewhere. An image resolver maps a container ID to repository and digest, with one adapter each for containerd and Podman. containerd receives the hook through NRI. Podman loads it from `hooks.d`, which also covers containers started by hand.
 
 ## Alternatives
 
@@ -44,8 +44,10 @@ The shared verifier does not start `gh`, `oras` or `cosign`. Signatures in the o
 
 An error in the evidence package affects containers and OS updates together. A host with a broken updater keeps its current image and needs manual repair.
 
-The Podman adapter reads Podman's storage files because `podman inspect` hangs inside the hook. Their format can change between Podman versions, so the adapter is tied to the version in the image.
+This amends [ADR-008](008-platformctl.md). Host execution belongs to the agent. Under [ADR-019](019-cictl.md), `platformctl` owns operator tasks and `cictl` owns delivery logic. Update rules in [ADR-011](011-kairos-updates.md) remain in force.
 
-The provider reaches the host through OCI Bastion, a managed tunnel, so SSH is not reachable from the internet. See the [provider specification](../specs/quadlet-provider.md).
+## Retired: Podman hosts
 
-This amends [ADR-008](008-platformctl.md). Host execution belongs to the agent and OpenTofu uses its own provider. Under [ADR-019](019-cictl.md), `platformctl` owns operator tasks and `cictl` owns delivery logic. Update rules in [ADR-011](011-kairos-updates.md) remain in force.
+No host runs Podman without Kubernetes anymore. `platform` therefore [removes](https://github.com/sphr2k/platform/issues/210) the Quadlet provider, the Podman image resolver and the commands `platform-agent imageguard`.
+
+ImageGuard runs only on k3s nodes, and platform-operator is the only writer of the active policy. The policy types stay independent of Kubernetes, because platformctl compiles the first policy of a node before the cluster can.

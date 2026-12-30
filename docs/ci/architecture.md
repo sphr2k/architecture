@@ -97,7 +97,7 @@ images = ["./cmd/platform-operator", "./cmd/platform-agent"]
 ```
 
 - **Targets:** `cli` takes one Go package, `images` one or more. Only a repository with a single product leaves out `product`. Its image then has the repository's name.
-- **OpenTofu provider:** `provider` takes the provider type, such as `quadlet`, and is a product of its own. The module is a builder: `-check` runs all tests, `-version X.Y.Z -output FILE` builds the provider for `GOOS` and `GOARCH`. The package `ghcr.io/OWNER/REPO/terraform-provider-NAME` has the tag `X.Y.Z`, because OpenTofu accepts no leading `v`. Consumers install it with [`oci_mirror`](../specs/quadlet-provider.md#delivery).
+- **OpenTofu provider:** `provider` takes the provider type, such as `cloudflare`, and is a product of its own. The module is a builder: `-check` runs all tests, `-version X.Y.Z -output FILE` builds the provider for `GOOS` and `GOARCH`. The package `ghcr.io/OWNER/REPO/terraform-provider-NAME` has the tag `X.Y.Z`, because OpenTofu accepts no leading `v`. Consumers install it with [`oci_mirror`](../cloud/delivery/README.md). `tofu init` locks the checksum of the current platform only. For another one, add the digest of its archive to the lock file as `zh:<hex>`. `tofu providers lock -fs-mirror` writes only `h1:` checksums, which `oci_mirror` does not accept.
 - **Names:** a single target is named after its product or repository. Several targets are named after their package directories.
 - **Shipped paths:** the whole module except tests, Markdown, `docs`, `hack`, `.github` and tool versions. `not-shipped` lists further exceptions.
 - **Module check:** all targets share it. A release signs that it has passed, and the workflows that build the targets publish nothing without this receipt.

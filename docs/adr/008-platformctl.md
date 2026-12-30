@@ -22,7 +22,7 @@ Identical inputs use the same rules locally and in workflows. GitHub Actions con
 
 Shared code grants no common authority. The producer qualifies a [release record](002-release-contract.md). The [consumer](004-central-cd.md) enforces its own policy. [Plan approval](005-plain-tofu-delivery.md) remains binding. [Forge](003-forge-federation.md) remains a separate service.
 
-[ADR-016](016-host-agent-and-shared-evidence.md) moves host execution to platform-agent and adds a separate OpenTofu provider.
+[ADR-016](016-host-agent-and-shared-evidence.md) moves host execution to platform-agent.
 
 [ADR-018](018-platformctl-objects.md) replaces the domains with three kinds of object and five common verbs. [ADR-019](019-cictl.md) supersedes the requirement for one binary across delivery and operator tasks. Local GitOps publication and the authority boundaries remain in force.
 
