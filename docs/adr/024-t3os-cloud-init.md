@@ -8,7 +8,7 @@ The coding agents need persistent workspaces and separate graphical sessions on 
 
 ## Decision
 
-Start a dedicated VM from an unmodified Ubuntu Server 26.04 LTS ARM64 cloud image for OCI. On first boot, cloud-init installs the T3OS user environment from a pinned, verified upstream archive with small ARM64 adaptations maintained alongside the OpenTofu stack in cloud.
+Start a dedicated VM from an unmodified Ubuntu Server 26.04 LTS ARM64 cloud image for OCI. On first boot, cloud-init installs the T3OS user environment from the upstream Git revision recorded by the `pingdotgg/t3os` submodule in cloud. The submodule gitlink is the sole version pin. Keep ARM64 patches beside the OpenTofu stack and apply them in a temporary working copy.
 
 Keep the provider kernel, disk layout, cloud-init and network configuration. The stack owns its own state under [ADR-015](015-stack-state-and-identity.md). The host stays outside the cluster and independent of the [OCI worker](023-oci-worker.md).
 
