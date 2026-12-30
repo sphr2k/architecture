@@ -20,8 +20,8 @@ Run `mise run check` in the hosted test environment. The pinned sphr2k/ci workfl
 to publish signed candidate images for Linux amd64 and arm64. Deployment
 approval remains independent of image publication.
 
-After building `bin/forge`, run `uv run --with cryptography python test/forge/smoke.py`
-for isolated HTTP tests against a local registry fixture.
+The Go tests include isolated HTTP tests of the OCI proxy and the token exchange
+against a local registry and OIDC issuer.
 
 ### Cloudflare API delegation
 
