@@ -29,7 +29,7 @@ The agent is one binary with several modes. The hook needs no running daemon, so
 
 The shared verifier does not start `gh`, `oras` or `cosign`. Signatures in the older cosign tag format use the registry client that cosign brings along. Everything else uses oras-go. Failures carry a stable reason, such as a missing signature, wrong signer or unavailable registry.
 
-**ImageGuard without Kubernetes (retired).** The core owns neutral policy types. `ImageGuardPolicy` converts into them. The compiled policy file on the host is the interface, with one writer per host: the operator on k3s, the OpenTofu provider elsewhere. An image resolver maps a container ID to repository and digest, with one adapter each for containerd and Podman. containerd receives the hook through NRI. Podman loads it from `hooks.d`, which also covers containers started by hand.
+**ImageGuard on the host.** The core owns neutral policy types. `ImageGuardPolicy` converts into them. The compiled policy file on the host is the interface. platformctl writes the first policy of a node. After that, platform-operator is the only writer. An image resolver maps a container ID in containerd to repository and digest. containerd receives the hook through NRI.
 
 ## Alternatives
 
@@ -50,4 +50,6 @@ This amends [ADR-008](008-platformctl.md). Host execution belongs to the agent. 
 
 No host runs Podman without Kubernetes anymore. `platform` therefore [removes](https://github.com/sphr2k/platform/issues/210) the Quadlet provider, the Podman image resolver and the commands `platform-agent imageguard`.
 
-ImageGuard runs only on k3s nodes, and platform-operator is the only writer of the active policy. The policy types stay independent of Kubernetes, because platformctl compiles the first policy of a node before the cluster can.
+On such a host the OpenTofu provider was the writer of the policy file, a second adapter resolved images from Podman's storage, and Podman loaded the hook from `hooks.d`, which also covered containers started by hand.
+
+ImageGuard now runs only on k3s nodes. The policy types stay independent of Kubernetes, because platformctl compiles the first policy of a node before the cluster can.
