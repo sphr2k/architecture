@@ -43,6 +43,8 @@ A stack is a directory `stacks/<name>`. Everything else follows from the name:
 
 The workflow leases what the [Forge policy](../specs/forge-access.md#policy-for-stacks) grants the stack for the event. The caller lists no rights. After an apply it swaps the state credentials for ones that only add backup copies.
 
+The plan of a stack at Oracle needs read access to every resource type in it. Some data sources and resources return an empty result instead of an error when access is missing, so the plan creates them again. Listing the rules of a network security group, for example, belongs to the verb `use`, not `read`.
+
 `setup` in `stack.json` declares what only this stack needs. A stack has no scripts for it: `cictl` leases, masks and exports the values.
 
 | Key | Meaning |
