@@ -96,7 +96,7 @@ An update that merges on its own may only replace release markers. If its plan c
 
 - The pull request renders the manifests. The merge publishes them and waits for Argo CD.
 - Updates go live one at a time.
-- Major versions wait for the owner. So do KubeVirt, CDI and NeonOps, whose manifests have to follow the image, and minor versions of Cilium, Envoy and OpenEBS, because network and storage depend on them.
+- Major versions wait for the owner. So do new versions of KubeVirt and CDI, because local patches may no longer fit, and minor versions of Cilium, Envoy and OpenEBS, because network and storage depend on them. NeonOps updates merge on their own like the others.
 - Cilium is a chart from `https://helm.cilium.io`. Renovate updates the chart and its images in one pull request.
 - If an application does not become healthy, the run publishes the previous state again as a new commit. `main` then differs from what is published, so updates wait until a normal change has repaired it.
 - An update merges only if `main` is what is published and every application is healthy. While a branch is published from the working tree, updates wait.
