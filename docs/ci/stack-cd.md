@@ -26,7 +26,6 @@ A stack is a directory `stacks/<name>`. Everything else follows from the name:
 | Key | Meaning |
 | --- | --- |
 | `components` | Components of the release that the stack rolls out. Default is the one with the stack's name. |
-| `portalConfig` | The `portal.yaml` of the stack `lifehub`, which lists the components instead. |
 | `cliConfig` | OpenTofu CLI configuration, such as a provider mirror. |
 | `setup` | What only this stack needs, see [Credentials and preparation](#credentials-and-preparation). |
 
@@ -60,7 +59,7 @@ The workflow leases what the [Forge policy](../specs/forge-access.md#policy-for-
 {"artifact": "ghcr.io/example/app-release:main@sha256:…"}
 ```
 
-The [update run](architecture.md#updates) reads the newest digest of the channel and opens a pull request for every stack that pins an older one. If the components of the release differ from `portalConfig`, the plan fails and names them. Add the missing entries to that pull request. Several stacks may pin the same release.
+The [update run](architecture.md#updates) reads the newest digest of the channel and opens a pull request for every stack that pins an older one. If the release and the `components` of the stacks that pin it differ, the plan fails and names them. Add the missing entries to that pull request. Several stacks may pin the same release.
 
 ### Which releases are accepted
 

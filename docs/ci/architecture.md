@@ -47,6 +47,8 @@ See [CLI distribution](cli.md) and [ADR-004](adr/004-cli-oci.md). Combined canon
 
 The [delivery pattern](../specs/delivery-pattern.md#updates) says what merges on its own. [`config.json`](https://github.com/sphr2k/ci/blob/main/.github/renovate/config.json) holds the rules for all repositories. A `renovate.json` in a repository adds only what is special there.
 
+A private repository whose registry needs a login names it in the `hostRules` of its `renovate.json`, with `{{ secrets.NAME }}` for the values. `NAME` is a secret in the Doppler config that the Forge policy grants the update run. The run for the private repositories passes that whole config to Renovate and knows neither registry nor names. The public run gets no secrets. If a name is missing, Renovate skips the repository and the run fails.
+
 GitHub merges an update as soon as `ci / result` passes. A repository without that required check gets the merge in the next run instead.
 
 ## Products

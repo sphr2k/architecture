@@ -48,7 +48,7 @@ Under [ADR-019](../adr/019-cictl.md), the workflow uses `cictl` from its own rev
 One Renovate run in `ci` keeps every repository current.
 
 - **Repositories:** Renovate discovers what its Forge token can reach. The list exists only in the Forge policy.
-- **Rules:** one shared preset in `ci`. A `renovate.json` contains only what is special to its repository.
+- **Rules:** one shared preset in `ci`. A `renovate.json` contains only what is special to its repository, such as its own managers, registry logins and the rules of a deployment.
 - **Merging:** in a product, every update merges as soon as the required check passes, also a major version. Its check runs the tests. The pull request of a deployment only shows a plan, so major versions wait for the owner there, like updates labeled `review`. Nothing merges on its own in `ci`: the owner gets one pull request a week.
 - **Grouping:** a product gets all minor, patch and digest updates in one pull request, so it releases once. Major versions and minor versions before 1.0 stay out of it, because they fail more often. A deployment gets one pull request per component.
 - **npm and PyPI:** a version has to be three days old, as protection against hijacked packages.

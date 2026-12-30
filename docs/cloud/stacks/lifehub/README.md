@@ -12,7 +12,7 @@ Nothing reviews a plan except the human reading it.
 - **Merge.** The push to `main` applies exactly that saved plan.
 - **Release.** Renovate opens a pull request with the new `release-pin.json`. It
   merges on its own if the plan just replaces `terraform_data` release markers.
-  If the release's components differ from `portal.yaml`, the plan fails and
+  If the release's components differ from `stack.json`, the plan fails and
   names them.
 - **Station index.** The stack `stations` uploads each release of the index.
   This stack only owns the bucket and imtakt-plus's `STATIONS` binding.
@@ -26,16 +26,16 @@ Nothing reviews a plan except the human reading it.
 | Path | Role |
 | --- | --- |
 | `config/portal.yaml` | Servers, managed and standalone Workers, bindings, secret references, cron triggers (`worker.crons`, one `cloudflare_workers_cron_trigger` per Worker) and their Cloudflare settings (Portal, Access, Worker options). |
-| `stack.json` | [Differences from other stacks](../../../ci/stack-cd.md#stacks), including the Doppler secrets that `portal.yaml` refers to. |
+| `stack.json` | [Differences from other stacks](../../../ci/stack-cd.md#stacks), including the components of the release and the Doppler secrets that `portal.yaml` refers to. A test compares the components with `portal.yaml`. |
 | `release-pin.json` | The pinned `sphr2k/mcp` release record. |
 
 ## Adding or renaming a Worker
 
 1. In sphr2k/mcp: the Worker code and its `config/build.yaml` entry. The release then contains the component.
-2. In `cloud`: one `config/portal.yaml` entry with `cloudflare.portal: {}` for Portal membership.
+2. In `cloud`: one `config/portal.yaml` entry with `cloudflare.portal: {}` for Portal membership, and its component in `stack.json`.
 3. In `cloud`: a Worker behind the shared service token also needs its line in `worker_ingress` in `tofu/access.tf`.
 
-If the release arrives first, its pull request fails. Add the `portal.yaml` entry there.
+If the release arrives first, its pull request fails. Add both entries there.
 
 ## Local plan
 
