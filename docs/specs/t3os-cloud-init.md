@@ -8,17 +8,21 @@ The cloud stack provisions one VM.Standard.A1.Flex instance with 2 OCPUs, 12 GiB
 
 Keep independent state, network rules and access. Leave the existing worker, cluster credentials and routing untouched. Use Tailscale for private T3 Code access. Expose no public T3, VNC or desktop MCP listener. Keep enrollment secrets, provider logins and pairing links out of user data, state, logs and Git. Complete interactive enrollment separately.
 
-## Upstream source
+## Compose the remix
 
-Declare `https://github.com/pingdotgg/t3os.git` as a Git submodule in cloud. Read the mode-160000 gitlink from the reviewed cloud commit when preparing the plan. Validate the URL and pass the full commit ID and reviewed patches through cloud-init. The VM only needs public upstream access. Keep the private cloud checkout and its credentials off the guest.
+Declare `https://github.com/pingdotgg/t3os.git` as a Git submodule in cloud. Its mode-160000 gitlink is the only upstream pin. CI checks the URL and the exact reviewed commit and rejects a missing, dirty or mismatched checkout. Copy only explicitly selected paths into a clean staging directory. Leave the submodule untouched.
 
-Update the gitlink through a PR. CI checks out the recorded revision, rejects a missing, dirty or mismatched submodule and tests the patches on a disposable copy. Verify that changing the gitlink changes the planned bootstrap revision. Never resolve a moving branch at boot or maintain a second lock file.
+Keep ordered YAML rules and additional files beside the stack. Pin ast-grep and its grammar versions. Each rule names one path, language, structural selector and rewrite. For Bash inputs, select the relevant command, assignment or guard in context. Cover the architecture check, tool downloads and Chrome package selection. Keep the desktop and MCP logic intact. Use native format handling for configuration. Reject overlay collisions, whole-script replacements and fallback text patches.
+
+Run rules in stable order on staged files. Require exactly one match and valid replacement offsets per rule. Reject parse errors, missing targets and ambiguous matches. Report the rule, path and count. Reparse and check postconditions after rewriting. Exercise formatting-only changes, removed and duplicated targets and a native ARM64 smoke test. Local checks and CI use the same Go orchestration under [ADR-019](../adr/019-cictl.md).
+
+Normalize archive order, ownership, permissions and timestamps while preserving executable bits. Verify repeat builds produce the same digest. Record the gitlink, rules, overlay and tool versions in the build evidence. Publish only verified outputs. Bind the immutable archive digest to the reviewed plan. Test that changed inputs trigger qualification. Keep private repository credentials off the guest.
 
 ## First boot
 
 1. Cloud-init invokes the stack bootstrap on the running guest. Check the release and architecture before making changes. Retain the OCI kernel, bootloader, storage, network, SSH host keys and cloud agent. Skip upstream disk setup, kernel overrides and hardware services. Never run the complete PC first-boot script or copy the entire root overlay.
-2. Install Git from Ubuntu. Fetch the exact upstream commit over HTTPS into a temporary working directory and check it out detached. Verify HEAD against the full commit ID supplied by the plan before executing upstream code. Select files explicitly and check all local patches before applying them. Fail on missing files, revision mismatch or incompatible patches.
-3. Install native packages and tools. Replace the x86-only tool installer paths with ARM64 packages or verified ARM64 downloads, including Chrome. Preserve the browser wrapper and its per-display profile selection. Check executable architecture and record installed versions.
+2. Retrieve the exact bootstrap archive via the approved delivery channel. Verify its SHA-256 against the plan before extraction or execution. Stop on mismatch. The guest needs no source checkout, AST tooling or patch step.
+3. Install native packages and tools. Use the composed installer with ARM64 packages or verified ARM64 downloads, including Chrome. Preserve the browser wrapper and its per-display profile selection. Check executable architecture and record installed versions.
 4. Configure T3 Code as a persistent user service. Install the agent CLIs, TigerVNC, Openbox, the T3OS space manager and desktop MCP integration. Ensure user services start without an interactive login. Separate provisioning success from provider authentication and client pairing.
 
 ## Retry and recovery
@@ -30,6 +34,6 @@ An ordinary reboot starts services without reinstalling. Updating user data alon
 ## Acceptance
 
 - Inspect the isolated OpenTofu plan and verify the running guest release, architecture, resources and retained OCI configuration.
-- Exercise a mismatched commit ID and interrupted setup on a disposable guest. Verify a clean retry and a second successful run without duplicate services.
+- Exercise a mismatched archive digest and interrupted setup on a disposable guest. Verify a clean retry and a second successful run without duplicate services.
 - Pair a client over Tailscale and run an authenticated coding task. Start two concurrent desktop MCP sessions. Confirm distinct displays and Chrome profiles, independent input and screenshots, and that closing one leaves the other working.
 - Reboot and confirm private access, service startup and workspace persistence. Record the deployed revision, test results and resource pressure during the concurrent test. Keep operational evidence private.
