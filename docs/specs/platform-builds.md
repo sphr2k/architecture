@@ -1,12 +1,13 @@
 # Platform Go layout and selective builds
 
-Agreed target for [platformctl](platformctl.md) and the [operator](platform-operator.md). Keep the schema publication and historical release identities.
+The package layout is the agreed target for [platformctl](platformctl.md) and the [operator](platform-operator.md). Build selection and releases describe what `cictl plan` does. Keep the schema publication and historical release identities.
 
 ## Code ownership
 
-Keep two independent Go modules in platform. No repository-wide Go workspace is required.
+Each directory under `projects/` is an independent Go module. No module imports another, and no repository-wide Go workspace is required.
 
-- `projects/forge/` owns Forge, its dependencies and its image. No imports across the module boundary.
+- `projects/forge/` owns Forge, its dependencies and its image.
+- `projects/cloudflare-provider/` builds a patched OpenTofu provider from pinned upstream source and an overlay.
 - `projects/platform/` owns the following paths relative to its module root.
 
 | Path | Responsibility |
@@ -22,43 +23,53 @@ Keep two independent Go modules in platform. No repository-wide Go workspace is 
 | `internal/imageguard/{artifact,policy,trust,verify}` | Image resolution, policy evaluation, trust and verification |
 | `internal/{inventory,gitops,kube,ssh,secretref}` | Shared packages with callers importing only what they use |
 
-Translate Kubernetes types at the boundary. Domain logic must compile without CLI, COSI or Kubernetes adapters. Keep host-specific dependencies out of portable CLI builds. Generate CRD schemas from API types and check for drift when those inputs change.
+Translate Kubernetes types at the boundary. Domain logic must compile without CLI, COSI or Kubernetes adapters. Keep host-specific dependencies out of portable CLI builds.
+
+### Generated API code
+
+The types in `api/v1alpha1` are the source of the CRD schemas in `config/crd` and of `api/v1alpha1/zz_generated.deepcopy.go`. A pinned `controller-gen` generates both, and the results are committed. `mise run check` fails if they do not match the types. A pull request that changes the types or the generated files always runs this check, because it [selects the module](#build-selection).
 
 ## Build selection
 
-When a shared capability is missing, implement and test it in sphr2k/ci first, then pin the released revision in platform. Consumer workflows only declare product inputs and call reusable workflows. Do not add local change detectors, matrix builders, cache actions or fallback build scripts. Apply this rule to Forge as well.
+When a shared capability is missing, implement and test it in `sphr2k/ci` first. Platform calls the workflows there [at `main`](../adr/017-trust-protected-main.md). Consumer workflows only declare product inputs and call reusable workflows. Do not add local change detectors, matrix builders, cache actions or fallback build scripts. Apply this rule to Forge as well.
 
-Platform declares products, target platforms and packaging inputs. CI owns reusable selection, checks, caching and publication. Keep the independent Forge workflow boundary. Apply coarse path filters first. Inside the shared module compute one affected-target matrix before scheduling expensive jobs.
+[`product.toml`](https://github.com/sphr2k/platform/blob/main/product.toml) declares one product per module. The [product workflow](../ci/architecture.md#products) runs `cictl plan`, which selects whole modules by the paths that changed. It does not look at Go packages or their imports: a change to the agent also builds `platformctl`. This can run too much, but needs no list of dependencies.
 
-| Change | Expected work |
+### Pull requests
+
+| Change | Runs |
 | --- | --- |
-| Documentation only | No binary or image jobs |
-| Forge source only | Forge checks and image only |
-| CLI command only | CLI checks and distribution only, unless a downstream package consumes the changed binary |
-| Operator controller only | Operator checks and image only |
-| Agent NRI only | Agent checks and Linux binaries |
-| Shared verifier | All importing commands and affected tests, no Forge build |
-| Test-only input | Affected tests without release builds |
-| Packaging recipe only | Repackage its product using verified unchanged inputs |
-| Module manifests or Go toolchain | Recheck consumers in the affected module |
-| Workflow or build configuration | Recheck the products using that configuration |
+| Only Markdown or the `docs` directory of a module | Nothing |
+| Only tests (`_test.go`, `testdata`), with or without documentation | `mise run check` of the module |
+| Anything else in `projects/platform`, such as source, `go.mod` or an embedded file | Its check and the build of `platformctl` |
+| Anything else in `projects/forge` | Its check |
+| Anything else in `projects/cloudflare-provider` | Its check and the build of the provider |
+| `product.toml`, `mise.toml`, `mise.lock` or `.github` at the root | Checks and builds of all modules |
+| Other files outside the modules, such as the root `README.md` | Nothing |
 
-Use the PR merge base or push before/after range. Compare both revisions so deletions, renames and removed imports count. Resolve transitive Go dependencies with Go package metadata for each supported OS, architecture and build tag set. Include embedded files, native sources, code generation inputs and test dependencies. Include explicitly declared non-Go inputs such as Dockerfiles, base digests and pinned workflows. If selection is uncertain, expand to all consumers in the affected scope. Report selection reasons and successful empty selections.
+- **Images** are not built, because the check compiles the same module.
+- **Comparison:** the merge commit of the pull request is compared with its first parent, the base. Deleted files count, and a renamed file counts with both names. If the comparison fails, all modules run their checks and builds.
+- **Reasons:** the log of the plan names the reason for each product. The required job `result` also passes if nothing had to run.
 
-Build each selected binary once per target and pass the same bytes to packaging and qualification. Track consumers by actual artifact input. A pinned downstream image changes when its pin advances. A directly embedded binary changes its consumer in the same build. Never relabel a previous release as built from a new commit.
+### Runs on main
+
+The table does not apply to `main`. For each product, the plan looks at the commits since its last release. If one of them changed a [shipped path](../ci/architecture.md#go-products), the run checks the module, builds all its artifacts and releases them. Otherwise nothing runs for that product, because the pull request has already been checked. An interrupted release is completed before a new one starts. The shared files at the root are not shipped, so a change to them alone releases nothing.
+
+Each artifact is built once per target, and exactly those bytes are published. Never relabel a previous release as built from a new commit.
 
 ## Releases
 
-Platform publishes two independent [SemVer products](../ci/coordinated-release.md#several-products-in-one-repository).
+Platform publishes three independent [SemVer products](../ci/coordinated-release.md#several-products-in-one-repository).
 
 | Product | Tag | Artifacts |
 | --- | --- | --- |
 | Platform | `platform/vX.Y.Z` | `platform-operator` and `platform-agent` images, `platformctl` CLI |
 | Forge | `forge/vX.Y.Z` | `forge` image |
+| Cloudflare provider | `cloudflare-provider/vX.Y.Z` | `terraform-provider-cloudflare` |
 
-A merge to main that changes a product's shipped paths releases that product. A platform release always builds operator, agent and CLI from the same commit, because operator and agent share the local RPC contract. This replaces the affected-target selection on main. Pull requests keep it. Release notes must name RPC contract changes.
+A merge to main that changes a product's shipped paths releases that product. A platform release always builds operator, agent and CLI from the same commit, because operator and agent share the local RPC contract. Release notes must name RPC contract changes.
 
-All four executables answer `--build-info` with name, version and source commit.
+`platformctl`, `platform-operator`, `platform-agent` and `forge` answer `--version` with `<name> <version>`, and `--build-info` with name, version and source commit.
 
 ## Caching
 
@@ -69,4 +80,4 @@ Extend the shared CI `actions/go-cache` contract for both CLI and OCI jobs. Keep
 - Scope BuildKit layers by product and platform. Keep build contexts narrow. Copy dependency manifests before source where applicable. Keep unrelated source and volatile release metadata out of expensive layers.
 - Separate untrusted PR writes from trusted release caches. Never cache credentials, signing outputs or approval decisions. A cache miss must produce a correct clean build. Always execute selected checks and verify release inputs independently of cache hits.
 
-Test the selection table with fixtures including a deleted import and changed embedded file. Compare cold and warm runs using selected jobs, cache hits and elapsed time. No additional permanent benchmark workflow.
+The [tests of the plan](https://github.com/sphr2k/ci/blob/main/internal/plan/plan_test.go) cover the selection table, including a deleted file and a changed embedded file. Compare cold and warm runs using selected jobs, cache hits and elapsed time. No additional permanent benchmark workflow.
