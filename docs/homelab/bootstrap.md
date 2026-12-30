@@ -57,20 +57,57 @@ The [worker](../specs/oci-worker.md) holds no data. Replace it instead of repair
 
 > These steps come from the first installation. A replacement has not been needed yet.
 
-Run OpenTofu with `mise run tofu`. It creates a short-lived API token for the bucket of the state with the `cf` CLI and derives the S3 key from it, so no key is stored. It needs `cf auth login` and the profile `DEFAULT` in `~/.oci/config`.
+The [stack](../specs/oci-worker.md#resource-ownership) runs only in CI. The steps on the workstation need the `oci` CLI with an administrator login.
 
-1. Create the image in the directory of the OpenTofu stack. The inventory places the host at Oracle, so the command writes a QCOW2 file, the format of its import.
+1. Create the image and upload it. The inventory places the host at Oracle, so the command writes a QCOW2 file, the format of its import. CI does not have the file.
 
 ```sh
-platformctl export media oci --to infrastructure/oci/oci.qcow2
+platformctl export media oci --to oci.qcow2
+oci os object put --bucket-name "$IMAGE_BUCKET" --name oci.qcow2 --file oci.qcow2 --force
 ```
 
-2. Remove the old membership with `kubectl delete node oci`.
-3. Remove `prevent_destroy` from `oci_core_instance.worker` locally, only for this change. The address keeps its own protection.
-4. Replace the VM: `mise run tofu -- apply -replace=oci_objectstorage_object.worker -replace=oci_core_image.worker -replace=oci_core_instance.worker`. The plan must keep the network, the bucket and `oci_core_public_ip.ingress`. OpenTofu uploads the file, imports it as a custom image, starts the VM and points the reserved address to it.
-5. Read the new SSH host key with `ssh-keyscan -p 52222 -t ed25519` on the reserved address and record it in `hosts.oci.oci.sshHostKey`.
-6. Restart `chronyd` on the VM. It started without internet access and would retry only slowly, and `apply host` waits for the clock.
-7. [Provision the node](#provision-a-node). The servers open their tunnels again by themselves. Check a public service.
+2. Open a pull request for `stacks/oci/tofu/worker.tf`:
+   - Add a resource `terraform_data.worker` with `input = 1`. If it already exists, raise the number.
+   - Add `replace_triggered_by = [terraform_data.worker]` to the `lifecycle` of `oci_core_image.worker` and `oci_core_instance.worker`.
+   - Remove `prevent_destroy` from `oci_core_instance.worker`. The address keeps its own protection.
+3. Check the plan. It replaces the image, its capability schema, its shape entry and the VM, and points the reserved address to the new VM. It must keep the network, the bucket, the uploaded object and `oci_core_public_ip.ingress`. Accept the deletions with the label `allow-destroy`.
+4. Remove the old membership with `kubectl delete node oci`, then merge.
+5. Open a [bastion session](#reach-the-worker-without-a-tunnel) to the new VM. Read its SSH host key, record it in `hosts.oci.oci.sshHostKey` and add it to `known_hosts` for the plain `ssh` commands.
+
+```sh
+ssh-keyscan -p "$LOCAL_PORT" -t ed25519 127.0.0.1
+```
+
+6. Restart `chronyd`. It started without internet access and would retry only slowly, and `apply host` waits for the clock.
+
+```sh
+ssh -p "$LOCAL_PORT" root@127.0.0.1 systemctl restart chronyd
+```
+
+7. Provision the host through the session, then restart it, which starts the tunnel. The media does not contain the tunnel, because its key is a secret.
+
+```sh
+fnox exec -- platformctl apply host oci --address "127.0.0.1:$LOCAL_PORT"
+ssh -p "$LOCAL_PORT" root@127.0.0.1 systemctl reboot
+```
+
+8. Finish through the tunnel with `fnox exec -- platformctl apply host oci`. Check a public service.
+9. Restore `prevent_destroy` in a second pull request. Its plan changes nothing.
+
+## Reach the worker without a tunnel
+
+SSH is not open to the internet. Before the first `apply host`, or when no home server reaches the worker, connect through the bastion of the stack. `$COMPARTMENT_ID` is the compartment of the worker, `$PRIVATE_ADDRESS` and `$SSH_PORT` are `privateAddress` and `sshPort` in the inventory. The first command finds the bastion without the state of the stack, which only CI can read. A session lasts at most three hours.
+
+```sh
+BASTION_ID=$(oci bastion bastion list --compartment-id "$COMPARTMENT_ID" --bastion-lifecycle-state ACTIVE \
+  --query 'data[0].id' --raw-output)
+oci bastion session create-port-forwarding --bastion-id "$BASTION_ID" \
+  --target-private-ip "$PRIVATE_ADDRESS" --target-port "$SSH_PORT" \
+  --ssh-public-key-file "$PUBLIC_KEY" --session-ttl 10800 --wait-for-state SUCCEEDED
+ssh -N -L "127.0.0.1:$LOCAL_PORT:$PRIVATE_ADDRESS:$SSH_PORT" -p 22 "$SESSION_ID@host.bastion.$REGION.oci.oraclecloud.com"
+```
+
+`$SESSION_ID` is the ID of the created session. While the `ssh` command runs, the worker answers at `127.0.0.1:$LOCAL_PORT`. Use `ssh` for a repair, or `platformctl plan host` and `apply host` with [`--address`](../specs/platformctl.md#hosts).
 
 ## Provision a node
 

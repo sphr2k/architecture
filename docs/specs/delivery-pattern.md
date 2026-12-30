@@ -48,7 +48,7 @@ Under [ADR-019](../adr/019-cictl.md), the workflow uses `cictl` from its own rev
 One Renovate run in `ci` keeps every repository current.
 
 - **Repositories:** Renovate discovers what its Forge token can reach. The list exists only in the Forge policy.
-- **Rules:** one shared preset in `ci`. A `renovate.json` contains only what is special to its repository.
+- **Rules:** one shared preset in `ci`. A `renovate.json` contains only what is special to its repository, such as its own managers, registry logins and the rules of a deployment.
 - **Merging:** in a product, every update merges as soon as the required check passes, also a major version. Its check runs the tests. The pull request of a deployment only shows a plan, so major versions wait for the owner there, like updates labeled `review`. Nothing merges on its own in `ci`: the owner gets one pull request a week.
 - **Grouping:** a product gets all minor, patch and digest updates in one pull request, so it releases once. Major versions and minor versions before 1.0 stay out of it, because they fail more often. A deployment gets one pull request per component.
 - **npm and PyPI:** a version has to be three days old, as protection against hijacked packages.
@@ -63,10 +63,11 @@ A new upstream version therefore passes through the product, its release, the pu
 - **Build:** only this step differs between products: images from a Bake file, Go targets, Workers or data. What the repository contains decides, where possible.
 - **Versions:** a merge that changes the product releases one SemVer version for everything in it. The pull request titles set the version.
 - **Record:** every release has one signed record in the same format and announces itself.
-- **Exceptions:** data that is rebuilt on a schedule is identified by digest. Workflows in `sphr2k/ci` follow `main`. The shared evidence module has independent `evidence/vX.Y.Z` tags.
+- **Exceptions:** data has no version and is identified by digest. It is rebuilt on a schedule, or [after a merge that changes it](../ci/architecture.md#data). Workflows in `sphr2k/ci` follow `main`. The shared evidence module has independent `evidence/vX.Y.Z` tags.
 - **Workers:** `ci` builds every Worker of a repository. Each Worker is described next to its code, in the configuration that `cf build` reads. There is no build script in the product. The delivery stack still owns bindings.
 - **Station index:** the data build in `mcp` publishes a signed release record like any other product, separate from the Workers' release. A stack in `cloud` rolls it out.
-- **Patched providers:** they are products in `platform`, like the [Quadlet provider](quadlet-provider.md). Stacks install them as a versioned provider.
+- **T3OS:** `t3os-remix` releases the bootstrap archive of the [coding host](t3os-cloud-init.md) in the same way after every merge that changes it.
+- **Patched providers:** they are products in `platform`, like the [Cloudflare provider](https://github.com/sphr2k/platform/blob/main/projects/cloudflare-provider/README.md). Stacks install them as a versioned provider.
 - **Image builds:** there are two, for different needs. `images.yml` releases several images under one version, also from a private repository. `docker-oci.yml` publishes exactly the archive that was tested, for a single image, the one released together with Workers.
 
 ## Deployments
@@ -88,7 +89,8 @@ An update that merges on its own may only replace release markers. If its plan c
 - Major versions of the OpenTofu providers wait for the owner.
 - Renovate moves the pinned release of a stack like any other version. If its components do not match the stack, the plan fails and the pull request stays open.
 - A stack declares setup inputs and mappings. If selection requires code, the stack supplies Go logic that returns names only. The shared [Forge client](forge-access.md#client) resolves and masks values. Stack code must not import files from the CI checkout.
-- Every stack deploys its Workers through the Worker module in `cloud`, the Gateway included.
+- Every bucket with state, backups or data has exactly one owner that sets its lock and expiry. This is the OpenTofu root of its stack or, for a bucket that no stack may change, the bucket list in `cloud`, which only a person applies.
+- Every stack deploys its released Workers through the Worker module in `cloud`, the Gateway included. A Worker without a build step and dependencies [may live inline](../adr/015-stack-state-and-identity.md#placement) in its stack and uses `cloudflare_workers_script` directly.
 - If the health check of a new Worker version fails, the version before it serves again, together with its container image. The release does not count as rolled out: the next apply of the stack delivers it again. The first version of a Worker has nothing to go back to.
 - Everything else in a stack has no rollback. A failed apply needs a normal change.
 
@@ -96,8 +98,8 @@ An update that merges on its own may only replace release markers. If its plan c
 
 - The pull request renders the manifests. The merge publishes them and waits for Argo CD.
 - Updates go live one at a time.
-- Major versions wait for the owner. So do KubeVirt, CDI and NeonOps, whose manifests have to follow the image, and minor versions of Envoy and OpenEBS, because network and storage depend on them.
-- Cilium is a vendored chart and updated by hand.
+- Major versions wait for the owner. So do new versions of KubeVirt and CDI, because local patches may no longer fit, and minor versions of Cilium, Envoy and OpenEBS, because network and storage depend on them. NeonOps updates merge on their own like the others.
+- Cilium is a chart from `https://helm.cilium.io`. Renovate updates the chart and its images in one pull request.
 - If an application does not become healthy, the run publishes the previous state again as a new commit. `main` then differs from what is published, so updates wait until a normal change has repaired it.
 - An update merges only if `main` is what is published and every application is healthy. While a branch is published from the working tree, updates wait.
 

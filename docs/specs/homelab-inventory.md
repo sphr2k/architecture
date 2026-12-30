@@ -30,7 +30,7 @@ Embed the schema with `go:embed`. Local plan, apply, rendering and CI use the sa
 | `gateway` | Optional. `worker` is the node that serves public traffic and has no taint, `workerAddress` its address behind `publicIPv4`. |
 | `router` | Optional. Private IPv4 address, user and password reference of the LANCOM router. |
 | `router.vpn.<name>` | One IKEv2 access: `hostname` as the identity of the router, `clientID` in the form of an email address, `clientPool` as `first-last`, the reachable `networks` and the `psk` reference with 20 to 64 letters, digits, `-` or `_`. One device uses an access at a time. |
-| `hosts.<name>.oci` | Only for an agent at Oracle, instead of `network`. The `privateAddress` of the network card, `sshPort`, and, once the machine exists, its `publicAddress` and `sshHostKey`. SSH uses the public address. `hosts.<name>.address` is then the one in the tunnel. |
+| `hosts.<name>.oci` | Only for an agent at Oracle, instead of `network`. The `privateAddress` of the network card, `sshPort`, and, once the machine exists, its `publicAddress` and `sshHostKey`. `hosts.<name>.address` is then the one in the tunnel, and [SSH uses it through a server](platformctl.md#hosts). The public address is where the servers open their tunnels. |
 | `hosts.<name>.wireguard` | One end of the static tunnels to Oracle: `publicKey`, the `privateKey` reference and, at home, the `address` in the tunnel. [Managed files](homelab-nodes.md#managed-files) of every host can name `wireguard.<name>.address`, `.nodeAddress`, `.publicKey` and `.publicAddress`, and their own `host.wireguardPrivateKey`. |
 | `hosts.<name>.network` | Required at home. MAC, prefix, gateway and DNS. Match a single physical adapter and a usable address and gateway on the same subnet. |
 

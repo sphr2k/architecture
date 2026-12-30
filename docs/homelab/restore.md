@@ -65,4 +65,3 @@ kubectl --context "homelab-k3s-$SERVER" get nodes
 
 - **The bucket of T4 is no backup against mistakes.** It follows every change, so a deleted object is gone there as well. Manifests come back from Git, secrets from Doppler, everything else from a [backup](#return-to-a-backup).
 - **Nobody has tried the way back from a minor upgrade of k3s.** It is the same as returning to a backup.
-- `mise run restore-check` in the Homelab repository only reads archives of the old SQLite database.

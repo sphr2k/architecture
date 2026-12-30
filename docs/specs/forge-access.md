@@ -40,7 +40,14 @@ stacks:
         write: [DNS Write]
   vm-host:
     oracle: true
+  vm-worker:
+    repositoryId: "789"
+    repository: example/hosts
+    dopplerProject: hosts
+    oracle: true
 ```
+
+A stack can replace any value of `stackDefaults` and inherits the others. A stack of another repository names both `repository` and `repositoryId`, and `ownerId` if the owner differs. Forge rejects a policy with only half of this identity.
 
 Forge expands each entry into ordinary principals and grants and validates them like handwritten ones.
 
@@ -49,7 +56,7 @@ Forge expands each entry into ordinary principals and grants and validates them 
 | `<stack>-plan` | Pull request into `main` | Read the state in `<stack>/`, the Doppler config and the `read` permissions |
 | `<stack>-apply` | Push to `main` | Also write the state, the `write` permissions, and add copies in `_backup/<stack>/` that it cannot read |
 
-All stacks share the caller workflow from `stackDefaults`. A job names its stack in the header `Forge-Stack` when it lists and exchanges grants. Forge accepts that only from the shared deploy workflow, but [cannot verify the name itself](delivery-pattern.md#stack-identity). The Doppler config is `prd_<stack>` with underscores in the project from `stackDefaults`, unless the stack sets `doppler: {project, config}`. `r2: {buckets, prefix, actions}` lets an apply use one more R2 directory. `applyLeases` in `stack.json` asks for it, plans do not get it. `oracle: true` only allows the exchange. IAM policies in Oracle decide the rights there.
+The stacks of a repository share one caller workflow. A job names its stack in the header `Forge-Stack` when it lists and exchanges grants. Forge accepts that only from the caller and the deploy workflow in the policy of this stack, so a job never gets a stack of another repository. Within a repository, Forge [cannot verify the name itself](delivery-pattern.md#stack-identity). The Doppler config is `prd_<stack>` with underscores in the project `dopplerProject`, unless the stack sets `doppler: {project, config}`. `r2: {buckets, prefix, actions}` lets an apply use one more R2 directory. `applyLeases` in `stack.json` asks for it, plans do not get it. `oracle: true` only allows the exchange. IAM policies in Oracle decide the rights there. They see the repository, the workflow and the event of the job, but not the stack. Stacks of different repositories can therefore have separate compartments. Oracle stacks of one repository share their rights.
 
 The policy names the deploy workflow once, at `refs/heads/main` of `sphr2k/ci`. A change to the workflow needs no change here.
 
@@ -103,10 +110,11 @@ All values are masked. A failed lease stops the job and shows Forge's reason cod
 | `platform` | Forge, the policy schema and the stack expansion |
 | `ci` | The client, the deploy workflow, the update run, the verification of releases and other shared workflows |
 | Private Forge deployment | The policy, so who may do what, and the rights in Oracle |
-| `cloud` | Stacks and the Gateway's selection of secrets |
+| `cloud` | Its stacks and the Gateway's selection of secrets |
+| `homelab` | The stack of its worker at Oracle |
 
 ## Adding a stack
 
-1. Add the stack to the policy.
+1. Add the stack to the policy. For a repository other than the one in `stackDefaults`, add its identity.
 2. Create the Doppler config with `TOFU_PLAN_PASSPHRASE`.
-3. Add `stacks/<stack>/tofu` in `cloud`.
+3. Add `stacks/<stack>/tofu` in the repository of the stack.

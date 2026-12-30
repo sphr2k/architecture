@@ -26,7 +26,6 @@ A stack is a directory `stacks/<name>`. Everything else follows from the name:
 | Key | Meaning |
 | --- | --- |
 | `components` | Components of the release that the stack rolls out. Default is the one with the stack's name. |
-| `portalConfig` | The `portal.yaml` of the stack `lifehub`, which lists the components instead. |
 | `cliConfig` | OpenTofu CLI configuration, such as a provider mirror. |
 | `setup` | What only this stack needs, see [Credentials and preparation](#credentials-and-preparation). |
 
@@ -42,6 +41,8 @@ A stack is a directory `stacks/<name>`. Everything else follows from the name:
 ## Credentials and preparation
 
 The workflow leases what the [Forge policy](../specs/forge-access.md#policy-for-stacks) grants the stack for the event. The caller lists no rights. After an apply it swaps the state credentials for ones that only add backup copies.
+
+The plan of a stack at Oracle needs read access to every resource type in it. Some data sources and resources return an empty result instead of an error when access is missing, so the plan creates them again. Listing the rules of a network security group, for example, belongs to the verb `use`, not `read`.
 
 `setup` in `stack.json` declares what only this stack needs. A stack has no scripts for it: `cictl` leases, masks and exports the values.
 
@@ -60,7 +61,7 @@ The workflow leases what the [Forge policy](../specs/forge-access.md#policy-for-
 {"artifact": "ghcr.io/example/app-release:main@sha256:…"}
 ```
 
-The [update run](architecture.md#updates) reads the newest digest of the channel and opens a pull request for every stack that pins an older one. If the components of the release differ from `portalConfig`, the plan fails and names them. Add the missing entries to that pull request. Several stacks may pin the same release.
+The [update run](architecture.md#updates) reads the newest digest of the channel and opens a pull request for every stack that pins an older one. If the release and the `components` of the stacks that pin it differ, the plan fails and names them. Add the missing entries to that pull request. Several stacks may pin the same release.
 
 ### Which releases are accepted
 
