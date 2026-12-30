@@ -14,6 +14,14 @@ M1 target for [platformctl](platformctl.md) under [ADR-010](../adr/010-host-boot
 
 The programs come from images, checked against the ImageGuard policy. The inventory pins k3s and T4, the cluster manifests pin `platform-agent`. The system-upgrade-controller replaces k3s and T4 later. The agent [updates itself](platform-operator.md#agent-updates), and `apply host` renews the fallback on the host.
 
+## Pi storage and memory
+
+The Pi boots from USB SSD. The root filesystem, T4 and k3s data share the same Btrfs partition. This keeps datastore writes and page reads off the SD card.
+
+The Pi uses 1 GiB of zram at priority 100 before spilling to a 4 GiB swap file at priority 10. When k3s starts, it pulls in `ssd-swap.service` and waits for it to finish. The service creates `/var/swapfile` if absent and activates it only when the configured SSD partition backs `/var`. A boot from the SD card skips this step. If the SSD is replaced, update the device ID in the Pi host files. k3s can start without SSD swap.
+
+The k3s service sets `GOMEMLIMIT=2560MiB` as a soft Go runtime target and `MemoryMax=2900M` as the cgroup memory limit. A separate `MemorySwapMax=3G` lets the kernel move cold pages out of RAM during bursts. T4 sets `MemorySwapMax=0` to avoid swap-in delays when acknowledging replicated writes.
+
 ## Reconciliation
 
 1. Write the image from `export media` to the medium. It contains no secret. Verify the machine and its SSH fingerprint at the device.
