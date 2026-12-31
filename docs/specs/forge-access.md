@@ -75,7 +75,7 @@ The policy names the deploy workflow once, at `refs/heads/main` of `sphr2k/ci`. 
 ]}
 ```
 
-`type` is the audience without `forge-`. `request` is a complete body for [that exchange](../platform/forge/config/forge/README.md#github-actions). All Cloudflare API grants of a job arrive as one request. An Oracle request needs the job's own key, so it has no body here. Registry access is not an exchange and is not listed. A job without any principal gets `403`.
+`type` is the audience without `forge-`. `request` is a complete body for [that exchange](../platform/forge/config/forge/README.md#github-actions). All Cloudflare API grants of a job arrive as one request. An Oracle request needs the job's own key, so it has no body here. A GitHub grant is listed with its exact repository names, because a request cannot contain name patterns. A grant with patterns only is not listed. Registry access is not an exchange and is not listed. A job without any principal gets `403`.
 
 ## Client
 
