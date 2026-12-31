@@ -26,7 +26,7 @@ Changing Forge and using Forge are separate. No login accepted by Forge can chan
 | Purpose | Who | Login |
 | --- | --- | --- |
 | Change Forge policy or release | Person | GitLab account and merge request. Forge has no issuer for this. |
-| Personal grants for R2, GitHub and the registry | Person | Cloudflare Access with Google |
+| Personal grants for R2 | Person | Cloudflare Access with Google |
 | Grants for CI and CD | Workflow | GitHub Actions OIDC |
 | Open applications | Person | Cloudflare Access with Google, unrelated to Forge |
 
