@@ -63,11 +63,10 @@ Run the offline test with a clean shell and no user plugins. Check startup, idle
 
 [Distribute Hyper through a Homebrew cask](https://github.com/sphr2k/hyper/issues/7)
 
-- Use a distinct cask token, arm64 restriction, exact release URL and verified SHA-256. Document the tap location and any Hyper.app or hyper CLI conflict.
-- Install on a clean Mac, launch, upgrade between two releases and uninstall without deleting user configuration.
-- Document rollback to a previous checksum-pinned version.
-
-Exercise brew install, upgrade and uninstall against the published bytes. Reject a checksum mismatch. Keep the previous cask revision available for rollback.
+- The cask is `sphr2k-hyper` in [`sphr2k/homebrew-tap`](https://github.com/sphr2k/homebrew-tap), with the exact release URL and SHA-256. It needs Apple Silicon and conflicts with the casks `hyper` and `quine-hyper`, which install the same app and command.
+- The app is only signed ad hoc, so the cask removes the quarantine attribute after the installation.
+- Renovate enters each release with its checksum. The check of the tap downloads the ZIP and fails if the checksum differs. The update then merges on its own.
+- Uninstalling keeps the user configuration, also with `--zap`. The README of the tap describes how to go back to an earlier version.
 
 ## R8
 

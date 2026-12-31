@@ -135,7 +135,7 @@ A release builds the images once and stores them without a tag. The task `test:i
 
 A release publishes that ZIP and its SHA-256 as an immutable GitHub release. Unlike the other products it has no package in GHCR and no signed release record. The files go into a draft first. An interrupted release leaves only that draft, without a Git tag, and the next release of the version replaces it.
 
-CI does not start the app. The repository tests that on a local Mac. No deployment waits for an app, so its runs on `main` do not start the update run. The repository needs no principal for `announce.yml` and no `FORGE_ORIGIN`.
+CI does not start the app. The repository tests that on a local Mac. No deployment waits for an app, so its runs on `main` do not start the update run. The repository needs no principal for `announce.yml` and no `FORGE_ORIGIN`. The same holds for a repository without a product.
 
 ## Data
 
