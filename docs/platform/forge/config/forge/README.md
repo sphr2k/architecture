@@ -63,6 +63,13 @@ parameter, and also `DELETE`. Each operation writes the audit event
 `forge.registry.operation` with the same fields as an exchange. `authorized`
 holds the repository, the action and the source of a mount.
 
+Forge writes each audit event to stdout. With `AUDIT_LOKI_URL`, `AUDIT_LOKI_USER`
+and `AUDIT_LOKI_TOKEN` it also sends the same line to Grafana Loki, where it stays
+after a restart: `{service_name="forge"} | json`. The token needs `logs:write`
+only. If Loki does not answer, Forge still issues credentials, repeats the push
+and reports `audit delivery failed` on stdout. It keeps up to 1000 waiting events
+in memory. A crash or a longer outage can lose them in Loki.
+
 Use job-level `id-token: write` only in approved jobs. Request a fresh
 GitHub OIDC token for the exact audience just before use. Send it as a
 Bearer credential to STS with application/json. Keep secrets in process
