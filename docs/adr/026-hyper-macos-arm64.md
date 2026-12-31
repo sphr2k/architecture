@@ -8,9 +8,9 @@ The goal is a small, familiar terminal with tabs, split panes and configurable k
 
 ## Decision
 
-Maintain an independent macOS arm64 line in `sphr2k/hyper`. Keep the React interface, xterm.js, node-pty, Hyper JSON and the migration of the legacy configuration. Upgrade Electron to a supported major.
+Maintain an independent macOS arm64 line in `sphr2k/hyper`. Keep the React interface, xterm.js, node-pty and Hyper JSON. Use a supported major of Electron.
 
-Use the shared [CI](../ci/architecture.md#products) at `main`, SemVer from pull request titles starting at `v0.1.0`, GitHub Releases, Homebrew for upgrades and the shared Renovate run. Remove the app updater and automatic plugin downloads. Local plugins remain an explicit choice of the user.
+Use the shared [CI](../ci/architecture.md#products) at `main`, SemVer from pull request titles starting at `v0.1.0`, GitHub Releases, Homebrew for upgrades and the shared Renovate run. Remove plugins, the app updater, the import of `.hyper.js` and the code for Windows and Linux. Build in what the owner used a plugin for: Shift+Enter inserts a line break.
 
 Build and sign on Linux. node-pty ships a prebuilt arm64 binary. clang and lld compile the two other native modules against a macOS SDK. The build downloads the SDK from [joseluisq/macosx-sdks](https://github.com/joseluisq/macosx-sdks) and checks its SHA-256. `rcodesign` signs the app ad hoc.
 
@@ -24,7 +24,7 @@ Build and sign on Linux. node-pty ships a prebuilt arm64 binary. clang and lld c
 
 ## Consequences
 
-The fork owns runtime support, native modules, signing and delivery. Intel, Linux and Windows get no releases. Shared code for them stays where removing it would complicate upstream merges.
+The fork owns runtime support, native modules, signing and delivery. Intel, Linux and Windows get no releases. Changes from upstream can no longer be merged as they are, only ported by hand.
 
 CI on Linux checks the architecture of the binaries but cannot start the app. The owner starts it on a Mac. The app has no V8 startup snapshot, because Electron offers no `mksnapshot` that targets macOS from Linux. The SDK mirror is unofficial. If it disappears, the modules need another source for the SDK.
 

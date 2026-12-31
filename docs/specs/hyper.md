@@ -35,23 +35,21 @@ Use a sample profile with CaskaydiaCove Nerd Font Mono at 18 px. Verify the conf
 
 ## R4
 
-[Preserve configuration and stop automatic plugin installation](https://github.com/sphr2k/hyper/issues/4)
+[Keep the configuration, drop plugins and `.hyper.js`](https://github.com/sphr2k/hyper/issues/4)
 
-- Preserve existing JSON and XDG paths. Import legacy settings once, including when .hyper_plugins/local is missing. Keep originals intact.
-- Test font settings, keymaps, CSS, invalid input and a second launch. Document the legacy macOS Application Support location.
-- Disable automatic install and update even for inherited configs. Preserve explicit local plugin loading. Test a missing remote plugin offline.
-
-Default to ~/.config/Hyper/hyper.json or $XDG_CONFIG_HOME/Hyper/hyper.json. Existing JSON wins. Test ~/.hyper.js with no XDG override. Document how to copy a trusted legacy file from ~/Library/Application Support/Hyper/.hyper.js before first launch. Report migration failures and preserve recoverable input.
+- The configuration is `~/.config/Hyper/hyper.json`, or `$XDG_CONFIG_HOME/Hyper/hyper.json`. An existing file is never rewritten. Without one, the default is written.
+- Keys of removed features, such as `plugins`, `localPlugins` and `updateChannel`, are ignored.
+- `.hyper.js` is not imported.
 
 ## R5
 
 [Remove Sparkle and upstream update services](https://github.com/sphr2k/hyper/issues/5)
 
-- Sparkle, its appcasts and the menu item are gone with R1. Remove what remains of the update services of upstream.
+- Sparkle, the update checks and the news feed of upstream are gone.
 - Assign a fork-specific bundle ID and document app and CLI conflicts. Keep configuration paths compatible.
 - Verify clean launch and relaunch offline. Inspect packaged metadata and confirm no requests to upstream update servers.
 
-Run the offline test with a clean shell and no user plugins. Check startup, idle and shutdown. Ignore legacy updateChannel values without rewriting the profile.
+Run the offline test with a clean shell and no user plugins. Check startup, idle and shutdown.
 
 ## R6
 
