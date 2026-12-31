@@ -52,15 +52,15 @@ Jobs use the [shared client](../../../../specs/forge-access.md#client). OpenTofu
 Forge handles every exchange in the same order: identity, body, grant, capacity,
 issue, audit. It reads a body only after it has verified the identity, takes at
 most 64 KiB and 20 seconds, and issues nothing once the identity has expired.
-Each audit event has the same fields. `authorized` holds the granted request,
-`outcome` is `allowed` or the error code of the answer. A 429 always carries
+Each audit event has the same fields. `requested` holds what a valid request
+asks for, also if it is denied. `outcome` is `allowed` or the error code of the answer. A 429 always carries
 Retry-After. A GitHub request may name only repositories within the grants, even
 if it asks for organization permissions alone.
 
 The registry proxy forwards only what it has parsed completely: tags, manifests,
 referrers, blobs, uploads and mounts. It refuses every other path, method or
 parameter, and also `DELETE`. Each operation writes the audit event
-`forge.registry.operation` with the same fields as an exchange. `authorized`
+`forge.registry.operation` with the same fields as an exchange. `requested`
 holds the repository, the action and the source of a mount.
 
 Forge writes each audit event to stdout. With `AUDIT_LOKI_URL`, `AUDIT_LOKI_USER`
@@ -157,8 +157,8 @@ and reconcile outstanding tokens before initializing a replacement.
 Set `tokenBudget` (1–49) below the [workplace limit](https://docs.doppler.com/docs/platform-limits)
 after allowing for other clients and operational headroom. A full budget,
 quota rejection or upstream throttle returns 429. Respect Retry-After.
-Do not retry ambiguous issuance automatically. Audit outcomes identify
-the authorized scope without logging denied input, upstream bodies or tokens.
+Do not retry ambiguous issuance automatically. Audit events name the requested
+scope, also of a denied request, but no invalid input, upstream bodies or tokens.
 
 To rotate, suspend issuance, replace the issuer through the independent
 secret authority, preserve the ledger and revoke the old issuer. Remove
