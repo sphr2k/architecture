@@ -10,7 +10,7 @@ R1 comes first. R2 to R5 and R8 follow independently, then R6. R7 uses the artif
 
 - `mise run check` runs lint, type checks, tests and packaging on pull requests and `main`, through [`product.yml`](../ci/architecture.md#products). Tools are pinned in `mise.lock`, both manifests install from frozen lockfiles.
 - The build runs on Linux and on macOS with the same task. It fails unless the app, node-pty with its helper and the two compiled modules are arm64, and signs the app ad hoc.
-- On a Mac, `mise run check` also starts the packaged app without a window and tests the shell, Shift+Enter, resizing, tabs and splits. CI skips this, because a hosted Mac runner can take minutes to become free. Updates of Electron need this local run before their merge.
+- `mise run smoke` starts the packaged app on a Mac without a window and tests the shell, Shift+Enter, resizing, tabs and splits. It runs only by hand, not in `mise run check` or CI, because a hosted Mac runner can take minutes to become free. Updates of Electron or node-pty need it before their merge.
 - Forgejo and the release jobs for other systems are gone. License notices of upstream stay.
 
 ## R2
@@ -74,4 +74,4 @@ Exercise brew install, upgrade and uninstall against the published bytes. Reject
 [Configure Renovate for the fork](https://github.com/sphr2k/hyper/issues/8)
 
 - The shared [update run](../ci/architecture.md#updates) covers the repository after its entry in the Forge policy.
-- `renovate.json` groups the xterm.js packages and otherwise relies on the shared rules.
+- `renovate.json` groups the xterm.js packages, and Electron with node-pty. It turns automerge off, because every package, also a build tool, can end up in the released app. Otherwise the shared rules apply.
