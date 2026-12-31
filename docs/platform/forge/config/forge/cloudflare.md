@@ -69,7 +69,11 @@ grants:
 
 ## REST permission matrix
 
-POST `/v1/sts/cloudflare/token` requires the `forge-cloudflare-api` audience and the configured account. Each `api` entry contains native `permissions` and, for a zone resource, an exact `zone` ID. Forge resolves the exact native name and scope to the ID returned by Cloudflare's account permission-group API. A group must be selectable and unambiguous. Forge compares the issued token's policies and expiry against the request before returning it. Missing groups and unsupported scopes fail closed. [Cloudflare account permission groups](https://developers.cloudflare.com/api/accounts/tokens/permission-groups/methods/list/)
+POST `/v1/sts/cloudflare/token` requires the `forge-cloudflare-api` audience and the configured account. Each `api` entry contains native `permissions` and, for a zone resource, an exact `zone` ID. Forge resolves the exact native name and scope to the ID returned by Cloudflare's account permission-group API. A group must be selectable and unambiguous. Forge compares the issued token's policies and expiry against the request before returning it. Missing groups and unsupported scopes fail closed. A policy with a permission for API tokens in `apiBoundary` does not load. [Cloudflare account permission groups](https://developers.cloudflare.com/api/accounts/tokens/permission-groups/methods/list/)
+
+DELETE `/v1/sts/cloudflare/token` with the issued token as bearer revokes it and returns `204`. Holding the token is the proof, no identity token is needed. Forge remembers a hash of each token it issued and answers any other value with `404 unknown_token`. After a restart it no longer knows older tokens, and they last until they expire. R2 sessions cannot be revoked one by one.
+
+The audit events `forge.cloudflare.exchange` and `forge.cloudflare.revoke` contain the `token_id`, which Cloudflare's audit log also shows.
 
 | Operations | Resource | Read-only plan | Writes | Effective reach |
 | --- | --- | --- | --- | --- |
