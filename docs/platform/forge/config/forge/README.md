@@ -49,6 +49,14 @@ under independent review. Enable only the audiences the workflow needs.
 
 Jobs use the [shared client](../../../../specs/forge-access.md#client). OpenTofu stacks are described under [`stacks`](../../../../specs/forge-access.md#policy-for-stacks), see the [example policy](https://github.com/sphr2k/platform/blob/main/projects/forge/config/forge/stacks.example.yaml).
 
+Forge handles every exchange in the same order: identity, body, grant, capacity,
+issue, audit. It reads a body only after it has verified the identity, takes at
+most 64 KiB and 20 seconds, and issues nothing once the identity has expired.
+Each audit event has the same fields. `authorized` holds the granted request,
+`outcome` is `allowed` or the error code of the answer. A 429 always carries
+Retry-After. A GitHub request may name only repositories within the grants, even
+if it asks for organization permissions alone.
+
 Use job-level `id-token: write` only in approved jobs. Request a fresh
 GitHub OIDC token for the exact audience just before use. Send it as a
 Bearer credential to STS with application/json. Keep secrets in process
