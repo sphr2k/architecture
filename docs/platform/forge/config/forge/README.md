@@ -157,8 +157,8 @@ and reconcile outstanding tokens before initializing a replacement.
 Set `tokenBudget` (1–49) below the [workplace limit](https://docs.doppler.com/docs/platform-limits)
 after allowing for other clients and operational headroom. A full budget,
 quota rejection or upstream throttle returns 429. Respect Retry-After.
-Do not retry ambiguous issuance automatically. Audit outcomes identify
-the authorized scope without logging denied input, upstream bodies or tokens.
+Do not retry ambiguous issuance automatically. Audit events name the requested
+scope, also of a denied request, but no invalid input, upstream bodies or tokens.
 
 To rotate, suspend issuance, replace the issuer through the independent
 secret authority, preserve the ledger and revoke the old issuer. Remove
