@@ -90,8 +90,8 @@ steps:
     run: cictl forge
 ```
 
-- With `FORGE_RUN`, only that command gets the credentials. It is a program and its arguments, separated by spaces. No shell reads it. Afterwards the GitHub token is revoked. The other types expire on their own.
-- Without it, later steps of the job get them. Use this only if another action needs them.
+- With `FORGE_RUN`, only that command gets the credentials. It is a program and its arguments, separated by spaces. No shell reads it. Afterwards the GitHub token and the Cloudflare API token are revoked. The other types expire on their own.
+- Without it, later steps of the job get them. Use this only if another action needs them. End the job with `cictl forge revoke` and `if: always()`, which revokes the Cloudflare API token.
 - `FORGE_STACK` names the OpenTofu stack the job runs for. Only the deploy workflow sets it.
 - `FORGE_TYPES` and `FORGE_R2_PREFIX` select one grant if the job holds several of a type. Two grants of one type are an error, because they would overwrite each other's variables.
 - `FORGE_SECRETS` names the values to read from the granted Doppler config. The Doppler token itself is not passed on.
