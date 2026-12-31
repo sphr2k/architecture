@@ -15,7 +15,8 @@ requires `GHCR_PAT`, and `GHCR_USERNAME` defaults to oauth2. Without such a gran
 GitHub STS requires `GITHUB_APP_ID`
 and a private key in `GITHUB_APP_PRIVATE_KEY_B64` or `GITHUB_APP_PRIVATE_KEY`.
 Existing [OCI and STS policies](https://github.com/sphr2k/platform/blob/main/projects/forge/config/forge/policy.example.yaml) require no Cloudflare
-credentials. An identity issuer for people declares `usages` as a list, for
+credentials. An issuer whose identities are people declares `people: true`. Without
+it, they count as workloads. Such an issuer lists its `usages`, for
 example `[sts, cloudflare-r2, cloudflare-api, doppler]`, and may hold grants of
 those types. `oci` and `github-actions` stand alone in their own issuer. See
 [Cloudflare grants](cloudflare.md).
@@ -26,7 +27,8 @@ then accepts the ID token past its expiry if both come from the same issuer and
 subject, the access token's `client_id` is the ID token's audience, and both were
 issued within one minute. Claims come from the ID token; the identity expires
 with the access token. Group changes therefore take effect at the next login.
-GitHub Actions and static `jwksUri` issuers do not accept pairs.
+Only issuers with `people: true` accept pairs. GitHub Actions and static `jwksUri`
+issuers cannot set it.
 [`mise run forge-grant`](../../../../cloud/README.md#local-commands) is the client for people. It requests R2 sessions.
 
 ## GitHub Actions
@@ -202,11 +204,9 @@ Oracle's status and error code.
 A single account is configured. Each request must name it. Optional
 `ttl_seconds` is a positive integer. Policy durations use Go syntax.
 REST defaults to 15 minutes with a one-hour maximum and a 24-hour
-configuration ceiling. Ordinary R2 sessions default to five minutes and may be requested
+configuration ceiling. R2 sessions default to five minutes and may be requested
 for up to 24 hours; `cloudflare.r2DefaultTTL` and `cloudflare.r2MaxTTL` change that, up to
-seven days (see [Cloudflare grants](cloudflare.md)).
-See [Cloudflare scope and state grants](cloudflare.md) for the opt-in
-state exception. Times in responses are UTC RFC3339.
+seven days. A grant can set a shorter limit (see [Cloudflare grants](cloudflare.md)). Times in responses are UTC RFC3339.
 
 REST example for the fixture:
 
