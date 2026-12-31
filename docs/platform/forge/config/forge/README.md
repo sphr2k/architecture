@@ -57,6 +57,12 @@ Each audit event has the same fields. `authorized` holds the granted request,
 Retry-After. A GitHub request may name only repositories within the grants, even
 if it asks for organization permissions alone.
 
+The registry proxy forwards only what it has parsed completely: tags, manifests,
+referrers, blobs, uploads and mounts. It refuses every other path, method or
+parameter, and also `DELETE`. Each operation writes the audit event
+`forge.registry.operation` with the same fields as an exchange. `authorized`
+holds the repository, the action and the source of a mount.
+
 Use job-level `id-token: write` only in approved jobs. Request a fresh
 GitHub OIDC token for the exact audience just before use. Send it as a
 Bearer credential to STS with application/json. Keep secrets in process
