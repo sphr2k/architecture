@@ -6,8 +6,13 @@ HTTP listener. Release policies and broker credentials belong outside the source
 Set `POLICY_FILE` to an immutable forge/v1 document. Run
 `forge validate <policy-file>` for offline schema, reference, binding,
 permission and CEL checks. Runtime startup also performs OIDC discovery,
-initializes configured issuers and requires `PUBLIC_URL` and `GHCR_PAT`.
-`GHCR_USERNAME` defaults to oauth2. GitHub STS requires `GITHUB_APP_ID`
+initializes configured issuers and requires `PUBLIC_URL`.
+
+The registry proxy runs only if the policy contains an `oci` grant. It then
+requires `GHCR_PAT`, and `GHCR_USERNAME` defaults to oauth2. Without such a grant
+`/v2/` answers 404 and Forge needs no registry credentials.
+
+GitHub STS requires `GITHUB_APP_ID`
 and a private key in `GITHUB_APP_PRIVATE_KEY_B64` or `GITHUB_APP_PRIVATE_KEY`.
 Existing [OCI and STS policies](https://github.com/sphr2k/platform/blob/main/projects/forge/config/forge/policy.example.yaml) require no Cloudflare
 credentials. An identity issuer for people declares `usages` as a list, for
@@ -36,7 +41,7 @@ under independent review. Enable only the audiences the workflow needs.
 | forge-github | POST /v1/sts/github/token | GitHub installation token |
 | forge-doppler | POST /v1/sts/doppler/token | token, expires_at |
 | forge-oracle | POST /v1/sts/oracle/token | token, expires_at |
-| forge-oci | Registry operations under /v2/ | Authorized GHCR proxy |
+| forge-oci | Registry operations under /v2/ | Authorized GHCR proxy, if the policy has an `oci` grant |
 | forge-cloudflare-api | POST /v1/sts/cloudflare/token | token, expires_at |
 | forge-cloudflare-r2 | POST /v1/sts/cloudflare/r2 | access_key_id, secret_access_key, session_token, expires_at |
 
