@@ -10,7 +10,7 @@ R1 comes first. R2 to R5 and R8 follow independently, then R6. R7 uses the artif
 
 - `mise run check` runs lint, type checks, tests and packaging on pull requests and `main`, through [`product.yml`](../ci/architecture.md#products). Tools are pinned in `mise.lock`, both manifests install from frozen lockfiles.
 - The build runs on Linux and on macOS with the same task. It fails unless the app, node-pty with its helper and the two compiled modules are arm64, and signs the app ad hoc.
-- The owner starts the packaged app on a Mac, uses a shell, resizes the window and exits.
+- On a Mac, `mise run check` also starts the packaged app without a window and tests the shell, Shift+Enter, resizing, tabs and splits. CI skips this, because a hosted Mac runner can take minutes to become free. Updates of Electron need this local run before their merge.
 - Forgejo and the release jobs for other systems are gone. License notices of upstream stay.
 
 ## R2
@@ -55,7 +55,7 @@ Run the offline test with a clean shell and no user plugins. Check startup, idle
 
 [Publish versioned arm64 artifacts on GitHub Releases](https://github.com/sphr2k/hyper/issues/6)
 
-- `sphr2k/ci` gets a product type for macOS apps. A merge that changes the product releases a SemVer version, starting with `v0.1.0`. The release sets the version in the app. No version is written in the source.
+- `sphr2k/ci` has a [product type for macOS apps](../ci/architecture.md#macos-apps). A merge that changes the product releases a SemVer version, starting with `v0.1.0`. The release sets the version in the app. No version is written in the source.
 - Each release has one ZIP for arm64, signed ad hoc, and its SHA-256.
 - Developer ID signing and notarization can follow when credentials exist. `rcodesign` supports both on Linux.
 
