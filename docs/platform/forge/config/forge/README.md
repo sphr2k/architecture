@@ -63,12 +63,14 @@ parameter, and also `DELETE`. Each operation writes the audit event
 `forge.registry.operation` with the same fields as an exchange. `requested`
 holds the repository, the action and the source of a mount.
 
-Forge writes each audit event to stdout. With `AUDIT_LOKI_URL`, `AUDIT_LOKI_USER`
-and `AUDIT_LOKI_TOKEN` it also sends the same line to Grafana Loki, where it stays
-after a restart: `{service_name="forge"} | json`. The token needs `logs:write`
-only. If Loki does not answer, Forge still issues credentials, repeats the push
-and reports `audit delivery failed` on stdout. It keeps up to 1000 waiting events
-in memory. A crash or a longer outage can lose them in Loki.
+Forge writes its logs to stdout. With `OTEL_EXPORTER_OTLP_ENDPOINT` it also sends
+them over OTLP, together with metrics. `OTEL_EXPORTER_OTLP_HEADERS` holds the
+credential and `OTEL_SERVICE_NAME` the name. The metrics are
+`forge.operation.duration` by event and outcome and those of the Go runtime. If
+the endpoint does not answer, Forge still issues credentials and reports
+`telemetry delivery failed` on stdout. It repeats a batch that the endpoint
+refused for the moment for up to 15 minutes. A crash or a longer outage loses
+events there, but not on stdout.
 
 Use job-level `id-token: write` only in approved jobs. Request a fresh
 GitHub OIDC token for the exact audience just before use. Send it as a
