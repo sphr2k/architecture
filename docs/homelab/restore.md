@@ -2,7 +2,7 @@
 
 Both k3s servers run [T4](../adr/021-t4-datastore.md). The state of the cluster is on both disks and in an R2 bucket. A second bucket has a copy of every night. Volumes of applications are not part of either and need their own backup.
 
-Run `systemctl status t4 k3s` on a server first. `curl -s http://127.0.0.1:3381/readyz` answers when T4 is ready, and `curl -s http://127.0.0.1:3381/metrics | grep ^t4_role` shows which server leads.
+Run `systemctl status t4 k3s` on a server first. With the address of a server, `curl -s "http://$ADDRESS:3381/readyz"` answers when T4 is ready, and `curl -s "http://$ADDRESS:3381/metrics" | grep ^t4_role` shows which server leads. Grafana shows the same on the dashboard T4.
 
 ## What needs someone
 
