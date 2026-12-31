@@ -30,6 +30,7 @@ stackDefaults:
   reusable: example/ci/.github/workflows/deploy.yml@refs/heads/main
   stateBucket: example-state
   dopplerProject: infra
+  stateMaxTTL: 2h
 stacks:
   web-app:
     cloudflare:
@@ -49,6 +50,8 @@ stacks:
 
 A stack can replace any value of `stackDefaults` and inherits the others. A stack of another repository names both `repository` and `repositoryId`, and `ownerId` if the owner differs. Forge rejects a policy with only half of this identity.
 
+`stateMaxTTL` is how long a job may use the state. Set it above the longest OpenTofu run and at most to `cloudflare.r2MaxTTL`. Without it, a job gets the default of five minutes.
+
 Forge expands each entry into ordinary principals and grants and validates them like handwritten ones.
 
 | Principal | Event | Rights |
@@ -66,7 +69,7 @@ The policy names the deploy workflow once, at `refs/heads/main` of `sphr2k/ci`. 
 
 ```json
 {"grants":[
-  {"type":"cloudflare-r2","request":{"account":"…","ttl_seconds":1800,"r2":{"bucket":"example-state","prefix":"web-app/","actions":["HeadObject","GetObject"]}}},
+  {"type":"cloudflare-r2","request":{"account":"…","ttl_seconds":7200,"r2":{"bucket":"example-state","prefix":"web-app/","actions":["HeadObject","GetObject"]}}},
   {"type":"doppler","request":{"project":"infra","config":"prd_web_app"}},
   {"type":"oracle"}
 ]}
