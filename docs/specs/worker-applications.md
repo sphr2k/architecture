@@ -28,6 +28,8 @@ The contract is the fixed core: oRPC procedures with Zod schemas, defined errors
 | Browser | React with TanStack Query, or TypeScript without a framework. None, without a user interface. | How much state the interface has |
 | Sign-in | Cloudflare Access, sessions or tokens | The callers that already exist |
 
+No UI toolkit is prescribed. Each product chooses its own.
+
 Install only the packages of the chosen blocks. The sections below on REST, MCP and Durable Objects apply to products that use them.
 
 Routes whose format somebody else defines stay outside the contract. Examples are DNS over HTTPS, an Apple configuration profile and image files. They still need their own authentication and tests.
