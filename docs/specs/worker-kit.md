@@ -8,8 +8,8 @@ Agreed target under [ADR-025](../adr/025-worker-applications.md) for backend and
 | --- | --- | --- |
 | `/server` | Sign-in check, oRPC handler with origin check, common errors | ADR-025 |
 | `/contract` | Shared contract parts, such as the error for a missing sign-in and pagination | ADR-025 |
-| `/client` | Typed client, handling of a lost sign-in, defaults for TanStack Query | Both |
-| `/react` | Common Shell | ADR-027 |
+| `/client` | Typed client, error for a lost sign-in | ADR-025 |
+| `/react` | Common Shell, defaults for TanStack Query | ADR-027 |
 | `/vite` | Complete Vite configuration, including the plugin and the special cases that React Spectrum needs | ADR-027 |
 | `/testing` | Valid Access tokens and a started Worker for tests | Both |
 
@@ -37,19 +37,17 @@ A refused request answers in the oRPC error format, with the codes `UNAUTHORIZED
 The configuration is semantic. It names what exists and contains no sizes, colors or positions.
 
 ```tsx
-export const app = defineApp({
+startApp({
   name: "nxdns",
-  icon: Shield,
+  icon: "/icon.svg",
   sections: [
-    { path: "/devices", label: "Devices", icon: Devices, page: DevicesPage },
-    { path: "/logs", label: "Logs", icon: Activity, page: LogsPage },
+    { path: "/devices", label: "Devices", icon: DeviceAll, page: DevicesPage },
+    { path: "/logs", label: "Logs", icon: ListBulleted, page: LogsPage },
   ],
   settings: SettingsPage,
   signIn: access(),
 });
 ```
-
-The example shows the intent. The implementation settles the exact names.
 
 | Configuration | What the shell makes of it |
 | --- | --- |
@@ -60,6 +58,14 @@ The example shows the intent. The implementation settles the exact names.
 | Sign-in | User menu at the top right with the name and the logout, and the message after a lost sign-in |
 
 Without any configuration, the shell provides light and dark mode, the mobile layout, toasts, and the states for loading and errors.
+
+The shell also handles three cases that every application has:
+
+- **Links that leave the application,** such as a download or the logout, go to the browser. React Spectrum would otherwise hand every link to the router.
+- **A lost sign-in** shows a dialog that loads the page again. Cloudflare Access then leads to the login.
+- **Failed calls.** A query that fails shows in its page, with another try. A mutation that fails shows a toast.
+
+The application provides an `index.html`, answers unknown paths with it (`notFoundHandling: "single-page-application"`), and allows `https://use.typekit.net` as a font source, because React Spectrum loads its font from there.
 
 **Slots** take what a configuration cannot express. The first one is the search in the title bar, which Flareding needs. Add a slot when an application needs it, and an option only when two do.
 
