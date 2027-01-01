@@ -10,7 +10,7 @@ The [platform operator](specs/platform-operator.md) reconciles cluster node poli
 
 [`platformctl`](specs/platformctl.md) manages hosts, the cluster and its apps. [`cictl`](adr/019-cictl.md) runs delivery logic locally and in GitHub Actions. Both use the same Go module to verify evidence and apply their own policies. GitHub Actions orchestrates workflow execution.
 
-[Worker applications](specs/worker-applications.md) use contract-first oRPC for server operations or local-first TinyBase for replicated data. Contract-first products choose transport, storage and browser framework as building blocks. nxdns adopts the profile first, with typed RPC and KV. Flareding is the canary for REST and MCP. Moving Boxes RW is the local-first reference. OpenGym remains undecided. Products own their data and behavior. CI owns the scaffold and shared workflows ([ADR-025](adr/025-worker-applications.md)).
+[Worker applications](specs/worker-applications.md) use contract-first oRPC for server operations or local-first TinyBase for replicated data. Contract-first products choose transport and storage as building blocks. All products with a user interface share one frontend stack and the Common Shell ([ADR-027](adr/027-common-shell.md)). Common parts come from the [Worker kit](specs/worker-kit.md). nxdns adopts the profile first, with typed RPC and KV. Flareding is the canary for REST and MCP. Moving Boxes RW is the local-first reference. OpenGym remains undecided. Products own their data and behavior. CI owns the scaffold and shared workflows ([ADR-025](adr/025-worker-applications.md)).
 
 ## Acceptance
 
