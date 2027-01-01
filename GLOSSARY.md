@@ -31,6 +31,11 @@ _Avoid_: global stack
 
 **Deployment repository**: A repository that owns desired state and rolls it out, such as `cloud` and `homelab`. It never builds artifacts.
 
+**Worker kit**: The shared library `worker-kit` for Worker applications, with parts for backend, contract, frontend and tests.
+
+**Common Shell**: The frame that all Worker applications share around their pages, such as title bar, sidebar and user menu. Each application describes itself to it in a semantic configuration.
+_Avoid_: layout, template
+
 **Update run**: The one Renovate run in `ci` that opens pull requests in every repository.
 _Avoid_: autopilot
 

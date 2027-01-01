@@ -25,10 +25,10 @@ The contract is the fixed core: oRPC procedures with Zod schemas, defined errors
 | --- | --- | --- |
 | Transport | Typed RPC, REST with OpenAPI, MCP. Any selection, at least one. | Who calls. A product whose only client is its own dashboard needs typed RPC alone. |
 | Storage | KV, or a SQLite Durable Object with Drizzle. Both, for separate data. None, if nothing is stored. | How writes must behave, see [Persist data](#persist-data) |
-| Browser | React with TanStack Query, or TypeScript without a framework. None, without a user interface. | How much state the interface has |
+| Browser | The [frontend stack](../adr/027-common-shell.md) with the Common Shell. None, without a user interface. | Whether people use it in a browser |
 | Sign-in | Cloudflare Access, sessions or tokens | The callers that already exist |
 
-No UI toolkit is prescribed. Each product chooses its own.
+Parts that several products need in the same form come from the [Worker kit](worker-kit.md).
 
 Install only the packages of the chosen blocks. The sections below on REST, MCP and Durable Objects apply to products that use them.
 
@@ -56,6 +56,7 @@ nxdns has one API client, its dashboard, and stores a few small documents in KV.
 - The DNS endpoint, the Apple profile and the site icons stay ordinary routes.
 - The allowlist and the denylist change through operations on one domain.
 - The tests call the Worker through the same typed client as the dashboard.
+- The [Worker kit](worker-kit.md#order) starts here as a folder. The dashboard moves to the Common Shell after the contract.
 
 REST, MCP and Durable Objects remain for Flareding to validate.
 
@@ -147,7 +148,7 @@ Use narrow Worker commands backed by native Durable Object RPC for operations th
 | --- | --- |
 | Delivery behavior | The existing `product.yml@main` caller uses the central workflow on its next run. |
 | Agent guidance | Resolve the [central guide](../../agents/README.md) once at the start of the next assignment. |
-| Upstream or shared runtime library | Renovate proposes a dependency update. Product checks exercise the resulting build. |
+| Upstream library or the [Worker kit](worker-kit.md) | Renovate proposes a dependency update. Product checks exercise the resulting build. |
 | Managed project file | An opted-in product receives a Copier diff through Renovate after the update path below is proven. |
 | Product code, contracts, migrations or local policy | The product owner changes them in a product PR. A scaffold fix alone cannot patch existing code. |
 
