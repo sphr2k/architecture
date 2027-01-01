@@ -39,7 +39,6 @@ The configuration is semantic. It names what exists and contains no sizes, color
 ```tsx
 startApp({
   name: "nxdns",
-  icon: "/icon.svg",
   sections: [
     { path: "/devices", label: "Devices", icon: DeviceAll, page: DevicesPage },
     { path: "/logs", label: "Logs", icon: ListBulleted, page: LogsPage, isWide: true },
@@ -51,8 +50,8 @@ startApp({
 
 | Configuration | What the shell makes of it |
 | --- | --- |
-| Name and icon | Title bar, browser tab |
-| Sections | Sidebar, routes, links, page title and the active entry. The sidebar can collapse to icons. |
+| Name | Title bar, browser tab |
+| Sections | Sidebar, routes, links, page title and the active entry. The sidebar can collapse to icons. The icon of the active entry stands on a tile, as in Flareding. |
 | `isWide`, optional | More room for a section with tables or charts. Title and content otherwise share one narrow column in the middle. |
 | Primary action, optional | One prominent button, such as adding a bookmark |
 | Settings, optional | Entry in the user menu |
@@ -81,7 +80,7 @@ The kit has the parts that should look the same in every application:
 | `Rows`, `Row` | A list with lines between the entries, without boxes or colored bars |
 | `Bar` | Controls in one line |
 
-A status is always in words. A large message appears only if something is wrong. Adding an entry opens a dialog, unless adding is the main task of the page.
+Type sizes and spacing come from Flareding. A status is always in words. A large message appears only if something is wrong. Adding an entry opens a dialog, unless adding is the main task of the page.
 
 ## Delivery
 
