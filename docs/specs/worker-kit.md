@@ -30,6 +30,8 @@ The Worker asks one question: is this request signed in? It does not need to kno
 
 The second way is needed because Cloudflare [does not pass `ctx.access` to a Worker with static assets](https://developers.cloudflare.com/workers/configuration/cloudflare-access/#ctxaccess-limitations). Applications with their own sessions or tokens supply their own check to the handler.
 
+A refused request answers in the oRPC error format, with the codes `UNAUTHORIZED` for a missing sign-in, `FORBIDDEN` for a foreign origin and `NOT_FOUND` for an unknown operation. The client reads them like any error of a contract. Cloudflare Access can also answer before the Worker does, in a format of its own, so the client recognizes a lost sign-in by the status 401.
+
 ## Common Shell
 
 The configuration is semantic. It names what exists and contains no sizes, colors or positions.

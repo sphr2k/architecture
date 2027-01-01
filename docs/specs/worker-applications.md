@@ -50,13 +50,19 @@ Keep shared types and schemas free of server imports. A client importing a contr
 
 ### nxdns reference
 
-nxdns has one API client, its dashboard, and stores a few small documents in KV. It goes first and validates the smallest kit: contract, typed RPC and KV.
+nxdns has one API client, its dashboard, and stores a few small documents in KV. It is the first product on the smallest kit: contract, typed RPC and KV. Its [contract](https://github.com/sphr2k/nxdns/blob/main/src/contract.ts), [handlers](https://github.com/sphr2k/nxdns/blob/main/src/api.ts) and [client](https://github.com/sphr2k/nxdns/blob/main/src/client.ts) are the files to start from.
 
-- All operations of the dashboard move to the contract in one step. Nobody else calls them, so there is no old wire format to preserve.
+- All operations of the dashboard moved to the contract in one step. Nobody else calls them, so there was no old wire format to preserve.
 - The DNS endpoint, the Apple profile and the site icons stay ordinary routes.
 - The allowlist and the denylist change through operations on one domain.
 - The tests call the Worker through the same typed client as the dashboard.
 - The [Worker kit](worker-kit.md#order) starts here as a folder. The dashboard moves to the Common Shell after the contract.
+
+Practice added these rules:
+
+- **Type checks:** The browser code gets a TypeScript configuration of its own, because the types of browsers and Workers contradict each other. The required check runs both.
+- **Input that a person types:** Accept it as a string and check it in the handler, which throws a defined error such as `INVALID_DOMAIN`. If a schema rejects it, the client learns only that validation failed. Schemas remain right for values that the interface itself builds.
+- **Imports:** The client imports the contract as a type. The server does not import the client, not even for a constant, because the bundle would then contain it.
 
 REST, MCP and Durable Objects remain for Flareding to validate.
 
