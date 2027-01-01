@@ -98,7 +98,7 @@ The filter controls discovery. Each invocation still requires authorization. Set
 | | KV | Durable Object with Drizzle |
 | --- | --- | --- |
 | Fits | Small documents and generated files that are read often and written rarely | Records that are queried, related or changed together |
-| Writes | The last write to a key wins. There are no transactions. | Transactions inside one object |
+| Writes | The last write to a key wins, at most one write per second and key. There are no transactions. | Transactions inside one object |
 | Reads | Other locations can see the old value for a minute or longer | Always current |
 | Schema change | The code that reads a value accepts what the previous release has written | Migrations |
 

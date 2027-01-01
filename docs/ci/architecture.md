@@ -59,6 +59,7 @@ GitHub merges an update as soon as `ci / result` passes. A repository without th
 | --- | --- |
 | `cloudflare.config.ts` | [Workers](#cloudflare-workers) |
 | `[[go]]` in `product.toml` | [Go products](#go-products), one job each |
+| `[macos-app]` in `product.toml` | [A macOS app](#macos-apps) |
 | `docker-bake.hcl` at the root, without the above | [Images](#images) |
 | `[[data]]` in `product.toml` | [Data](#data), on the caller's schedule or by hand, and with `on-push` after a merge that changes it. A pull request that touches it only checks. |
 | none of these | `mise run check` |
@@ -127,6 +128,14 @@ The [release contract](coordinated-release.md) describes versions, records and r
 `images.yml` checks, builds and releases all images of `docker-bake.hcl` under one version. The Bake file gives every image its platforms and exactly one tag with the variable `VERSION`, which is `dev` on a pull request. Building may run on the repository's own runner and emulates arm64.
 
 A release builds the images once and stores them without a tag. The task `test:images` then tests the pulled images, without a login to the registry. If a test fails, nobody follows what was stored. A separate job on GitHub's runner signs the provenance of every image and a [release record](coordinated-release.md) that names all of them, at `REPO-release:vX.Y.Z`. The version tags and the GitHub release come last.
+
+## macOS apps
+
+`app.yml` checks, builds and releases the app that `[macos-app]` names in `product.toml`. Everything runs on Linux. The task `check` also writes `dist/NAME-VERSION-mac-arm64.zip` and takes the version from the variable `VERSION`. It is `dev` on a pull request.
+
+A release publishes that ZIP and its SHA-256 as an immutable GitHub release. Unlike the other products it has no package in GHCR and no signed release record. The files go into a draft first. An interrupted release leaves only that draft, without a Git tag, and the next release of the version replaces it.
+
+CI does not start the app. The repository tests that on a local Mac. No deployment waits for an app, so its runs on `main` do not start the update run. The repository needs no principal for `announce.yml` and no `FORGE_ORIGIN`. The same holds for a repository without a product.
 
 ## Data
 

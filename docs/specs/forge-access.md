@@ -30,6 +30,7 @@ stackDefaults:
   reusable: example/ci/.github/workflows/deploy.yml@refs/heads/main
   stateBucket: example-state
   dopplerProject: infra
+  stateMaxTTL: 2h
 stacks:
   web-app:
     cloudflare:
@@ -49,6 +50,8 @@ stacks:
 
 A stack can replace any value of `stackDefaults` and inherits the others. A stack of another repository names both `repository` and `repositoryId`, and `ownerId` if the owner differs. Forge rejects a policy with only half of this identity.
 
+`stateMaxTTL` is how long a job may use the state. Set it above the longest OpenTofu run and at most to `cloudflare.r2MaxTTL`. Without it, a job gets the default of five minutes.
+
 Forge expands each entry into ordinary principals and grants and validates them like handwritten ones.
 
 | Principal | Event | Rights |
@@ -66,13 +69,13 @@ The policy names the deploy workflow once, at `refs/heads/main` of `sphr2k/ci`. 
 
 ```json
 {"grants":[
-  {"type":"cloudflare-r2","request":{"account":"…","ttl_seconds":1800,"r2":{"bucket":"example-state","prefix":"web-app/","actions":["HeadObject","GetObject"]}}},
+  {"type":"cloudflare-r2","request":{"account":"…","ttl_seconds":7200,"r2":{"bucket":"example-state","prefix":"web-app/","actions":["HeadObject","GetObject"]}}},
   {"type":"doppler","request":{"project":"infra","config":"prd_web_app"}},
   {"type":"oracle"}
 ]}
 ```
 
-`type` is the audience without `forge-`. `request` is a complete body for [that exchange](../platform/forge/config/forge/README.md#github-actions). All Cloudflare API grants of a job arrive as one request. An Oracle request needs the job's own key, so it has no body here. Registry access is not an exchange and is not listed. A job without any principal gets `403`.
+`type` is the audience without `forge-`. `request` is a complete body for [that exchange](../platform/forge/config/forge/README.md#github-actions). All Cloudflare API grants of a job arrive as one request. An Oracle request needs the job's own key, so it has no body here. A GitHub grant is listed with its exact repository names, because a request cannot contain name patterns. A grant with patterns only is not listed. Registry access is not an exchange and is not listed. A job without any principal gets `403`.
 
 ## Client
 
@@ -87,8 +90,8 @@ steps:
     run: cictl forge
 ```
 
-- With `FORGE_RUN`, only that command gets the credentials. It is a program and its arguments, separated by spaces. No shell reads it. Afterwards the GitHub token is revoked. The other types expire on their own.
-- Without it, later steps of the job get them. Use this only if another action needs them.
+- With `FORGE_RUN`, only that command gets the credentials. It is a program and its arguments, separated by spaces. No shell reads it. Afterwards the GitHub token and the Cloudflare API token are revoked. The other types expire on their own.
+- Without it, later steps of the job get them. Use this only if another action needs them. End the job with `cictl forge revoke` and `if: always()`, which revokes the Cloudflare API token.
 - `FORGE_STACK` names the OpenTofu stack the job runs for. Only the deploy workflow sets it.
 - `FORGE_TYPES` and `FORGE_R2_PREFIX` select one grant if the job holds several of a type. Two grants of one type are an error, because they would overwrite each other's variables.
 - `FORGE_SECRETS` names the values to read from the granted Doppler config. The Doppler token itself is not passed on.

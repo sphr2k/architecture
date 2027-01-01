@@ -6,11 +6,17 @@ HTTP listener. Release policies and broker credentials belong outside the source
 Set `POLICY_FILE` to an immutable forge/v1 document. Run
 `forge validate <policy-file>` for offline schema, reference, binding,
 permission and CEL checks. Runtime startup also performs OIDC discovery,
-initializes configured issuers and requires `PUBLIC_URL` and `GHCR_PAT`.
-`GHCR_USERNAME` defaults to oauth2. GitHub STS requires `GITHUB_APP_ID`
+initializes configured issuers and requires `PUBLIC_URL`.
+
+The registry proxy runs only if the policy contains an `oci` grant. It then
+requires `GHCR_PAT`, and `GHCR_USERNAME` defaults to oauth2. Without such a grant
+`/v2/` answers 404 and Forge needs no registry credentials.
+
+GitHub STS requires `GITHUB_APP_ID`
 and a private key in `GITHUB_APP_PRIVATE_KEY_B64` or `GITHUB_APP_PRIVATE_KEY`.
 Existing [OCI and STS policies](https://github.com/sphr2k/platform/blob/main/projects/forge/config/forge/policy.example.yaml) require no Cloudflare
-credentials. An identity issuer for people declares `usages` as a list, for
+credentials. An issuer whose identities are people declares `people: true`. Without
+it, they count as workloads. Such an issuer lists its `usages`, for
 example `[sts, cloudflare-r2, cloudflare-api, doppler]`, and may hold grants of
 those types. `oci` and `github-actions` stand alone in their own issuer. See
 [Cloudflare grants](cloudflare.md).
@@ -21,7 +27,8 @@ then accepts the ID token past its expiry if both come from the same issuer and
 subject, the access token's `client_id` is the ID token's audience, and both were
 issued within one minute. Claims come from the ID token; the identity expires
 with the access token. Group changes therefore take effect at the next login.
-GitHub Actions and static `jwksUri` issuers do not accept pairs.
+Only issuers with `people: true` accept pairs. GitHub Actions and static `jwksUri`
+issuers cannot set it.
 [`mise run forge-grant`](../../../../cloud/README.md#local-commands) is the client for people. It requests R2 sessions.
 
 ## GitHub Actions
@@ -36,11 +43,34 @@ under independent review. Enable only the audiences the workflow needs.
 | forge-github | POST /v1/sts/github/token | GitHub installation token |
 | forge-doppler | POST /v1/sts/doppler/token | token, expires_at |
 | forge-oracle | POST /v1/sts/oracle/token | token, expires_at |
-| forge-oci | Registry operations under /v2/ | Authorized GHCR proxy |
+| forge-oci | Registry operations under /v2/ | Authorized GHCR proxy, if the policy has an `oci` grant |
 | forge-cloudflare-api | POST /v1/sts/cloudflare/token | token, expires_at |
 | forge-cloudflare-r2 | POST /v1/sts/cloudflare/r2 | access_key_id, secret_access_key, session_token, expires_at |
 
 Jobs use the [shared client](../../../../specs/forge-access.md#client). OpenTofu stacks are described under [`stacks`](../../../../specs/forge-access.md#policy-for-stacks), see the [example policy](https://github.com/sphr2k/platform/blob/main/projects/forge/config/forge/stacks.example.yaml).
+
+Forge handles every exchange in the same order: identity, body, grant, capacity,
+issue, audit. It reads a body only after it has verified the identity, takes at
+most 64 KiB and 20 seconds, and issues nothing once the identity has expired.
+Each audit event has the same fields. `requested` holds what a valid request
+asks for, also if it is denied. `outcome` is `allowed` or the error code of the answer. A 429 always carries
+Retry-After. A GitHub request may name only repositories within the grants, even
+if it asks for organization permissions alone.
+
+The registry proxy forwards only what it has parsed completely: tags, manifests,
+referrers, blobs, uploads and mounts. It refuses every other path, method or
+parameter, and also `DELETE`. Each operation writes the audit event
+`forge.registry.operation` with the same fields as an exchange. `requested`
+holds the repository, the action and the source of a mount.
+
+Forge writes its logs to stdout. With `OTEL_EXPORTER_OTLP_ENDPOINT` it also sends
+them over OTLP, together with metrics. `OTEL_EXPORTER_OTLP_HEADERS` holds the
+credential and `OTEL_SERVICE_NAME` the name. The metrics are
+`forge.operation.duration` by event and outcome and those of the Go runtime. If
+the endpoint does not answer, Forge still issues credentials and reports
+`telemetry delivery failed` on stdout. It repeats a batch that the endpoint
+refused for the moment for up to 15 minutes. A crash or a longer outage loses
+events there, but not on stdout.
 
 Use job-level `id-token: write` only in approved jobs. Request a fresh
 GitHub OIDC token for the exact audience just before use. Send it as a
@@ -129,8 +159,8 @@ and reconcile outstanding tokens before initializing a replacement.
 Set `tokenBudget` (1–49) below the [workplace limit](https://docs.doppler.com/docs/platform-limits)
 after allowing for other clients and operational headroom. A full budget,
 quota rejection or upstream throttle returns 429. Respect Retry-After.
-Do not retry ambiguous issuance automatically. Audit outcomes identify
-the authorized scope without logging denied input, upstream bodies or tokens.
+Do not retry ambiguous issuance automatically. Audit events name the requested
+scope, also of a denied request, but no invalid input, upstream bodies or tokens.
 
 To rotate, suspend issuance, replace the issuer through the independent
 secret authority, preserve the ledger and revoke the old issuer. Remove
@@ -197,11 +227,9 @@ Oracle's status and error code.
 A single account is configured. Each request must name it. Optional
 `ttl_seconds` is a positive integer. Policy durations use Go syntax.
 REST defaults to 15 minutes with a one-hour maximum and a 24-hour
-configuration ceiling. Ordinary R2 sessions default to five minutes and may be requested
+configuration ceiling. R2 sessions default to five minutes and may be requested
 for up to 24 hours; `cloudflare.r2DefaultTTL` and `cloudflare.r2MaxTTL` change that, up to
-seven days (see [Cloudflare grants](cloudflare.md)).
-See [Cloudflare scope and state grants](cloudflare.md) for the opt-in
-state exception. Times in responses are UTC RFC3339.
+seven days. A grant can set a shorter limit (see [Cloudflare grants](cloudflare.md)). Times in responses are UTC RFC3339.
 
 REST example for the fixture:
 

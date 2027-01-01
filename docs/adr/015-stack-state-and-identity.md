@@ -26,16 +26,16 @@ Changing Forge and using Forge are separate. No login accepted by Forge can chan
 | Purpose | Who | Login |
 | --- | --- | --- |
 | Change Forge policy or release | Person | GitLab account and merge request. Forge has no issuer for this. |
-| Personal grants for R2, GitHub and the registry | Person | Cloudflare Access with Google |
+| Personal grants for R2 | Person | Cloudflare Access with Google |
 | Grants for CI and CD | Workflow | GitHub Actions OIDC |
 | Open applications | Person | Cloudflare Access with Google, unrelated to Forge |
 
 Direct Google login was tried and dropped, because Google requires a client secret on the workstation. GitLab as an issuer for personal grants would add a second login and a second client for little gain.
 
-Cloud CD can edit Access applications, including the two Forge clients, because Cloudflare grants this per account. Misusing that needs control of cloud main or its runner and a login by the person on a prepared link. It would yield personal grants, never control over Forge. This risk is accepted. Cloud CD never receives permission to change identity providers or Access groups.
+Cloud CD only reads Access applications, policies and groups. Cloudflare grants write access per account, so a stack that may edit its own application could also edit every other login, including the one of Forge. CI still compares them with their desired state, and an apply that changes one fails. A person makes such a change with [`mise run stack apply`](../cloud/README.md#local-commands). Cloud CD can write Access service tokens, but never identity providers.
 
 ## Consequences
 
 One bucket concentrates the effect of a mistake, which the locked copies limit. Existing stacks move one at a time, each with a verified no-op plan.
 
-Cloudflare grants application write access per account, so separate state prevents accidents but is not an enforced boundary between Access applications.
+A new MCP server needs an Access application, so a person has to apply it. Releases of existing Workers do not.

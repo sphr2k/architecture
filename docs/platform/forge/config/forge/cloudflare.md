@@ -2,11 +2,11 @@
 
 ## R2 state
 
-POST `/v1/sts/cloudflare/r2` requires the `forge-cloudflare-r2` audience and the configured Cloudflare account. Ordinary R2 sessions last `cloudflare.r2DefaultTTL` unless the request sets `ttl_seconds`, up to `cloudflare.r2MaxTTL`. Without them, sessions last five minutes and a request may ask for up to 24 hours. Set either only to deviate. `r2MaxTTL` may be at most seven days, Cloudflare's own limit for temporary credentials; a larger value fails policy validation. The REST token route keeps its existing lifetime configuration.
+POST `/v1/sts/cloudflare/r2` requires the `forge-cloudflare-r2` audience and the configured Cloudflare account. R2 sessions last `cloudflare.r2DefaultTTL` unless the request sets `ttl_seconds`, up to `cloudflare.r2MaxTTL`. Without them, sessions last five minutes and a request may ask for up to 24 hours. Set either only to deviate. `r2MaxTTL` may be at most seven days, Cloudflare's own limit for temporary credentials; a larger value fails policy validation. The REST token route keeps its existing lifetime configuration.
 
-An identity issuer for people (for example one Cloudflare Access application) may hold grants of several credential types. Declare `usages: [sts, cloudflare-r2, cloudflare-api, doppler]` (any subset) instead of `usage`. `oci` stays a separate issuer and audience, because registry tokens pass through container clients. Bind each principal to a person with a `condition`, and name the buckets exactly: `buckets: [name]` or `buckets: [first, second]` in one grant. An R2 grant without `prefix` covers every key of its buckets; a request without `prefix` gets a session for the whole bucket. The only bucket wildcard is `buckets: ["*"]` for R2, which names every bucket of the account for the grant's prefix and actions. It must be the only bucket in its grant, and only an identity issuer for people with OIDC discovery may hold it or a grant without prefix; GitHub Actions and static `jwksUri` issuers are rejected. State grants keep a prefix. A state grant with `r2StateMaxTTL` names one exact bucket.
+An issuer for people (for example one Cloudflare Access application) declares `people: true` and may hold grants of several credential types. Declare `usages: [sts, cloudflare-r2, cloudflare-api, doppler]` (any subset) instead of `usage`. `oci` stays a separate issuer and audience, because registry tokens pass through container clients. Bind each principal to a person with a `condition`, and name the buckets exactly: `buckets: [name]` or `buckets: [first, second]` in one grant. An R2 grant without `prefix` covers every key of its buckets; a request without `prefix` gets a session for the whole bucket. The only bucket wildcard is `buckets: ["*"]` for R2, which names every bucket of the account for the grant's prefix and actions. It must be the only bucket in its grant, and only an issuer with `people: true` may hold it or a grant without prefix. GitHub Actions and static `jwksUri` issuers cannot set `people: true`.
 
-An independently reviewed grant can opt one stack into longer sessions with `r2StateMaxTTL` when `r2MaxTTL` is lower. Set it to a whole-second duration above five minutes and at most one hour. Requests above the ordinary ceiling must specify `ttl_seconds`. Their bucket and directory prefix must exactly match a single opted-in grant that covers every requested action and the full lifetime. A grant authorizes the listed actions on all keys beneath that prefix, so reserve the directory for one stack.
+A grant can set its own longest session with `maxTTL`, in whole seconds and at most `r2MaxTTL`. Without it, `r2MaxTTL` applies. Only grants that allow the requested lifetime count towards a request. For OpenTofu stacks, `stateMaxTTL` in the policy sets it, see [Policy for stacks](../../../../specs/forge-access.md#policy-for-stacks). A grant authorizes the listed actions on all keys beneath that prefix, so reserve the directory for one stack.
 
 Synthetic policy entry and one matching request:
 
@@ -17,7 +17,7 @@ Synthetic policy entry and one matching request:
       buckets: [example-state]
       prefix: production/network/
       actions: [HeadObject, GetObject, PutObject, DeleteObject]
-    r2StateMaxTTL: 1h
+      maxTTL: 2h
 ```
 
 ```json
@@ -28,13 +28,13 @@ Synthetic policy entry and one matching request:
     "prefix": "production/network/",
     "actions": ["GetObject", "PutObject", "DeleteObject"]
   },
-  "ttl_seconds": 3600
+  "ttl_seconds": 7200
 }
 ```
 
 Use the global R2 S3 endpoint and pass all three returned credential fields to the S3 client. Forge locally signs the account, endpoint audience, exact bucket, one prefix, explicit actions and expiration. R2 enforces the claims and the parent token's permissions. Expiry is absolute UTC, and each exchange requires a valid workload identity. Budget for state persistence and unlocking before expiry. [Cloudflare R2 temporary credentials](https://developers.cloudflare.com/r2/api/s3/temporary-credentials/)
 
-For an OpenTofu S3 backend using the default workspace, put both the state key and its `.tflock` beneath the granted prefix. OpenTofu uses `PutObject` to persist state and conditionally acquire a lock, `GetObject` to read state and the lock, and `DeleteObject` to unlock. R2 supports atomic `If-None-Match: *` writes. Extended sessions support `HeadObject`, `GetObject`, `PutObject`, and `DeleteObject`. OpenTofu's workspace discovery may attempt `ListObjectsV2` and explicitly tolerates `AccessDenied` for the default workspace. Listing, named workspace discovery, multipart operations and bucket administration are outside the extended-session contract. [OpenTofu S3 backend](https://opentofu.org/docs/language/settings/backends/s3/), [OpenTofu workspace discovery](https://github.com/opentofu/opentofu/blob/main/internal/backend/remote-state/s3/backend_state.go), [R2 conditional operations](https://developers.cloudflare.com/r2/api/s3/conditional-operations/)
+For an OpenTofu S3 backend using the default workspace, put both the state key and its `.tflock` beneath the granted prefix. OpenTofu uses `PutObject` to persist state and conditionally acquire a lock, `GetObject` to read state and the lock, and `DeleteObject` to unlock. R2 supports atomic `If-None-Match: *` writes. The state needs `HeadObject`, `GetObject`, `PutObject` and `DeleteObject`. OpenTofu's workspace discovery may attempt `ListObjectsV2` and explicitly tolerates `AccessDenied` for the default workspace. Grants for stacks contain neither listing nor multipart operations, so named workspaces are not discovered. [OpenTofu S3 backend](https://opentofu.org/docs/language/settings/backends/s3/), [OpenTofu workspace discovery](https://github.com/opentofu/opentofu/blob/main/internal/backend/remote-state/s3/backend_state.go), [R2 conditional operations](https://developers.cloudflare.com/r2/api/s3/conditional-operations/)
 
 ## R2 for Kubernetes workloads
 
@@ -45,7 +45,7 @@ AWS_CONTAINER_CREDENTIALS_FULL_URI=https://FORGE/v1/sts/cloudflare/r2/databases/
 AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE=/var/run/secrets/forge/token
 ```
 
-The file is a projected service account token with the audience of the cluster's issuer in the policy. SDKs send it as a bare `Authorization` value without `Bearer`. They cannot request actions, so the session gets every action the policy grants on that prefix. It lasts 12 hours, or `r2MaxTTL` if that is lower.
+The file is a projected service account token with the audience of the cluster's issuer in the policy. SDKs send it as a bare `Authorization` value without `Bearer`. They cannot request actions, so the session gets every action the policy grants on that prefix. It lasts 12 hours, or less if `r2MaxTTL` or the `maxTTL` of one of these grants is lower.
 
 ```yaml
 issuers:
@@ -69,7 +69,11 @@ grants:
 
 ## REST permission matrix
 
-POST `/v1/sts/cloudflare/token` requires the `forge-cloudflare-api` audience and the configured account. Each `api` entry contains native `permissions` and, for a zone resource, an exact `zone` ID. Forge resolves the exact native name and scope to the ID returned by Cloudflare's account permission-group API. A group must be selectable and unambiguous. Forge compares the issued token's policies and expiry against the request before returning it. Missing groups and unsupported scopes fail closed. [Cloudflare account permission groups](https://developers.cloudflare.com/api/accounts/tokens/permission-groups/methods/list/)
+POST `/v1/sts/cloudflare/token` requires the `forge-cloudflare-api` audience and the configured account. Each `api` entry contains native `permissions` and, for a zone resource, an exact `zone` ID. Forge resolves the exact native name and scope to the ID returned by Cloudflare's account permission-group API. A group must be selectable and unambiguous. Forge compares the issued token's policies and expiry against the request before returning it. Missing groups and unsupported scopes fail closed. A policy with a permission for API tokens in `apiBoundary` does not load. [Cloudflare account permission groups](https://developers.cloudflare.com/api/accounts/tokens/permission-groups/methods/list/)
+
+DELETE `/v1/sts/cloudflare/token` with the issued token as bearer revokes it and returns `204`. Holding the token is the proof, no identity token is needed. Forge remembers a hash of each token it issued and answers any other value with `404 unknown_token`. After a restart it no longer knows older tokens, and they last until they expire. R2 sessions cannot be revoked one by one.
+
+The audit events `forge.cloudflare.exchange` and `forge.cloudflare.revoke` contain the `token_id`, which Cloudflare's audit log also shows.
 
 | Operations | Resource | Read-only plan | Writes | Effective reach |
 | --- | --- | --- | --- | --- |
