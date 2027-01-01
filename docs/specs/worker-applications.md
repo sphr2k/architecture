@@ -36,7 +36,7 @@ Routes whose format somebody else defines stay outside the contract. Examples ar
 
 ### Define an operation
 
-Start with the task the caller needs to perform. The product owns one oRPC contract per operation and groups related contracts into routers. Name an operation after what the caller wants, such as blocking a domain. Replacing a whole stored document lets a stale browser tab undo the changes of another device. Define the following before writing the handler, for the transports in use.
+Start with the task the caller needs to perform. The product owns one oRPC contract per operation and groups related contracts into routers. Name an operation after what the caller wants, such as blocking a domain. Replacing a whole stored document lets a stale browser tab undo the changes of another device. The name becomes an address in the browser, and ad blockers refuse some of them: EasyPrivacy blocks everything below `/rpc/log/`. Avoid names of measuring and logging, such as `log` or `track`. Define the following before writing the handler, for the transports in use.
 
 | Concern | Contract |
 | --- | --- |
