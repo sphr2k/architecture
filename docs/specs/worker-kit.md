@@ -42,7 +42,7 @@ startApp({
   icon: "/icon.svg",
   sections: [
     { path: "/devices", label: "Devices", icon: DeviceAll, page: DevicesPage },
-    { path: "/logs", label: "Logs", icon: ListBulleted, page: LogsPage },
+    { path: "/logs", label: "Logs", icon: ListBulleted, page: LogsPage, isWide: true },
   ],
   settings: SettingsPage,
   signIn: access(),
@@ -53,6 +53,7 @@ startApp({
 | --- | --- |
 | Name and icon | Title bar, browser tab |
 | Sections | Sidebar, routes, links, page title and the active entry. The sidebar can collapse to icons. |
+| `isWide`, optional | More room for a section with tables or charts. Title and content otherwise share one narrow column in the middle. |
 | Primary action, optional | One prominent button, such as adding a bookmark |
 | Settings, optional | Entry in the user menu |
 | Sign-in | User menu at the top right with the name and the logout, and the message after a lost sign-in |
@@ -70,6 +71,17 @@ The application provides an `index.html`, answers unknown paths with it (`notFou
 **Slots** take what a configuration cannot express. The first one is the search in the title bar, which Flareding needs. Add a slot when an application needs it, and an option only when two do.
 
 **Pages** are ordinary React with React Spectrum. The configuration never describes their content, such as tables or forms.
+
+The kit has the parts that should look the same in every application:
+
+| Part | Purpose |
+| --- | --- |
+| `PageAction` | What the page offers as a whole, next to its title |
+| `Page`, `Block` | The parts of a page, each with a title and an action of its own |
+| `Rows`, `Row` | A list with lines between the entries, without boxes or colored bars |
+| `Bar` | Controls in one line |
+
+A status is always in words. A large message appears only if something is wrong. Adding an entry opens a dialog, unless adding is the main task of the page.
 
 ## Delivery
 
