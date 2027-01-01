@@ -1,6 +1,6 @@
 # Worker application profiles
 
-Agreed target under [ADR-025](../adr/025-worker-applications.md). The reference applications, scaffold variants and managed template updates each require their own verification.
+Agreed target under [ADR-025](../adr/025-worker-applications.md). Each profile is a kit. Its core is fixed, and a product adds only the building blocks it needs. The reference applications, scaffold variants and managed template updates each require their own verification.
 
 ## Choose a profile
 
@@ -8,7 +8,8 @@ Ask what happens when two devices change the same data while disconnected. If bo
 
 | Product | Decision | First proof |
 | --- | --- | --- |
-| Flareding | Contract-first canary | One bookmark lookup preserves the existing REST and MCP interfaces. |
+| [nxdns](https://github.com/sphr2k/nxdns) | First contract-first adoption, with typed RPC and KV | The dashboard and the tests call every operation through the same contract. |
+| Flareding | Contract-first canary for REST and MCP, with a Durable Object | One bookmark lookup preserves the existing REST and MCP interfaces. |
 | Moving Boxes RW | Local-first reference | Two devices edit an inventory offline, reconnect and agree on its contents without duplicate box codes. |
 | OpenGym | TBD | Establish which workout edits must work offline, how concurrent changes should resolve and which operations require immediate server validation. No adoption or migration follows from this decision. |
 
@@ -16,9 +17,24 @@ For either profile, identify the dataset owner, authenticated principal, permiss
 
 ## Contract-first
 
+### Choose the building blocks
+
+The contract is the fixed core: oRPC procedures with Zod schemas, defined errors and authorization in front of every handler. Every other block is a choice of the product. All variants are equally valid, and a later change of one block leaves the contract as it is.
+
+| Block | Variants | Choose by |
+| --- | --- | --- |
+| Transport | Typed RPC, REST with OpenAPI, MCP. Any selection, at least one. | Who calls. A product whose only client is its own dashboard needs typed RPC alone. |
+| Storage | KV, or a SQLite Durable Object with Drizzle. Both, for separate data. None, if nothing is stored. | How writes must behave, see [Persist data](#persist-data) |
+| Browser | React with TanStack Query, or TypeScript without a framework. None, without a user interface. | How much state the interface has |
+| Sign-in | Cloudflare Access, sessions or tokens | The callers that already exist |
+
+Install only the packages of the chosen blocks. The sections below on REST, MCP and Durable Objects apply to products that use them.
+
+Routes whose format somebody else defines stay outside the contract. Examples are DNS over HTTPS, an Apple configuration profile and image files. They still need their own authentication and tests.
+
 ### Define an operation
 
-Start with the task the caller needs to perform. The product owns one oRPC contract per operation and groups related contracts into routers. Define the following before writing the handler.
+Start with the task the caller needs to perform. The product owns one oRPC contract per operation and groups related contracts into routers. Name an operation after what the caller wants, such as blocking a domain. Replacing a whole stored document lets a stale browser tab undo the changes of another device. Define the following before writing the handler, for the transports in use.
 
 | Concern | Contract |
 | --- | --- |
@@ -28,7 +44,18 @@ Start with the task the caller needs to perform. The product owns one oRPC contr
 | RPC | Typed procedure path for an intended client |
 | MCP | Explicit tool metadata, stable name, purpose, argument descriptions and side effects |
 
-Keep shared types and schemas free of server imports. A client importing a contract must build without bundling Drizzle, Worker bindings or the MCP server runtime. Use the upstream metadata helpers and check the client bundle. Generate the OpenAPI document from the same REST selection that the Worker serves. Keep generated output reproducible.
+Keep shared types and schemas free of server imports. A client importing a contract must build without bundling Drizzle, Worker bindings or the MCP server runtime. Code that calls the contract must be type-checked, in the browser too. Plain JavaScript gains nothing from a contract. A browser client can import the contract as a type, which keeps Zod out of its bundle. Use the upstream metadata helpers and check the client bundle. With REST, generate the OpenAPI document from the same REST selection that the Worker serves. Keep generated output reproducible.
+
+### nxdns reference
+
+nxdns has one API client, its dashboard, and stores a few small documents in KV. It goes first and validates the smallest kit: contract, typed RPC and KV.
+
+- All operations of the dashboard move to the contract in one step. Nobody else calls them, so there is no old wire format to preserve.
+- The DNS endpoint, the Apple profile and the site icons stay ordinary routes.
+- The allowlist and the denylist change through operations on one domain.
+- The tests call the Worker through the same typed client as the dashboard.
+
+REST, MCP and Durable Objects remain for Flareding to validate.
 
 ### Flareding canary
 
@@ -47,7 +74,7 @@ Compare the existing and candidate handlers on the same fixtures, including miss
 1. The Worker dispatches enabled routes before the static asset fallback. A typical application uses `/api/*`, `/rpc/*` and `/mcp`. Disabled routes must not fall through to a successful HTML response.
 2. The transport authenticates the caller and supplies a request-scoped principal, granted permissions and request context. Preserve existing token, session and Access policies. Validate browser origins for cookie-authenticated writes. An untrusted request parameter cannot establish the principal or grant access.
 3. Build explicit router selections for each transport. A missing OpenAPI annotation alone does not ensure a procedure is unreachable. Use `implement(contract)` and reuse implemented procedures across selections. For server-side composition call the application directly.
-4. Validate the input and authorize the action against the target resource before reading or changing it. Apply the same rule to every entry point, including compound tools. Resolve the appropriate Durable Object from trusted application context and authorized identifiers.
+4. Validate the input and authorize the action against the target resource before reading or changing it. Apply the same rule to every entry point, including compound tools. Resolve the storage, such as a KV key or a Durable Object, from trusted application context and authorized identifiers.
 5. Map the result or a defined error to the client's protocol. Preserve compatibility envelopes where required. Keep unexpected error details and credentials out of responses. Avoid logging private payloads.
 
 ### MCP publication
@@ -68,7 +95,18 @@ The filter controls discovery. Each invocation still requires authorization. Set
 
 ### Persist data
 
-Choose the Durable Object boundary according to which records must change atomically. For example, a bookmark and its tag associations can share an object. A change across objects needs an explicit recovery strategy.
+| | KV | Durable Object with Drizzle |
+| --- | --- | --- |
+| Fits | Small documents and generated files that are read often and written rarely | Records that are queried, related or changed together |
+| Writes | The last write to a key wins. There are no transactions. | Transactions inside one object |
+| Reads | Other locations can see the old value for a minute or longer | Always current |
+| Schema change | The code that reads a value accepts what the previous release has written | Migrations |
+
+Choose KV when a lost simultaneous write is acceptable and a stale read does no harm. Choose a Durable Object when two writes must not overwrite each other, or when a change spans several records. Keep the store behind the application logic, so that handlers and contracts do not know which one is in use.
+
+**KV.** Validate values when reading them, because nothing else enforces their shape. Read the current value right before changing it, and change only what the operation is about. Write data that others refer to first and the reference last.
+
+**Durable Object.** Choose its boundary according to which records must change atomically. For example, a bookmark and its tag associations can share an object. A change across objects needs an explicit recovery strategy.
 
 Use native Durable Object RPC for coarse operations and Drizzle's durable SQLite driver and migrator inside the object. Bundle generated migrations as SQL text and finish migration before serving requests. On failure, reject requests to the affected object and report the migration failure. Test new and previously populated storage in workerd. A code rollback must tolerate the schema already applied.
 
@@ -113,7 +151,7 @@ Use narrow Worker commands backed by native Durable Object RPC for operations th
 
 ### Bootstrap and later updates
 
-Keep the existing [one-time bootstrap](../ci/README.md). Keep the minimal TypeScript Worker as the default. Offer contract-first and local-first examples separately after their respective product checks pass. Select only the libraries and tests used by the chosen profile. Enable UI, storage and MCP only where used. Include the relevant local tests and the existing workflow caller. Keep live bindings, secrets and deployment settings in the deployment repository.
+Keep the existing [one-time bootstrap](../ci/README.md). Keep the minimal TypeScript Worker as the default. Offer contract-first and local-first examples separately after their respective product checks pass. Select only the libraries and tests of the chosen profile and building blocks. Leave out UI, storage and MCP where they are not used. Include the relevant local tests and the existing workflow caller. Keep live bindings, secrets and deployment settings in the deployment repository.
 
 The previous [pin-based update flow](https://github.com/sphr2k/ci/pull/262) was retired. Do not restore workflow pins. For repeatable template updates, first demonstrate the following in a disposable consumer.
 
@@ -133,8 +171,8 @@ Render the minimal Worker and each implemented profile with the product's normal
 ### Contract-first checks
 
 - Run a representative operation through every enabled transport against the same fixture in workerd. Compare business results and defined failures after accounting for protocol envelopes. Reject malformed, unauthenticated and unauthorized calls, including a request for another account. Prove rejected writes leave state unchanged.
-- Compare generated OpenAPI paths and MCP `tools/list` against independently reviewed expectations. Check parameters, required fields and output schemas. Call excluded operations directly to prove they are unreachable. Fail on duplicate tool names, accidental additions or incompatible changes without an explicit compatibility plan.
-- Add an internal database column and prove that public schemas and returned fields stay unchanged. Exercise migration from the preceding schema, restart and verify the data.
+- For REST and MCP, compare generated OpenAPI paths and `tools/list` against independently reviewed expectations. Check parameters, required fields and output schemas. Call excluded operations directly to prove they are unreachable. Fail on duplicate tool names, accidental additions or incompatible changes without an explicit compatibility plan.
+- Add an internal field to the stored data and prove that public schemas and returned fields stay unchanged. With Drizzle, exercise migration from the preceding schema, restart and verify the data. With KV, read values that the preceding release has written.
 - For an existing application, capture its current REST and MCP behavior first. Migrate one read operation and compare results before moving writes. Avoid changing storage and transport contracts in the same step.
 
 ### Local-first checks
