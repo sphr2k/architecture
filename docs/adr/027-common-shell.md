@@ -4,28 +4,20 @@ Status: accepted
 
 ## Context
 
-[ADR-025](025-worker-applications.md) defines how Worker applications handle operations and data. It left the frontend open. Flareding uses React and React Spectrum, nxdns uses Basecoat without a framework. Each is a good fit on its own. Together they are two patterns to learn, configure and update, and the applications look unrelated. All of them have the same operator, so a uniform result is worth more than the best choice for each one. They are small enough to rebuild.
+[ADR-025](025-worker-applications.md) defines two data profiles. Their dashboards and standalone tools such as the NZB cache need the same navigation and visual language. A static client can run behind any HTTP server.
 
 ## Decision
 
-**One stack.** A Worker application with a user interface uses React, React Spectrum S2, TanStack Router and Vite, all in TypeScript. Contract-first data goes through TanStack Query, local-first data through the TinyBase hooks. The build is static and is served by the Worker. Nothing renders on a server.
+Use React 19, TypeScript, Vite, Astryx Neutral and Heroicons. Worker applications use TanStack Router, TanStack Query for contract-first data and TinyBase hooks for local-first data. A standalone client can supply its own routing and data layer.
 
-**One Common Shell.** All applications share the frame around their pages: title bar, sidebar, user menu, routing, and the states for loading, errors and a lost sign-in. An application describes itself in a semantic configuration. It says what the application has, such as its name, sections and settings. The shell decides how that looks and behaves, on a phone too.
+Provide the Common Shell through [App Kit](../specs/app-kit.md). The application supplies navigation, current location, optional actions and avatar. The shell owns top navigation, responsive layout and theme. Import primitives from Astryx and icons from Heroicons directly. Keep shared compositions in the kit.
 
-**Adobe provides the UI components.** Pages use React Spectrum directly. The shell does not wrap its components.
-
-**Delivered in `worker-kit`.** The Common Shell is part of the [shared kit](../specs/worker-kit.md), next to the backend and contract helpers of ADR-025.
+The `/react` entry works with plain Vite. Its JavaScript, styles and declarations must work without Cloudflare packages, bindings, Access endpoints or Worker configuration. An application adapts its own session to the UI.
 
 ## Alternatives
 
-- **A free choice per application** keeps small ones small. It also multiplies the patterns, which is the cost this decision removes.
-- **Basecoat without React** suits nxdns. Flareding would have to rebuild search, tag suggestions and dialogs by hand.
-- **Next.js or another server renderer** helps public pages that have to appear in search engines or load fast for strangers. These applications are private and sit behind a sign-in. A public page can reopen this question.
-- **Spectrum Web Components 2** would give the same look without React. In 2.0.0-beta.8 it still lacks dialogs, select fields and toasts. Evaluate it again when 2.0 is stable.
+Maintaining a Web Component port would duplicate upstream behavior and accessibility work. Re-exporting the primitive library adds an upgrade boundary without adding shared behavior.
 
 ## Consequences
 
-- nxdns replaces its Basecoat interface. Its contract and Worker stay as they are. Charts stay on Chart.js, because React Spectrum has none.
-- Small applications carry React and its updates too. Renovate groups them into one pull request.
-- The look and the pace of changes depend on Adobe.
-- A change to the shell reaches every application with the next update of the kit. An application that needs something special uses a slot of the shell or its own page.
+Serve the static build from a Worker or another host. Bundle the fonts locally. Migrate existing dashboards incrementally and preserve their contracts, sign-in checks and deep links. nxdns keeps Chart.js. Verify both a Worker client and a standalone client before releasing the shared shell.
